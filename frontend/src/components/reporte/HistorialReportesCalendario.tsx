@@ -21,6 +21,7 @@ import {
 import { dentroDeVentanaEdicionReporte } from '@/services/reporte.service';
 import { ROUTES, rutaReporteEditar } from '@/utils/constants';
 import { aISO, fechaLegible, fechaLegibleConDia, finSemanaISO, inicioSemanaISO } from '@/utils/calendario-fechas';
+import { esErrorConflictoSemana, mensajeConflictoSemana } from '@/utils/reporte-semanal';
 import { CAMPO_ESTILO } from '@/lib/estilos';
 import { cn } from '@/lib/utils';
 
@@ -244,7 +245,8 @@ export function HistorialReportesCalendario({ casaDePazId, iglesiaId }: Props) {
           toast.success('Corregido.');
           setGestionando(null);
         },
-        onError: () => toast.error('No se pudo corregir -- puede que ya se haya salido de la ventana de edición.'),
+        onError: (error) => toast.error(esErrorConflictoSemana(error) ? mensajeConflictoSemana(fechaCorregida)
+          : 'No se pudo corregir -- puede que ya se haya salido de la ventana de edición.'),
       }
     );
   }

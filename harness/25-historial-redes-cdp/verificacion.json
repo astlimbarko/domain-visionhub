@@ -1,0 +1,40 @@
+{
+  "fecha_bolivia": "2026-11-11",
+  "rama": "codex/historial-redes-casas-paz",
+  "produccion_modificada_en_esta_preparacion": false,
+  "motor_pruebas": "PostgreSQL 18.6 (PGlite 0.5.16), en memoria",
+  "motor_produccion": "PostgreSQL 17.6",
+  "pruebas": { "total": 55, "aprobadas": 55, "fallidas": 0, "historial": 26, "base_semanal": 14, "criterio_frontend": 15 },
+  "frontend_oficial_modificado_localmente": true,
+  "frontend_desplegado": false,
+  "build_frontend_integrado_aprobado": true,
+  "base_master_integrada": "43bdb2ea4a7b37b0a08be6b32a410b274f83d3ff",
+  "ramas_experimentales_modificadas": false,
+  "datos_pruebas": "sinteticos; sin descarga de personas reales",
+  "integracion_auth_rls_completa_probada": false,
+  "concurrencia_dos_conexiones_probada": false,
+  "simulacion_real_solo_select": {
+    "casa": "Mariana",
+    "red_real_actual": "Kairos",
+    "fecha_corte_propuesta": "2026-11-09",
+    "miembros_actuales": 19,
+    "reportes_anteriores_en_kairos": 10,
+    "reuniones_realizadas": 9,
+    "reuniones_no_realizadas": 1,
+    "asistencias_acumuladas_en_kairos": 56,
+    "reportes_posteriores_en_apostolica": 0,
+    "traslado_ejecutado": false
+  },
+  "diagnostico_solo_select": {
+    "solapes_red": 0,
+    "solapes_membresia_principal": 0,
+    "asociaciones_con_iglesias_inconsistentes": 0
+  },
+  "pendientes": [
+    "antecedentes sin periodo, incluido Olga 20/08 vs inicio 21/08",
+    "ensayo equivalente PostgreSQL 17 con esquema y politicas reales",
+    "tratamiento de tasas de evangelismo y metas sin historial",
+    "listado semanal historico acotado para antiguos lideres de casa",
+    "aprobacion de despliegue y traslado posterior"
+  ]
+}

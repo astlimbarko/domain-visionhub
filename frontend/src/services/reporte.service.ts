@@ -1,7 +1,9 @@
 import { supabase } from './supabase';
 import { agregarTelefono, obtenerTiposTelefono } from './persona.service';
 import { calcularEdad } from '@/utils/edad';
-import { fechasReunionDelMes } from '@/utils/calendario-fechas';
+import { fechasReunionDelMes, inicioSemanaISO, finSemanaISO } from '@/utils/calendario-fechas';
+import { seleccionarConflictosSemana, conflictoSemanaBloqueante, mensajeConflictoSemana } from '@/utils/reporte-semanal';
+import type { ReporteSemana, ContextoReporteSemana } from '@/utils/reporte-semanal';
 import type {
   BorradorReporte,
   BorradorReportePayload,
@@ -270,6 +272,7 @@ export async function obtenerCamposObligatorios(iglesiaId: string): Promise<Camp
  * misma Red que esta CdP -- no se duplica esa validación acá.
  */
 export async function crearReporteMegafiesta(datos: NuevoReporteMegafiesta): Promise<ResultadoReporteMegafiesta> {
+  await comprobarSemanaDisponible(datos.casa_de_paz_id, datos.fecha_reunion);
   const { data: eventoMegafiestaId, error: errorEvento } = await supabase.rpc('fn_megafiesta_obtener_o_crear', {
     p_casa_de_paz_id: datos.casa_de_paz_id,
     p_fecha: datos.fecha_reunion,
@@ -898,6 +901,7 @@ export async function crearReunionNoRealizada(datos: {
   fecha_reunion: string;
   motivo: string;
 }): Promise<{ id: string }> {
+  await comprobarSemanaDisponible(datos.casa_de_paz_id, datos.fecha_reunion);
   const { data, error } = await supabase
     .from('casa_de_paz_reporte')
     .insert({
@@ -951,6 +955,11 @@ export async function obtenerReunionesNoRealizadas(
  * migración sobre por qué un UPDATE directo a `fecha_eliminacion` (la otra
  * función de acá abajo) se auto-rechaza vía RLS. */
 export async function corregirReunionNoRealizada(id: string, fechaReunion: string, motivo: string): Promise<void> {
+  const { data: original, error: errorOriginal } = await supabase.from('casa_de_paz_reporte')
+    .select('casa_de_paz_id, fecha_reunion').eq('id', id)
+    .eq('reunion_no_realizada', true).is('fecha_eliminacion', null).single();
+  if (errorOriginal) throw errorOriginal;
+  await comprobarSemanaDisponible(original.casa_de_paz_id, fechaReunion, { excluirIds: [id], fechaOriginal: original.fecha_reunion });
   const { error } = await supabase.rpc('fn_corregir_reunion_no_realizada', {
     p_reporte_id: id,
     p_fecha_reunion: fechaReunion,
@@ -1013,6 +1022,7 @@ async function reemplazarTestimoniosCategorizados(reporteId: string, testimonios
 }
 
 export async function crearReporte(datos: NuevoReporte): Promise<ResultadoReporte> {
+  await comprobarSemanaDisponible(datos.casa_de_paz_id, datos.fecha_reunion);
   const { data: reporte, error: errorReporte } = await supabase
     .from('casa_de_paz_reporte')
     .insert({
@@ -1371,12 +1381,18 @@ export async function obtenerReportePorId(reporteId: string): Promise<ReporteExi
  * fecha_creacion) lo valida RLS (fn_puede_editar_reporte_cdp); acá solo se
  * calcula el diff de asistencia contra lo que ya estaba guardado.
  * KAN-367: fecha_reunion ya es parte de lo editable (antes quedaba fija) --
- * el índice único uq_reporte_cdp_fecha sigue protegiendo contra choques al
+ * el índice diario y la protección semanal propuesta protegen contra choques al
  * cambiarla, y fecha_creacion (el ancla real de la ventana) nunca se toca
  * acá, así que cambiar fecha_reunion no altera el resultado de
  * fn_puede_editar_reporte_cdp para esta misma fila.
  */
 export async function actualizarReporte(reporteId: string, datos: NuevoReporte): Promise<ResultadoReporte> {
+  const { data: original, error: errorOriginal } = await supabase.from('casa_de_paz_reporte')
+    .select('fecha_reunion').eq('id', reporteId).is('fecha_eliminacion', null).single();
+  if (errorOriginal) throw errorOriginal;
+  await comprobarSemanaDisponible(datos.casa_de_paz_id, datos.fecha_reunion, {
+    excluirIds: [reporteId], fechaOriginal: original.fecha_reunion,
+  });
   const { error: errorReporte } = await supabase
     .from('casa_de_paz_reporte')
     .update({
@@ -1612,6 +1628,41 @@ export async function existeReporteParaFecha(casaDePazId: string, fechaReunion: 
     .maybeSingle();
   if (error) throw error;
   return data?.id ?? null;
+}
+
+/** Varias filas: las colisiones históricas no deben fallar con maybeSingle. */
+export async function obtenerConflictosReporteSemana(
+  casaDePazId: string, fecha: string, contexto: ContextoReporteSemana = {},
+): Promise<ReporteSemana[]> {
+  let consulta = supabase.from('casa_de_paz_reporte')
+    .select('id, fecha_reunion, reunion_no_realizada, evento_megafiesta_id')
+    .eq('casa_de_paz_id', casaDePazId).is('fecha_eliminacion', null)
+    .gte('fecha_reunion', inicioSemanaISO(fecha)).lte('fecha_reunion', finSemanaISO(fecha))
+    .order('fecha_reunion').order('id');
+  for (const id of contexto.excluirIds ?? []) consulta = consulta.neq('id', id);
+  const { data, error } = await consulta;
+  if (error) throw error;
+  return seleccionarConflictosSemana(data ?? [], fecha, contexto);
+}
+
+/** Verificación fresca; la garantía concurrente corresponde al trigger propuesto. */
+export async function comprobarSemanaDisponible(
+  casaDePazId: string, fecha: string, contexto: ContextoReporteSemana = {},
+): Promise<void> {
+  const conflictos = await obtenerConflictosReporteSemana(casaDePazId, fecha, contexto);
+  if (conflictoSemanaBloqueante(conflictos, fecha, contexto)) {
+    throw Object.assign(new Error(`REPORTE_SEMANA_OCUPADA: ${mensajeConflictoSemana(fecha)}`), { code: 'P0001' });
+  }
+}
+
+export async function comprobarSustitucionNoRealizada(reporteId: string, casaDePazId: string, fecha: string): Promise<void> {
+  const { data, error } = await supabase.from('casa_de_paz_reporte')
+    .select('fecha_reunion').eq('id', reporteId).eq('casa_de_paz_id', casaDePazId)
+    .eq('reunion_no_realizada', true).is('fecha_eliminacion', null).single();
+  if (error) throw error;
+  if (inicioSemanaISO(data.fecha_reunion) !== inicioSemanaISO(fecha)) {
+    throw new Error('La reunión no realizada corresponde a otra semana. Conservá la fecha de su semana o volvé al historial.');
+  }
 }
 
 /** KAN-446 (pedido explícito del owner): corrige a mano el estado SSVA de

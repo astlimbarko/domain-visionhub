@@ -56,7 +56,7 @@ import {
   useAnularReporte,
   useAutorizarEdicionReporteFueraVentana,
   useBorradorReporte,
-  useExisteReporteParaFecha,
+  useConflictosReporteSemana,
   useCamposObligatoriosReporte,
   useCdpContextoReporte,
   useCrearReporte,
@@ -79,6 +79,8 @@ import {
   useTemas,
 } from '@/hooks/useReporte';
 import { crearEvangelizado } from '@/services/evangelismo.service';
+import { comprobarSemanaDisponible, comprobarSustitucionNoRealizada } from '@/services/reporte.service';
+import { conflictoSemanaBloqueante, esErrorConflictoSemana, mensajeConflictoSemana } from '@/utils/reporte-semanal';
 import { useTiposEvangelismo } from '@/hooks/useEvangelismo';
 import { CampoOtp } from '@/components/shared/CampoOtp';
 import { BuscadorPersonaCampo } from '@/components/reporte/BuscadorPersonaCampo';
@@ -613,10 +615,14 @@ export function Reportes() {
   // chequear si alguien ya envió el reporte REAL de esa fecha mientras
   // tanto (ej. desde otra sesión/cuenta) -- si pasó, restaurar el
   // borrador como si nada sería mostrarle datos que ya no sirven.
-  const { data: reporteExistenteId, isLoading: cargandoConflictoFecha } = useExisteReporteParaFecha(
-    borradorAplica ? cdpActiva : undefined,
-    borradorAplica ? fechaReunion : undefined
+  const idsExcluidosConflicto = [modoEdicion ? reporteId : undefined, convertirNoRealizadaId].filter((id): id is string => !!id);
+  const { data: conflictosSemana = [], isFetching: cargandoConflictoFecha, isError: errorConflictoSemana } = useConflictosReporteSemana(
+    cdpActiva, fechaReunion, idsExcluidosConflicto,
   );
+  const reporteExistenteId = conflictosSemana[0]?.id ?? null;
+  const conflictoBloqueaEnvio = !!fechaReunion && conflictoSemanaBloqueante(conflictosSemana, fechaReunion, {
+    fechaOriginal: modoEdicion ? reporteExistente?.fecha_reunion : undefined,
+  });
   const guardarBorrador = useGuardarBorradorReporte();
   const eliminarBorrador = useEliminarBorradorReporte();
   const corregirEstadoSsva = useCorregirEstadoSsvaManual();
@@ -628,7 +634,7 @@ export function Reportes() {
   // Punto 2 (pedido explícito del owner): "ya se envió el reporte real de
   // esta fecha, este borrador quedó viejo" -- id del reporte real en
   // conflicto, o null si no hay conflicto.
-  const [reporteConflictoId, setReporteConflictoId] = useState<string | null>(null);
+  const reporteConflictoId = reporteExistenteId;
   const [confirmandoDescartarBorrador, setConfirmandoDescartarBorrador] = useState(false);
   const borradorHidratado = useRef(false);
   const debounceBorradorRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -654,13 +660,12 @@ export function Reportes() {
   // deshabilitada -- hay que esperar a `fechaReunion` explícitamente para
   // no gastar el único disparo de esta bandera antes de tiempo).
   useEffect(() => {
-    if (!borradorAplica || !fechaReunion || cargandoBorrador || cargandoConflictoFecha || borradorHidratado.current) return;
+    if (!borradorAplica || !fechaReunion || cargandoBorrador || cargandoConflictoFecha || errorConflictoSemana || borradorHidratado.current) return;
     borradorHidratado.current = true;
     if (!borrador) return;
     // Punto 2: si ya existe el reporte real de esta fecha, no restauramos
     // el borrador (quedó obsoleto) -- se avisa aparte y se deja elegir.
     if (reporteExistenteId) {
-      setReporteConflictoId(reporteExistenteId);
       setBorradorId(borrador.id);
       return;
     }
@@ -687,7 +692,7 @@ export function Reportes() {
     setEstadoBorrador('guardado');
     toast.info('Se restauró tu borrador sin enviar.');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [borradorAplica, cargandoBorrador, cargandoConflictoFecha, borrador, reporteExistenteId]);
+  }, [borradorAplica, cargandoBorrador, cargandoConflictoFecha, errorConflictoSemana, borrador, reporteExistenteId]);
 
   // Punto 1 (pedido explícito del owner): descartar el borrador a mano y
   // arrancar en blanco -- para el caso de que haya quedado obsoleto (ver
@@ -712,7 +717,6 @@ export function Reportes() {
     if (borradorId) eliminarBorrador.mutate(borradorId);
     setBorradorId(null);
     setEstadoBorrador('inactivo');
-    setReporteConflictoId(null);
     setConfirmandoDescartarBorrador(false);
     reset({ fecha_reunion: fechaInicial, salio_evangelizar: false, moneda_id: monedas[0]?.moneda_id, testimonios: '' });
     setDisertadorNombre('');
@@ -747,7 +751,7 @@ export function Reportes() {
     (totalOfrendasTexto ?? '').trim() !== '' || diezmos.length > 0;
 
   useEffect(() => {
-    if (!borradorAplica || !borradorHidratado.current || !cdpActiva || !iglesiaActivaId || reporteConflictoId) return;
+    if (!borradorAplica || !borradorHidratado.current || !cdpActiva || !iglesiaActivaId || reporteConflictoId || cargandoConflictoFecha || errorConflictoSemana) return;
     if (saltarProximoAutoguardado.current) return;
     if (!hayContenidoReal && !borradorId) return;
     setEstadoBorrador('guardando');
@@ -796,6 +800,9 @@ export function Reportes() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
+    reporteConflictoId,
+    cargandoConflictoFecha,
+    errorConflictoSemana,
     fechaReunion,
     libroId,
     temaId,
@@ -1329,6 +1336,9 @@ export function Reportes() {
   async function darDeBajaNoRealizadaPendienteSiHace(): Promise<boolean> {
     if (!convertirNoRealizadaId) return true;
     try {
+      if (!cdpActiva) return false;
+      await comprobarSustitucionNoRealizada(convertirNoRealizadaId, cdpActiva, fechaReunion);
+      await comprobarSemanaDisponible(cdpActiva, fechaReunion, { excluirIds: [convertirNoRealizadaId] });
       await convertirNoRealizada.mutateAsync(convertirNoRealizadaId);
       setSearchParams(
         (prev) => {
@@ -1338,8 +1348,9 @@ export function Reportes() {
         { replace: true }
       );
       return true;
-    } catch {
-      toast.error('No se pudo dar de baja la marca de "reunión no realizada" -- puede que ya se haya salido de la ventana de edición.');
+    } catch (error) {
+      toast.error(esErrorConflictoSemana(error) ? mensajeConflictoSemana(fechaReunion)
+        : error instanceof Error ? error.message : 'No se pudo sustituir la reunión no realizada. Revisá su fecha y permiso de edición.');
       return false;
     }
   }
@@ -1350,6 +1361,7 @@ export function Reportes() {
   // input de fecha de siempre, reusado).
   async function enviarReunionNoRealizada() {
     if (!cdpActiva || !iglesiaActivaId || !motivoNoRealizada.trim()) return;
+    if (conflictoBloqueaEnvio) { toast.error(mensajeConflictoSemana(fechaReunion)); return; }
     if (!(await darDeBajaNoRealizadaPendienteSiHace())) return;
     try {
       await crearNoRealizada.mutateAsync({
@@ -1373,7 +1385,9 @@ export function Reportes() {
       });
     } catch (e) {
       const error = e as { code?: string; message?: string } | null;
-      if (error?.code === '23505') {
+      if (esErrorConflictoSemana(e)) {
+        toast.error(mensajeConflictoSemana(fechaReunion));
+      } else if (error?.code === '23505') {
         toast.error('Ya existe un reporte para esa fecha en esta Casa de Paz.');
       } else {
         toast.error('No se pudo guardar');
@@ -1383,6 +1397,7 @@ export function Reportes() {
 
   async function onSubmit(valores: FormValues) {
     if (!cdpActiva || !iglesiaActivaId) return;
+    if (conflictoBloqueaEnvio) { toast.error(mensajeConflictoSemana(valores.fecha_reunion)); return; }
 
     // Cierra el teclado en mobile antes de validar/enviar -- si quedaba
     // abierto (por ejemplo, viniendo de escribir en Comentarios), el toast
@@ -1587,7 +1602,9 @@ export function Reportes() {
     } catch (e) {
       const error = e as { code?: string; message?: string } | null;
       const mensaje = typeof error?.message === 'string' ? error.message : '';
-      if (error?.code === '23514' && mensaje.includes('chk_reporte_fecha')) {
+      if (esErrorConflictoSemana(e)) {
+        toast.error(mensajeConflictoSemana(valores.fecha_reunion));
+      } else if (error?.code === '23514' && mensaje.includes('chk_reporte_fecha')) {
         toast.error('La fecha de la reunión no puede ser en el futuro');
       } else if (error?.code === '23505' && mensaje.includes('uq_reporte_cdp_fecha')) {
         // Índice único (casa_de_paz_id, fecha_reunion): ya hay un reporte para esa
@@ -1624,6 +1641,7 @@ export function Reportes() {
    */
   async function onSubmitMegafiesta() {
     if (!cdpActiva || !iglesiaActivaId) return;
+    if (conflictoBloqueaEnvio) { toast.error(mensajeConflictoSemana(fechaReunion)); return; }
     (document.activeElement as HTMLElement | null)?.blur?.();
 
     if (totalAsistentesActual === 0) {
@@ -1669,7 +1687,9 @@ export function Reportes() {
     } catch (e) {
       const error = e as { code?: string; message?: string } | null;
       const mensaje = typeof error?.message === 'string' ? error.message : '';
-      if (error?.code === '23514' && mensaje.includes('chk_reporte_fecha')) {
+      if (esErrorConflictoSemana(e)) {
+        toast.error(mensajeConflictoSemana(fechaReunion));
+      } else if (error?.code === '23514' && mensaje.includes('chk_reporte_fecha')) {
         toast.error('La fecha de la reunión no puede ser en el futuro');
       } else if (error?.code === '23505' && mensaje.includes('uq_reporte_cdp_fecha')) {
         toast.error('Ya existe un reporte para esa fecha en esta Casa de Paz. Editá el existente en vez de crear otro.');
@@ -2152,6 +2172,11 @@ export function Reportes() {
           (mandar el mismo reporte dos veces) ya lo bloquea el backend
           (uq_reporte_cdp_fecha) -- esto es solo para no hacer descubrir
           el choque recién al final, después de volver a cargar todo. */}
+      {errorConflictoSemana && fechaReunion && (
+        <p role="alert" className="text-sm text-destructive">
+          No se pudo comprobar la semana. Conservamos lo que escribiste y volveremos a comprobarla antes de guardar.
+        </p>
+      )}
       {reporteConflictoId && (
         <div
           className="-mt-2 flex flex-col gap-2 rounded-xl border px-3 py-2.5 text-[12px] sm:flex-row sm:items-center sm:justify-between"
@@ -2162,18 +2187,22 @@ export function Reportes() {
         >
           <span className="flex items-center gap-2 font-medium" style={{ color: AZUL }}>
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-            Ya se envió el reporte de esta fecha. Tu borrador quedó desactualizado.
+            {conflictoBloqueaEnvio ? mensajeConflictoSemana(fechaReunion)
+              : 'Hay otros reportes en esta misma semana. Podés corregir el actual; revisá los antecedentes antes de cambiar su fecha.'}
           </span>
-          <span className="flex shrink-0 gap-2">
-            <Button type="button" size="sm" className="h-7 rounded-lg text-xs" onClick={() => navigate(rutaReporteEditar(reporteConflictoId))}>
-              Editar ese reporte
-            </Button>
+          <span className="flex shrink-0 flex-wrap gap-2">
+            {conflictosSemana.map((conflicto) => (
+              <Button key={conflicto.id} type="button" size="sm" className="h-7 rounded-lg text-xs" onClick={() => navigate(rutaReporteEditar(conflicto.id))}>
+                Revisar {fechaLegible(conflicto.fecha_reunion)}{conflicto.reunion_no_realizada ? ' · no realizada' : conflicto.evento_megafiesta_id ? ' · Megafiesta' : ''}
+              </Button>
+            ))}
             <Button
               type="button"
               size="sm"
               variant="outline"
               className="h-7 rounded-lg text-xs"
               onClick={() => setConfirmandoDescartarBorrador(true)}
+              disabled={!borradorId}
             >
               Descartar borrador
             </Button>

@@ -12,6 +12,7 @@ import {
   convertirReunionNoRealizadaEnReporte,
   eliminarBorradorReporte,
   existeReporteParaFecha,
+  obtenerConflictosReporteSemana,
   guardarBorradorReporte,
   obtenerBorradorReporte,
   obtenerCamposObligatorios,
@@ -513,5 +514,19 @@ export function useExisteReporteParaFecha(casaDePazId: string | undefined, fecha
     queryFn: () => existeReporteParaFecha(casaDePazId as string, fechaReunion as string),
     enabled: !!casaDePazId && !!fechaReunion,
     staleTime: Infinity,
+  });
+}
+
+/** Revalidar al volver a la pestaña, sin cachear indefinidamente la ausencia de conflicto. */
+export function useConflictosReporteSemana(
+  casaDePazId: string | undefined, fecha: string | undefined,
+  excluirIds: readonly string[],
+) {
+  return useQuery({
+    queryKey: ['reporte', 'conflictos-semana', casaDePazId, fecha, ...excluirIds],
+    queryFn: () => obtenerConflictosReporteSemana(casaDePazId as string, fecha as string, { excluirIds }),
+    enabled: !!casaDePazId && !!fecha,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
   });
 }
