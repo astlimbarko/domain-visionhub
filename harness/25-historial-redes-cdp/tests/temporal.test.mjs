@@ -33,6 +33,11 @@ before(async()=>{
  await db.exec(await sql('01_base_temporal.propuesta.sql'));
  await db.exec(await sql('02_reportes.propuesta.sql'));
  await db.exec(await sql('03_consumidores.propuesta.sql'));
+ await db.exec(await sql('05_validacion_megafiesta.propuesta.sql'));
+ await db.exec(await sql('06_historial_semanal.propuesta.sql'));
+ await db.exec(`INSERT INTO tipo_evento VALUES('58640324-aa09-4fb2-b581-ddf634c57c12','MEGA_FIESTA'),('${id(81)}','OTRO');
+ CREATE TRIGGER test_validacion_megafiesta BEFORE INSERT OR UPDATE ON casa_de_paz_reporte
+ FOR EACH ROW EXECUTE FUNCTION fn_validar_reporte_megafiesta();`);
  await db.exec(`INSERT INTO persona VALUES('${id(40)}','Persona sintética 1'),('${id(42)}','Persona sintética 3');
  INSERT INTO moneda VALUES('${id(70)}','BOB','Bs',1);
  INSERT INTO finanzas_tipo_ingreso VALUES('${id(71)}','OFRENDA',1);`);
@@ -188,4 +193,64 @@ test('se rechaza población futura, rangos invertidos y corte fuera del rango',a
  await assert.rejects(()=>summary(K,'2026-11-01','2026-11-30','2026-10-31'),/CORTE_INVALIDO/);
  const futuro=new Date();futuro.setUTCFullYear(futuro.getUTCFullYear()+2);
  await assert.rejects(()=>summary(K,'2026-11-01',futuro.toISOString().slice(0,10),futuro.toISOString().slice(0,10)),/CORTE_INVALIDO/);
+});
+
+const weekly=async(red,desde='2026-11-02',hasta='2026-11-15')=>
+ (await db.query('SELECT *,semana_inicio::text lunes_texto FROM fn_historial_semanal_red($1,$2,$3)',[red,desde,hasta])).rows;
+test('historial semanal mantiene semana del 2 en origen y la del 9 en destino',async()=>{
+ await move();const k=await weekly(K),a=await weekly(A);
+ assert.deepEqual(k.map(x=>x.lunes_texto),['2026-11-02']);
+ assert.equal(a[0].lunes_texto,'2026-11-09');assert.equal(a[0].asistencias,1);
+});
+test('dos registros antiguos en una semana se señalan y no se suman como asistencia certificada',async()=>{
+ await move();const k=await weekly(K);assert.equal(k[0].estado,'CONFLICTO_REPORTES');
+ assert.equal(k[0].cantidad_reportes,2);assert.equal(k[0].asistencias,null);assert.equal(k[0].reportes.length,2);
+});
+test('la primera adscripción dentro de una semana permite ver el reporte de esa misma semana',async()=>{
+ await db.query('INSERT INTO casa_de_paz_reporte(casa_de_paz_id,iglesia_id,fecha_reunion) VALUES($1,$2,$3)',[C,I,'2026-08-20']);
+ const r=await weekly(K,'2026-08-17','2026-08-23');assert.equal(r[0].estado,'REALIZADA');
+ assert.equal(r[0].reportes[0].fecha_reunion,'2026-08-20');
+ assert.equal(await scalar('SELECT fecha_inicio::text FROM casa_de_paz_red'),'2026-08-21');
+});
+test('semanas vacías pasadas y no realizada se distinguen',async()=>{
+ const vacia=await weekly(K,'2026-09-28','2026-10-04');assert.equal(vacia[0].estado,'SIN_REPORTE');assert.equal(vacia[0].asistencias,null);
+ const no=await weekly(K,'2026-10-26','2026-11-01');assert.equal(no[0].estado,'NO_REALIZADA');assert.equal(no[0].asistencias,0);
+});
+test('semana actual vacía queda pendiente y nunca se generan semanas futuras',async()=>{
+ const actual=await scalar("SELECT date_trunc('week',now() AT TIME ZONE 'America/La_Paz')::date::text");
+ const casa=id(202);await db.query('INSERT INTO casa_de_paz(id,iglesia_id,nombre) VALUES($1,$2,$3)',[casa,I,'Casa actual sintética']);
+ await db.query('INSERT INTO casa_de_paz_red(casa_de_paz_id,iglesia_id,red_id,fecha_inicio) VALUES($1,$2,$3,$4)',[casa,I,A,actual]);
+ const fin=await scalar("SELECT ((now() AT TIME ZONE 'America/La_Paz')+interval '40 days')::date::text");
+ const r=await weekly(A,actual,fin);assert.equal(r.find(x=>x.casa_de_paz_id===casa).estado,'PENDIENTE');
+ assert.ok(r.every(x=>x.lunes_texto<=actual));
+});
+test('adscripciones distintas dentro de una misma semana se exponen como conflicto sin revelar reportes',async()=>{
+ await db.query("UPDATE casa_de_paz_red SET fecha_fin='2026-10-08' WHERE casa_de_paz_id=$1",[C]);
+ await db.query('INSERT INTO casa_de_paz_red(casa_de_paz_id,iglesia_id,red_id,fecha_inicio) VALUES($1,$2,$3,$4)',[C,I,A,'2026-10-08']);
+ for(const red of [K,A]){const r=await weekly(red,'2026-10-05','2026-10-11');assert.equal(r[0].estado,'CONFLICTO_RED');
+ assert.equal(r[0].asistencias,null);assert.equal(r[0].cantidad_reportes,null);assert.deepEqual(r[0].reportes,[]);}
+});
+test('líder de origen puede ver agregados anteriores, sin consultar destino',async()=>{
+ await move();await actor('lider',K);assert.equal((await weekly(K)).length,1);
+ await assert.rejects(()=>weekly(A),/HISTORIAL_SIN_PERMISO/);
+ await actor('miembro');await assert.rejects(()=>weekly(K),/HISTORIAL_SIN_PERMISO/);
+ await db.query("SELECT set_config('test.actor','',false)");await assert.rejects(()=>weekly(K),/NO_AUTENTICADO/);
+});
+test('consulta semanal no modifica casa ni personas, reportes o asistencias',async()=>{
+ const before=await protectedState();await weekly(K,'2026-08-01','2026-11-30');assert.deepEqual(await protectedState(),before);
+});
+test('trigger real adaptado acepta Megafiesta atrasada de la red anterior',async()=>{
+ await move();const evento=await scalar('SELECT fn_megafiesta_obtener_o_crear($1,$2)',[C,'2026-11-06']);
+ await db.query('INSERT INTO casa_de_paz_reporte(casa_de_paz_id,iglesia_id,fecha_reunion,evento_megafiesta_id) VALUES($1,$2,$3,$4)',[C,I,'2026-11-06',evento]);
+ assert.equal(await scalar('SELECT red_id FROM evento WHERE id=$1',[evento]),K);
+});
+test('trigger temporal sigue rechazando Megafiesta con fecha o red equivocadas',async()=>{
+ await move();const evento=await scalar('SELECT fn_megafiesta_obtener_o_crear($1,$2)',[C,'2026-11-06']);
+ await assert.rejects(()=>db.query('INSERT INTO casa_de_paz_reporte(casa_de_paz_id,iglesia_id,fecha_reunion,evento_megafiesta_id) VALUES($1,$2,$3,$4)',[C,I,'2026-11-05',evento]),/MEGAFIESTA_FECHA_DISTINTA/);
+ const wrong=await scalar('INSERT INTO evento(iglesia_id,red_id,tipo_evento_id,fecha_inicio) VALUES($1,$2,$3,$4) RETURNING id',[I,A,'58640324-aa09-4fb2-b581-ddf634c57c12','2026-11-06']);
+ await assert.rejects(()=>db.query('INSERT INTO casa_de_paz_reporte(casa_de_paz_id,iglesia_id,fecha_reunion,evento_megafiesta_id) VALUES($1,$2,$3,$4)',[C,I,'2026-11-06',wrong]),/MEGAFIESTA_RED_DISTINTA/);
+});
+test('trigger conserva la validación del tipo de evento',async()=>{
+ const e=await scalar('INSERT INTO evento(iglesia_id,red_id,tipo_evento_id,fecha_inicio) VALUES($1,$2,$3,$4) RETURNING id',[I,K,id(81),'2026-11-06']);
+ await assert.rejects(()=>db.query('INSERT INTO casa_de_paz_reporte(casa_de_paz_id,iglesia_id,fecha_reunion,evento_megafiesta_id) VALUES($1,$2,$3,$4)',[C,I,'2026-11-06',e]),/EVENTO_NO_ES_MEGAFIESTA/);
 });

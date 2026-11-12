@@ -26,12 +26,15 @@ cerrar el origen con `fecha_fin=2026-11-09` significa que el 9 ya no pertenece a
 - `sql/03_consumidores.propuesta.sql`: modificaciones propuestas para dashboards
   de red/supervisor, ingresos, evangelismo, reuniones sin reporte y megafiesta.
   Se conservan firmas y formatos de respuesta existentes.
+- `sql/05_validacion_megafiesta.propuesta.sql` y `sql/06_historial_semanal.propuesta.sql`:
+  validación temporal del trigger de Megafiesta y lectura semanal histórica acotada.
+  Ver `paso-validacion-historial.md`; no se conectó el nuevo endpoint al frontend aún.
 - `sql/rollback_funciones_actuales.sql`: definiciones leídas de producción antes
   de preparar los cambios. No ejecutar indiscriminadamente: algunas funciones de
   esa copia son solo antecedentes y no se modifican en la propuesta.
 - `sql/04_control_semanal.propuesta.sql`: entrega independiente para prevenir nuevas
   colisiones semanales sin eliminar reportes antiguos; Megafiesta sustituye la reunión.
-- `tests/`: 55 pruebas: 26 de historial, 14 de base semanal y 15 de criterio frontend.
+- `tests/`: 66 pruebas: 37 de historial, 14 de base semanal y 15 de criterio frontend.
 
 No se creó una migración en `supabase/migrations`: estos archivos aún son propuestas,
 no deben entrar a despliegues automáticos antes de revisar los límites pendientes.
@@ -98,11 +101,12 @@ Esto es una simulación; su asociación real sigue abierta en Kairos.
 
 ## Límites que impiden aplicar y trasladar ya
 
-1. Antecedentes: Olga tiene reunión del 20/08 pero asociación de red desde 21/08.
-   No debe desaparecer del informe ni imputarse por inferencia. Debe validarse y
-   corregirse con una autorización específica, o quedar explícitamente como sin
-   asignación histórica comprobada. La revisión previa encontró además 38 casos
-   en otras iglesias; reemplazar funciones globales exige revisar ese alcance.
+1. Antecedentes: Olga permanece en Apostólica y no bloquea el traslado de Mariana.
+   La consulta semanal propuesta ya cubre la reunión 20/08 y asociación 21/08
+   dentro de la semana 17–23, sin cambiar fechas. Las auditorías por fecha exacta
+   tienen otro contrato y no autorizan corregir registros por inferencia. La revisión
+   previa encontró además 38 casos en otras iglesias; reemplazar funciones globales
+   exige revisar ese alcance sin extender automáticamente la lectura hacia semanas anteriores.
 2. Consumidores adicionales: `fn_tasa_evangelismo_red` usa casas actuales y metas
    al día actual. Su denominador para un período con traslado necesita una decisión
    de negocio (meta al corte o distribuida durante el período). La meta propia vive
@@ -113,8 +117,8 @@ Esto es una simulación; su asociación real sigue abierta en Kairos.
 3. Lectura semanal: `fn_cdp_sin_reporte` conserva SECURITY INVOKER; sus políticas
    actuales pueden ocultar a un antiguo líder de red una casa ya trasladada. La nueva
    RPC histórica devuelve agregados con alcance comprobado; no se amplían permisos
-   generales de la casa. Para listar casas anteriores desde esa pantalla hace falta
-   un endpoint de lectura histórico acotado o una adaptación específica del consumidor.
+   generales de la casa. El nuevo endpoint semanal ya está preparado y probado
+   localmente; aún falta ensayar RLS real y conectarlo al consumidor correspondiente.
 4. Activación y etiquetas: los dashboards conservan ciertos indicadores de activo y
    etiquetas actuales. El esquema no aporta un historial completo de activación o
    todos los nombres/direcciones anteriores. Este paquete historiza pertenencia y

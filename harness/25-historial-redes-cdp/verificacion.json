@@ -4,7 +4,9 @@
   "produccion_modificada_en_esta_preparacion": false,
   "motor_pruebas": "PostgreSQL 18.6 (PGlite 0.5.16), en memoria",
   "motor_produccion": "PostgreSQL 17.6",
-  "pruebas": { "total": 55, "aprobadas": 55, "fallidas": 0, "historial": 26, "base_semanal": 14, "criterio_frontend": 15 },
+  "pruebas": { "total": 66, "aprobadas": 66, "fallidas": 0, "historial": 37, "base_semanal": 14, "criterio_frontend": 15 },
+  "ultimo_paso": "lectura semanal histórica y trigger temporal de Megafiesta, solo preparación local",
+  "frontend_modificado_en_ultimo_paso": false,
   "frontend_oficial_modificado_localmente": true,
   "frontend_desplegado": false,
   "build_frontend_integrado_aprobado": true,
@@ -31,10 +33,10 @@
     "asociaciones_con_iglesias_inconsistentes": 0
   },
   "pendientes": [
-    "antecedentes sin periodo, incluido Olga 20/08 vs inicio 21/08",
+    "antecedentes de otras semanas sin periodo; Olga 20/08 vs 21/08 cubierta por la nueva lectura semanal, sin cambios de fechas",
     "ensayo equivalente PostgreSQL 17 con esquema y politicas reales",
     "tratamiento de tasas de evangelismo y metas sin historial",
-    "listado semanal historico acotado para antiguos lideres de casa",
+    "integracion del endpoint semanal preparado con consumidores y RLS real",
     "aprobacion de despliegue y traslado posterior"
   ]
 }

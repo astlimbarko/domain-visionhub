@@ -33,7 +33,7 @@ Mantener los reportes históricos intactos y mostrar conflictos para revisión.
 El nuevo control no debe instalarse como índice único sin resolver primero las
 colisiones existentes y las reglas de Megafiesta. Nada de ello está desplegado.
 
-Hallazgo adicional para la propuesta: fn_validar_reporte_megafiesta también
-consulta la red vigente, de modo que requiere adaptación temporal junto con
-fn_megafiesta_obtener_o_crear antes de certificar el flujo completo atrasado.
-La prueba aislada anterior cubrió la obtención del evento, no este trigger real.
+Hallazgo adicional: fn_validar_reporte_megafiesta consultaba la red vigente.
+El módulo 05 propone la adaptación por fecha junto con fn_megafiesta_obtener_o_crear;
+la prueba aislada ampliada ya ejecuta inserciones contra ese trigger adaptado.
+Nada de ello está aplicado a Supabase y falta el ensayo con el esquema completo.

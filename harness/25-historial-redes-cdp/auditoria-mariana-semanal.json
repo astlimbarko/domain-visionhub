@@ -1,0 +1,135 @@
+{
+  "fecha_revision_bolivia": "2026-11-11",
+  "tipo": "solo lectura y simulacion local; sin traslado",
+  "casa": "Mariana",
+  "red_real": "Kairos",
+  "fecha_efectiva_propuesta": "2026-11-09",
+  "poblacion_al_corte": [
+    {
+      "fecha": "2026-11-08",
+      "personas": 19
+    },
+    {
+      "fecha": "2026-11-09",
+      "personas": 19
+    }
+  ],
+  "resumen_por_mes": {
+    "2026-08": {
+      "reportes": 1,
+      "realizadas": 1,
+      "no_realizadas": 0,
+      "asistencias": 1
+    },
+    "2026-09": {
+      "reportes": 4,
+      "realizadas": 4,
+      "no_realizadas": 0,
+      "asistencias": 18
+    },
+    "2026-10": {
+      "reportes": 4,
+      "realizadas": 3,
+      "no_realizadas": 1,
+      "asistencias": 30
+    },
+    "2026-11": {
+      "reportes": 1,
+      "realizadas": 1,
+      "no_realizadas": 0,
+      "asistencias": 7
+    }
+  },
+  "reportes": [
+    {
+      "fecha": "2026-08-27",
+      "lunes": "2026-08-24",
+      "domingo": "2026-08-30",
+      "megafiesta": false,
+      "asistencias": 1,
+      "no_realizada": false,
+      "red_esperada": "Kairos"
+    },
+    {
+      "fecha": "2026-09-03",
+      "lunes": "2026-08-31",
+      "domingo": "2026-09-06",
+      "megafiesta": false,
+      "asistencias": 4,
+      "no_realizada": false,
+      "red_esperada": "Kairos"
+    },
+    {
+      "fecha": "2026-09-10",
+      "lunes": "2026-09-07",
+      "domingo": "2026-09-13",
+      "megafiesta": false,
+      "asistencias": 2,
+      "no_realizada": false,
+      "red_esperada": "Kairos"
+    },
+    {
+      "fecha": "2026-09-17",
+      "lunes": "2026-09-14",
+      "domingo": "2026-09-20",
+      "megafiesta": false,
+      "asistencias": 4,
+      "no_realizada": false,
+      "red_esperada": "Kairos"
+    },
+    {
+      "fecha": "2026-09-24",
+      "lunes": "2026-09-21",
+      "domingo": "2026-09-27",
+      "megafiesta": false,
+      "asistencias": 8,
+      "no_realizada": false,
+      "red_esperada": "Kairos"
+    },
+    {
+      "fecha": "2026-10-08",
+      "lunes": "2026-10-05",
+      "domingo": "2026-10-11",
+      "megafiesta": false,
+      "asistencias": 12,
+      "no_realizada": false,
+      "red_esperada": "Kairos"
+    },
+    {
+      "fecha": "2026-10-15",
+      "lunes": "2026-10-12",
+      "domingo": "2026-10-18",
+      "megafiesta": false,
+      "asistencias": 10,
+      "no_realizada": false,
+      "red_esperada": "Kairos"
+    },
+    {
+      "fecha": "2026-10-22",
+      "lunes": "2026-10-19",
+      "domingo": "2026-10-25",
+      "megafiesta": false,
+      "asistencias": 8,
+      "no_realizada": false,
+      "red_esperada": "Kairos"
+    },
+    {
+      "fecha": "2026-10-29",
+      "lunes": "2026-10-26",
+      "domingo": "2026-11-01",
+      "megafiesta": false,
+      "asistencias": 0,
+      "no_realizada": true,
+      "red_esperada": "Kairos"
+    },
+    {
+      "fecha": "2026-11-05",
+      "lunes": "2026-11-02",
+      "domingo": "2026-11-08",
+      "megafiesta": false,
+      "asistencias": 7,
+      "no_realizada": false,
+      "red_esperada": "Kairos"
+    }
+  ]
+}

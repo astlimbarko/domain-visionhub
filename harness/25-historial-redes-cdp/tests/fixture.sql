@@ -23,6 +23,7 @@ CREATE TABLE public.evangelismo(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),ca
  persona_id uuid REFERENCES persona,tipo_evangelismo_id uuid REFERENCES tipo_evangelismo,fecha date,domicilio text,fecha_eliminacion timestamptz);
 CREATE TABLE public.evento(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),iglesia_id uuid REFERENCES iglesia,red_id uuid REFERENCES red,
  tipo_evento_id uuid,titulo text,fecha_inicio date,creado_por uuid,fecha_eliminacion timestamptz);
+CREATE TABLE public.tipo_evento(id uuid PRIMARY KEY,codigo varchar);
 CREATE UNIQUE INDEX test_evento_unico ON evento(red_id,tipo_evento_id,fecha_inicio) WHERE fecha_eliminacion IS NULL;
 CREATE TABLE public.casa_de_paz_red(
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),iglesia_id uuid REFERENCES iglesia,
@@ -40,7 +41,7 @@ CREATE TABLE public.casa_de_paz_membresia(
 CREATE TABLE public.casa_de_paz_reporte(
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),casa_de_paz_id uuid REFERENCES casa_de_paz,
  iglesia_id uuid,fecha_reunion date,fecha_creacion timestamptz DEFAULT now(),
- reunion_no_realizada boolean DEFAULT false,fecha_eliminacion timestamptz
+ reunion_no_realizada boolean DEFAULT false,fecha_eliminacion timestamptz,evento_megafiesta_id uuid
 );
 CREATE TABLE public.casa_de_paz_asistencia(
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),reporte_id uuid REFERENCES casa_de_paz_reporte,
