@@ -35,6 +35,15 @@ before(async()=>{
  await db.exec(await sql('03_consumidores.propuesta.sql'));
  await db.exec(await sql('05_validacion_megafiesta.propuesta.sql'));
  await db.exec(await sql('06_historial_semanal.propuesta.sql'));
+ await db.exec(`ALTER TABLE casa_de_paz ADD COLUMN dia_reunion smallint;
+ ALTER TABLE casa_de_paz_cargo ADD COLUMN fecha_inicio date;
+ CREATE OR REPLACE VIEW v_reporte_totales AS
+ SELECT r.id reporte_id,r.casa_de_paz_id,r.fecha_reunion,count(a.id) total_asistentes,'VERDE'::text estado_carga
+ FROM casa_de_paz_reporte r LEFT JOIN casa_de_paz_asistencia a ON a.reporte_id=r.id AND a.fecha_eliminacion IS NULL
+ WHERE r.fecha_eliminacion IS NULL AND NOT r.reunion_no_realizada GROUP BY r.id,r.casa_de_paz_id,r.fecha_reunion;
+ ALTER FUNCTION fn_etiqueta_cdp(uuid) SET search_path=public;
+ CREATE FUNCTION fn_puede_editar_reporte_cdp(uuid) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT public.fn_es_super_admin() $$;`);
+ await db.exec(await sql('07_control_reportes_historico.propuesta.sql'));
  await db.exec(`INSERT INTO tipo_evento VALUES('58640324-aa09-4fb2-b581-ddf634c57c12','MEGA_FIESTA'),('${id(81)}','OTRO');
  CREATE TRIGGER test_validacion_megafiesta BEFORE INSERT OR UPDATE ON casa_de_paz_reporte
  FOR EACH ROW EXECUTE FUNCTION fn_validar_reporte_megafiesta();`);
@@ -253,4 +262,30 @@ test('trigger temporal sigue rechazando Megafiesta con fecha o red equivocadas',
 test('trigger conserva la validación del tipo de evento',async()=>{
  const e=await scalar('INSERT INTO evento(iglesia_id,red_id,tipo_evento_id,fecha_inicio) VALUES($1,$2,$3,$4) RETURNING id',[I,K,id(81),'2026-11-06']);
  await assert.rejects(()=>db.query('INSERT INTO casa_de_paz_reporte(casa_de_paz_id,iglesia_id,fecha_reunion,evento_megafiesta_id) VALUES($1,$2,$3,$4)',[C,I,'2026-11-06',e]),/EVENTO_NO_ES_MEGAFIESTA/);
+});
+
+test('control histórico conserva la casa en origen y excluye sus semanas posteriores',async()=>{
+ await move();await actor('lider',K);
+ const r=await scalar('SELECT fn_control_reportes_red_historico($1,$2,$3)',[K,'2026-11-01','2026-11-30']);
+ assert.equal(r.casas.length,1);
+ assert.ok(r.semanas.every(s=>s.semana_inicio<'2026-11-09'));
+ assert.ok(r.reportes.every(p=>p.fecha_reunion<'2026-11-09' && p.puede_editar===false));
+});
+
+test('control histórico destino no atribuye reportes previos ni borra datos individuales',async()=>{
+ await move();const before=await protectedState();await actor('lider',A);
+ const r=await scalar('SELECT fn_control_reportes_red_historico($1,$2,$3)',[A,'2026-11-01','2026-11-30']);
+ assert.equal(r.casas.length,1);assert.equal(r.reportes.length,1);
+ assert.equal(r.reportes[0].fecha_reunion,'2026-11-12');
+ assert.ok(r.semanas.every(s=>s.semana_inicio>='2026-11-09'));
+ assert.deepEqual(await protectedState(),before);
+});
+
+test('control histórico no concede acceso a otra red, usuario ajeno o anónimo',async()=>{
+ await actor('lider',K);
+ await assert.rejects(()=>scalar('SELECT fn_control_reportes_red_historico($1,$2,$3)',[A,'2026-11-01','2026-11-30']),/HISTORIAL_SIN_PERMISO/);
+ await actor('miembro');
+ await assert.rejects(()=>scalar('SELECT fn_control_reportes_red_historico($1,$2,$3)',[K,'2026-11-01','2026-11-30']),/HISTORIAL_SIN_PERMISO/);
+ await db.query("SELECT set_config('test.actor','',false)");
+ await assert.rejects(()=>scalar('SELECT fn_control_reportes_red_historico($1,$2,$3)',[K,'2026-11-01','2026-11-30']),/NO_AUTENTICADO/);
 });

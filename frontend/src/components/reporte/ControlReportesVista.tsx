@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, ClipboardCheck, Pencil, Search, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -19,18 +20,19 @@ import { VERDE, AMBAR } from '@/components/dashboard/DashboardUI';
 import { PersonaNombreLink } from '@/components/personas/PersonaNombreLink';
 import { useAuthStore } from '@/store/auth.store';
 import { useCdps } from '@/hooks/useCasasDePaz';
-import { useDiasLimiteEdicionReporte, useDiasPlazoReporte, useReportesRedRango, useUltimaFechaReporteRed } from '@/hooks/useReporte';
+import { useDiasLimiteEdicionReporte, useDiasPlazoReporte, useUltimaFechaReporteRed } from '@/hooks/useReporte';
+import { obtenerControlHistoricoRed } from '@/services/historial-red.service';
+import type { CasaHistoricaRed } from '@/services/historial-red.service';
 import { dentroDeVentanaEdicionReporte } from '@/services/reporte.service';
 import { rutaReporteEditar } from '@/utils/constants';
 import { aISO, fechasReunionDelMes as fechasSegunDiaReunion, finSemanaISO, inicioSemanaISO, nombreMes } from '@/utils/calendario-fechas';
-import type { CdpResumen } from '@/types/casas-de-paz.types';
 
 const LOTE = 12;
 const ROJO = 'var(--destructive)';
 
 const DIAS_CORTOS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 
-type EstadoCelda = 'VERDE' | 'NARANJA' | 'ROJO' | 'PENDIENTE';
+type EstadoCelda = 'VERDE' | 'NARANJA' | 'ROJO' | 'PENDIENTE' | 'FUERA_DE_RED' | 'NO_REALIZADA' | 'CONFLICTO';
 
 function coloresPorEstado(estado: EstadoCelda) {
   switch (estado) {
@@ -114,7 +116,6 @@ export function ControlReportesVista({ redId, accionExtra }: Props) {
   const navigate = useNavigate();
   const iglesiaActivaId = useAuthStore((s) => s.iglesiaActivaId) ?? undefined;
   const { data: cdpsTodas = [], isLoading: cargandoCdps } = useCdps(iglesiaActivaId, redId);
-  const cdps = useMemo(() => cdpsTodas.filter((c) => c.activo), [cdpsTodas]);
   // KAN-31: plazo configurable por iglesia -- solo se usa acá para decidir
   // ROJO/PENDIENTE (semanas sin reporte todavía). El VERDE/NARANJA de un
   // reporte ya cargado viene calculado desde el servidor (estado_carga).
@@ -176,25 +177,37 @@ export function ControlReportesVista({ redId, accionExtra }: Props) {
   const desde = semanas[0]?.inicio ?? aISO(new Date(anio, mes, 1));
   const hasta = semanas[semanas.length - 1]?.fin ?? aISO(new Date(anio, mes + 1, 0));
 
-  const cdpIds = useMemo(() => cdps.map((c) => c.id), [cdps]);
-  const { data: reportes = [], isLoading: cargandoReportes } = useReportesRedRango(cdpIds, desde, hasta);
+  const { data: historico, isLoading: cargandoReportes, error: errorHistorico } = useQuery({
+    queryKey: ['reporte', 'control-historico-red', redId, desde, hasta],
+    queryFn: () => obtenerControlHistoricoRed(redId, desde, hasta),
+  });
+  const cdps = useMemo(() => historico?.casas ?? [], [historico]);
+  const reportes = useMemo(() => historico?.reportes ?? [], [historico]);
+  const semanasHistoricas = useMemo(() => new Map(
+    (historico?.semanas ?? []).map((s) => [`${s.casa_de_paz_id}:${s.semana_inicio}`, s.estado])
+  ), [historico]);
 
   // clave "cdpId:semanaInicio" -> reporte de esa semana. Un reporte por CdP y semana.
   const porCdpSemana = useMemo(() => {
-    const mapa = new Map<string, { reporteId: string; total: number; fecha: string; fechaCreacion: string; estadoCarga: 'VERDE' | 'NARANJA' }>();
+    const mapa = new Map<string, { reporteId: string; total: number; fecha: string; fechaCreacion: string; estadoCarga: 'VERDE' | 'NARANJA'; puedeEditar: boolean }>();
     for (const r of reportes) {
       mapa.set(`${r.casa_de_paz_id}:${inicioSemanaISO(r.fecha_reunion)}`, {
         reporteId: r.reporte_id,
         total: r.total_asistentes,
         fecha: r.fecha_reunion,
         fechaCreacion: r.fecha_creacion,
-        estadoCarga: r.estado_carga,
+        estadoCarga: r.estado_carga ?? 'NARANJA',
+        puedeEditar: r.puede_editar,
       });
     }
     return mapa;
   }, [reportes]);
 
   function estadoCeldaFecha(cdpId: string, fechaEsperadaISO: string): EstadoCelda {
+    const semana = semanasHistoricas.get(`${cdpId}:${inicioSemanaISO(fechaEsperadaISO)}`);
+    if (!semana) return 'FUERA_DE_RED';
+    if (semana === 'CONFLICTO_RED' || semana === 'CONFLICTO_REPORTES') return 'CONFLICTO';
+    if (semana === 'NO_REALIZADA') return 'NO_REALIZADA';
     const celda = porCdpSemana.get(`${cdpId}:${inicioSemanaISO(fechaEsperadaISO)}`);
     if (celda) {
       // Calculado server-side (v_reporte_totales.estado_carga), no se
@@ -217,7 +230,7 @@ export function ControlReportesVista({ redId, accionExtra }: Props) {
 
   // Estado del mes para cada CdP: el peor de sus fechas de reunión ya
   // vencidas (rojo > naranja > verde), calculadas según su propio día fijo.
-  function estadoDelMes(cdp: CdpResumen): EstadoCelda {
+  function estadoDelMes(cdp: CasaHistoricaRed): EstadoCelda {
     let peor: EstadoCelda = 'VERDE';
     for (const f of fechasReunionDelMes(anio, mes, cdp.dia_reunion)) {
       const e = estadoCeldaFecha(cdp.id, f);
@@ -236,7 +249,7 @@ export function ControlReportesVista({ redId, accionExtra }: Props) {
       return true;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cdps, texto, lider, estado, porCdpSemana, anio, mes]);
+  }, [cdps, texto, lider, estado, porCdpSemana, semanasHistoricas, anio, mes]);
   const cdpsVisibles = cdpsFiltradas.slice(0, visibles);
 
   // Cantidad de columnas de la grilla: la CdP con más fechas de reunión ese
@@ -251,17 +264,22 @@ export function ControlReportesVista({ redId, accionExtra }: Props) {
   // Resumen del mes: cuenta cada fecha de reunión ya vencida de cada CdP
   // (ignora las PENDIENTE, que todavía no tienen resultado).
   const total = cdps.length;
-  let verdes = 0, naranjas = 0, rojos = 0, asistenciaMes = 0;
+  let verdes = 0, naranjas = 0, rojos = 0;
   for (const c of cdps) {
     for (const f of fechasReunionDelMes(anio, mes, c.dia_reunion)) {
       const e = estadoCeldaFecha(c.id, f);
       if (e === 'VERDE') verdes++;
       else if (e === 'NARANJA') naranjas++;
       else if (e === 'ROJO') rojos++;
-      const celda = porCdpSemana.get(`${c.id}:${inicioSemanaISO(f)}`);
-      if (celda) asistenciaMes += celda.total;
     }
   }
+  const primerDiaMes = aISO(new Date(anio, mes, 1));
+  const ultimoDiaMes = aISO(new Date(anio, mes + 1, 0));
+  const asistenciaMes = reportes.reduce((suma, r) => {
+    const estadoSemana = semanasHistoricas.get(`${r.casa_de_paz_id}:${inicioSemanaISO(r.fecha_reunion)}`);
+    return r.fecha_reunion >= primerDiaMes && r.fecha_reunion <= ultimoDiaMes
+      && (estadoSemana === 'REALIZADA' || estadoSemana === 'MEGAFIESTA') ? suma + r.total_asistentes : suma;
+  }, 0);
   const vencidas = verdes + naranjas + rojos;
   const pctCumplimiento = vencidas > 0 ? Math.round(((verdes + naranjas) / vencidas) * 100) : 0;
   const todoOk = vencidas > 0 && rojos === 0 && naranjas === 0;
@@ -275,7 +293,7 @@ export function ControlReportesVista({ redId, accionExtra }: Props) {
   // reunión) -- se usa para mostrar la ayuda de "se puede editar" solo
   // cuando de verdad hay algo editable a la vista.
   const hayReporteEditable = useMemo(
-    () => reportes.some((r) => dentroDeVentanaEdicionReporte(r.fecha_creacion, diasLimiteEdicion)),
+    () => reportes.some((r) => r.puede_editar && dentroDeVentanaEdicionReporte(r.fecha_creacion, diasLimiteEdicion)),
     [reportes, diasLimiteEdicion]
   );
 
@@ -359,10 +377,12 @@ export function ControlReportesVista({ redId, accionExtra }: Props) {
             </div>
           )}
 
-          {cargando ? (
+          {errorHistorico ? (
+            <p role="alert" className="py-8 text-center text-sm text-destructive">No se pudo consultar el historial de esta red. Volvé a intentar.</p>
+          ) : cargando ? (
             <div className="flex flex-col gap-2">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-11 w-full rounded-xl" />)}</div>
           ) : total === 0 ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">Esta Red no tiene Casas de Paz activas.</p>
+            <p className="py-8 text-center text-sm text-muted-foreground">Esta red no tiene Casas de Paz en el período consultado.</p>
           ) : cdpsFiltradas.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">Ninguna Casa de Paz coincide con los filtros.</p>
           ) : (
@@ -420,13 +440,20 @@ export function ControlReportesVista({ redId, accionExtra }: Props) {
                           }
                           const celda = porCdpSemana.get(`${c.id}:${inicioSemanaISO(fechaEsperada)}`);
                           const est = estadoCeldaFecha(c.id, fechaEsperada);
+                          if (est === 'FUERA_DE_RED' || est === 'NO_REALIZADA' || est === 'CONFLICTO') {
+                            const titulo = est === 'FUERA_DE_RED' ? 'No pertenecía a esta red en esta semana' : est === 'NO_REALIZADA' ? 'Reunión no realizada' : 'Hay registros en conflicto: requiere revisión';
+                            return <div key={i} className="flex h-11 flex-col items-center justify-center rounded-lg bg-muted/40 text-xs text-muted-foreground" title={titulo}>
+                              <span className="text-[9px]">{fechaCorta(fechaEsperada)}</span>
+                              <span>{est === 'CONFLICTO' ? 'Revisar' : est === 'NO_REALIZADA' ? 'No realizada' : '—'}</span>
+                            </div>;
+                          }
                           const { bg, fg } = coloresPorEstado(est);
                           // KAN-271/375/367: se puede editar directo desde acá --
                           // solo dentro de la ventana configurable, contada desde
                           // que se cargó el reporte (el permiso real lo valida el
                           // backend igual, esto solo decide si la celda se
                           // muestra como clickeable).
-                          const editable = !!celda && dentroDeVentanaEdicionReporte(celda.fechaCreacion, diasLimiteEdicion);
+                          const editable = !!celda && celda.puedeEditar && dentroDeVentanaEdicionReporte(celda.fechaCreacion, diasLimiteEdicion);
                           const tituloCelda =
                             est === 'PENDIENTE'
                               ? `Todavía no vence (reunión del ${fechaCorta(fechaEsperada)})`

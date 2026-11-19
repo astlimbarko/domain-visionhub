@@ -3,8 +3,13 @@
 ## Estado y autorización
 
 Preparación local autorizada por Gonzalo el 11/11/2026. Rama:
-`codex/historial-redes-casas-paz`. **Nada de este paquete fue aplicado a Supabase.**
-No se trasladó Mariana. En la primera preparación no se modificó el frontend;
+`codex/historial-redes-casas-paz`. **Actualización 19/11: se instalaron la base
+temporal (01) y las lecturas nuevas (02, 06 y 07) en Supabase. No se trasladó Mariana.**
+Versiones aplicadas: `20261119194514` y `20261119194534`. Las huellas de las cinco
+tablas de datos fueron idénticas antes y después. Los consumidores existentes (03),
+el control semanal (04) y el trigger de Megafiesta (05) siguen pendientes de aplicar.
+Ver `avance-mariana-2026-11-19.md` para los ensayos con políticas reales, los límites
+y el ajuste V1 autorizado sin publicar. En la primera preparación no se modificó el frontend;
 la ampliación del control semanal sí incluye cambios locales del frontend oficial,
 avisados a Gonzalo y todavía sin desplegar. Ver `deploy-control-semanal.md`.
 Los reemplazos de líderes anteriores son operaciones distintas, ya completadas.
@@ -34,10 +39,13 @@ cerrar el origen con `fecha_fin=2026-11-09` significa que el 9 ya no pertenece a
   esa copia son solo antecedentes y no se modifican en la propuesta.
 - `sql/04_control_semanal.propuesta.sql`: entrega independiente para prevenir nuevas
   colisiones semanales sin eliminar reportes antiguos; Megafiesta sustituye la reunión.
-- `tests/`: 66 pruebas: 37 de historial, 14 de base semanal y 15 de criterio frontend.
+- `sql/07_control_reportes_historico.propuesta.sql`: consulta acotada que alimenta
+  el ajuste V1 de Control de Reportes, por pertenencia histórica de cada semana.
+- `tests/`: 69 pruebas: 40 de historial, 14 de base semanal y 15 de criterio frontend.
 
-No se creó una migración en `supabase/migrations`: estos archivos aún son propuestas,
-no deben entrar a despliegues automáticos antes de revisar los límites pendientes.
+Las dos migraciones instaladas están versionadas en `supabase/migrations`, con los
+mismos identificadores del historial remoto. Los demás archivos SQL son propuestas;
+no ejecutarlos indiscriminadamente ni incluirlos en despliegues automáticos.
 
 ## Qué se conserva
 
