@@ -2,6 +2,35 @@
 
 ## Estado
 
+**Cierre verificado: Mariana ya pertenece a Apostólica desde el 09/11/2026.**
+Gonzalo confirmó la vista previa y ejecutó la acción en V1 local, autenticado como
+administrador. La base registró el movimiento el 19/11/2026 20:20:54 UTC
+(16:20:54 Bolivia). Este cierre sustituye los estados pendientes que se conservan
+más abajo como historia del trabajo.
+
+- Auditoría única: `07630686-a93e-442f-aca5-0b3943afd79a`; actor real
+  `cdbce62e-475c-44fb-a085-7db8d37634e4`.
+- Relación Kairos `933b62f9-e58a-4791-99c4-eff883045d6c`: inicio 21/08,
+  fin exclusivo 09/11/2026. Relación Apostólica
+  `559a945f-9c34-4cfb-a6b0-eb38981c9512`: inicio 09/11/2026, sin fin.
+- Comparación íntegra JSON contra snapshot anterior: casa, 22 filas históricas
+  de membresía, cargos, 54 filas totales de reportes (incluye eliminados) y 69
+  asistencias exactamente iguales. Se conservan 19 integrantes y 11 reportes vigentes.
+- Huellas globales de casas/membresías/reportes/asistencias idénticas. Reconstruir
+  únicamente la relación anterior y excluir la nueva recupera exactamente la
+  huella global previa de relaciones: no se cambiaron las de otras casas.
+- Reparto comprobado: Kairos 10 reportes, 56 asistencias, 1 no realizada;
+  Apostólica 1 reporte, 13 asistencias. Cada reporte tiene un período único.
+  El 05/11 sigue en Kairos; el 12/11 está en Apostólica.
+- Snapshot posterior local guardado en scratchpad/traslado-mariana-2026-11-19/
+  snapshot-posterior.json. No se versiona información personal de snapshots.
+- La vista del constructor fue comprobada por Gonzalo: Mariana aparece en
+  Apostólica. La nueva V1 sigue sin publicar; coordinar deploy para que la pantalla
+  histórica pública use las nuevas consultas. No afirmar QA visual de todos los
+  módulos ni una restauración de respaldo que no se realizó.
+- Próximo traslado del mapa (Ana María entre iglesias) sigue siendo otra operación;
+  el RPC actual mantiene su restricción de misma iglesia. No se ejecutó otro cambio.
+
 Actualización posterior del mismo día: instaladas también las versiones
 `20261119201134_historial_cdp_consumidores_compat` y
 `20261119201153_historial_cdp_previa_y_reintento`. Se conservan las entradas

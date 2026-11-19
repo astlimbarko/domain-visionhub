@@ -1,5 +1,10 @@
 # Traslados de Casa de Paz con historial de red
 
+**Cierre del 19/11/2026:** Mariana trasladada a Apostólica desde el 09/11/2026;
+verificados auditoría única, conservación exacta de datos y reparto histórico.
+El frontend V1 actualizado sigue sin publicar. Los estados anteriores de
+preparación se conservan como antecedentes; ver el cierre en el informe de avance.
+
 Guía operativa y requisitos para repetir traslados con pocos clics:
 [`OPERACION-TRASLADOS.md`](OPERACION-TRASLADOS.md). Mantenerla actualizada junto
 con el código, pruebas y estado de despliegue; distinguir casa completa de división.
@@ -8,7 +13,7 @@ con el código, pruebas y estado de despliegue; distinguir casa completa de divi
 
 Preparación local autorizada por Gonzalo el 11/11/2026. Rama:
 `codex/historial-redes-casas-paz`. **Actualización 19/11: se instalaron la base
-temporal (01) y las lecturas nuevas (02, 06 y 07) en Supabase. No se trasladó Mariana.**
+temporal (01) y las lecturas nuevas (02, 06 y 07) en Supabase. Mariana ya fue trasladada y verificada.**
 Versiones aplicadas: `20261119194514` y `20261119194534`. Las huellas de las cinco
 tablas de datos fueron idénticas antes y después. También se instalaron la adaptación
 acotada de consumidores/trigger (08) y la vista previa con reintento seguro (09):

@@ -1,5 +1,11 @@
 # Ruta del mapa completo — revisión del 19/11/2026
 
+Actualización de cierre: Mariana fue trasladada por Gonzalo en V1 local y verificada
+en la base: Apostólica desde el 09/11/2026, misma casa/miembros/reportes/asistencias,
+una sola auditoría. Los estados "pendiente" del análisis inicial más abajo se
+conservan como antecedente; Ana María entre iglesias y los demás cambios siguen
+pendientes. Ver avance-mariana-2026-11-19.md.
+
 ## Aclaración posterior de Gonzalo
 
 Francisco Cabrera Rojas tendrá una casa nueva en Daniel y se trasladará con su
@@ -24,8 +30,8 @@ La revisión de producción fue de solo lectura. No se modificó frontend.
 
 | Red | Situación comprobada | Acción pendiente |
 | --- | --- | --- |
-| Apostólica | Blanca ya es líder de red. Ana María conserva su casa aquí. Hay 7 casas, incluida Marly. | Recibir Mariana y trasladar la casa de Ana María a Daniel. Aclarar Marly, ausente del mapa. No modificar Lenin. |
-| Kairos | Viviana continúa como líder. Mariana sigue aquí. María José figura dentro de la casa de Gerson, sin casa propia. | Trasladar Mariana. Definir si María José abre una casa y quiénes pasan con ella; confirmar identidad por registros duplicados. |
+| Apostólica | Blanca ya es líder de red. Ana María conserva su casa aquí. Mariana ya fue recibida: 8 casas, incluida Marly. | Trasladar la casa de Ana María a Daniel. Aclarar Marly, ausente del mapa. No modificar Lenin. |
+| Kairos | Viviana continúa como líder. Mariana ya pasó a Apostólica; quedan 5 casas. María José figura dentro de la casa de Gerson, sin casa propia. | Definir si María José abre una casa y quiénes pasan con ella; confirmar identidad por registros duplicados. |
 | Yeshua | Carolina ya es líder de red. Hay 6 casas; no se encontró una casa propia de Carolina ni una casa vigente de Elna. | Aclarar la tarjeta Carolina/Camila: casa nueva o sustitución. Camila candidata pertenece actualmente a Sara. |
 | Olam | Yanine y las 6 casas principales coinciden con el mapa. | Los nombres acompañantes no autorizan por sí solos nuevos cargos: confirmar David, Alfredo y cuál Roberto, y si son líderes o sublíderes. |
 | Vino Nuevo | Yolanda sigue como líder. Hay 7 casas: dos encabezadas por Yolanda; el mapa muestra una sola tarjeta de ella. | Aclarar ambas casas. No fusionarlas ni eliminar una por inferencia. Confirmar función de Yolanda junto a Zenón. |
@@ -41,7 +47,7 @@ No se detectaron otras casas no eliminadas inactivas o sin relación vigente en 
 
 - Liderazgo Apostólica: Ana María → Blanca, aplicado anteriormente desde el 09/11.
 - Liderazgo Daniel: Marcia → Ana María, aplicado anteriormente desde el 09/11.
-- Mariana: casa `d6d69d2c-7b4d-4095-bf18-e202be90ff4c`, Kairos → Apostólica; pendiente.
+- Mariana: casa `d6d69d2c-7b4d-4095-bf18-e202be90ff4c`, Kairos → Apostólica; aplicado y verificado desde el 09/11/2026.
 - Ana María: casa `c8a2eb28-eed6-4acb-8e9b-e472055f377e`, Apostólica/Santa Cruz → Daniel/Montero; pendiente.
 - Mariana conserva 19 membresías vigentes y tiene 11 reportes en la revisión actual.
 - Ana María conserva 40 membresías vigentes y tiene 12 reportes en la revisión actual.

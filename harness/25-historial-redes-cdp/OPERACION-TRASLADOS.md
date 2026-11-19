@@ -127,7 +127,7 @@ fecha del evento. No cambiar fechas ni borrar duplicados como parte del traslado
 | Resumen histórico y consulta semanal/Control de Reportes | Instalados |
 | Ajuste V1 de Control de Reportes | Preparado y compilado, sin publicar |
 | Adaptación de consumidores existentes con compatibilidad | Instalada: solo casas con traslado auditado cambian a cálculo temporal |
-| Traslado efectivo de Mariana | Pendiente; sigue en Kairos |
+| Traslado efectivo de Mariana | Aplicado y verificado: Apostólica desde 09/11/2026 |
 | Acción de traslado con pocos clics en interfaz | Preparada en constructor V1: vista previa y confirmación; sin publicar |
 | Traslado entre iglesias (Ana María a Montero) | No soportado por el RPC actual; preparación separada |
 
@@ -150,6 +150,11 @@ preparar una corrección auditada específica. No restaurar toda producción par
 deshacer una mudanza puntual ni borrar el registro de auditoría.
 
 ## Referencias
+
+Primera ejecución real completada: Gonzalo confirmó el 19/11/2026 en V1 local.
+Se verificó auditoría única, períodos, igualdad exacta de los datos protegidos y
+reparto 10 reportes/56 asistencias en Kairos y 1/13 en Apostólica. No hubo que
+reinscribir personas. Ver cierre de avance para los identificadores de auditoría.
 
 - `avance-mariana-2026-11-19.md`: instalación, ensayos y límites actuales.
 - `ruta-mapa-completo-2026-11-19.md`: cambios del mapa y aclaraciones pendientes.
