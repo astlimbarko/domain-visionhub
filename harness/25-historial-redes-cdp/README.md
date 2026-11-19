@@ -1,13 +1,20 @@
 # Traslados de Casa de Paz con historial de red
 
+Guía operativa y requisitos para repetir traslados con pocos clics:
+[`OPERACION-TRASLADOS.md`](OPERACION-TRASLADOS.md). Mantenerla actualizada junto
+con el código, pruebas y estado de despliegue; distinguir casa completa de división.
+
 ## Estado y autorización
 
 Preparación local autorizada por Gonzalo el 11/11/2026. Rama:
 `codex/historial-redes-casas-paz`. **Actualización 19/11: se instalaron la base
 temporal (01) y las lecturas nuevas (02, 06 y 07) en Supabase. No se trasladó Mariana.**
 Versiones aplicadas: `20261119194514` y `20261119194534`. Las huellas de las cinco
-tablas de datos fueron idénticas antes y después. Los consumidores existentes (03),
-el control semanal (04) y el trigger de Megafiesta (05) siguen pendientes de aplicar.
+tablas de datos fueron idénticas antes y después. También se instalaron la adaptación
+acotada de consumidores/trigger (08) y la vista previa con reintento seguro (09):
+versiones `20261119201134` y `20261119201153`. El módulo 03 general no se aplica;
+su reemplazo acotado conserva el comportamiento de casas sin traslado auditado.
+El control semanal 04 sigue separado y sin aplicar.
 Ver `avance-mariana-2026-11-19.md` para los ensayos con políticas reales, los límites
 y el ajuste V1 autorizado sin publicar. En la primera preparación no se modificó el frontend;
 la ampliación del control semanal sí incluye cambios locales del frontend oficial,
@@ -41,7 +48,11 @@ cerrar el origen con `fecha_fin=2026-11-09` significa que el 9 ya no pertenece a
   colisiones semanales sin eliminar reportes antiguos; Megafiesta sustituye la reunión.
 - `sql/07_control_reportes_historico.propuesta.sql`: consulta acotada que alimenta
   el ajuste V1 de Control de Reportes, por pertenencia histórica de cada semana.
-- `tests/`: 69 pruebas: 40 de historial, 14 de base semanal y 15 de criterio frontend.
+- `sql/08_consumidores_compat.propuesta.sql`: adaptación instalada y acotada a
+  casas con traslado auditado; sustituye al despliegue indiscriminado de 03/05.
+- `sql/09_previsualizacion_traslado.propuesta.sql`: vista previa instalada y control
+  compartido de historia incompleta. La RPC de traslado revalida antes de escribir.
+- `tests/`: 75 pruebas: 46 de historial, 14 de base semanal y 15 de criterio frontend.
 
 Las dos migraciones instaladas están versionadas en `supabase/migrations`, con los
 mismos identificadores del historial remoto. Los demás archivos SQL son propuestas;

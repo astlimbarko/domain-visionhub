@@ -25,6 +25,8 @@ import { notificarAsignacionCargoCdp } from './estructura.service';
 import { textoLegibleSobre } from './contraste';
 import type { CargoCdpCodigo, PersonaBusqueda } from '@/types/casas-de-paz.types';
 import type { CasaDePazEstructura } from './types';
+import type { RedEstructura } from './types';
+import { TrasladarCasaDialog } from './TrasladarCasaDialog';
 
 /** Color de respaldo cuando la Red de la CdP no tiene un color propio configurado (sigue en '#FFFFFF' o no se pudo resolver). */
 const COLOR_BANNER_POR_DEFECTO = '#64748b';
@@ -53,6 +55,8 @@ interface Props {
    * reportes/reuniones registradas; líder/sublíder/anfitrión sí puede
    * tener, eso ya no bloquea -- KAN-189). */
   puedeEliminarPorCompleto: boolean;
+  puedeTrasladar?: boolean;
+  redesDestino?: RedEstructura[];
   onClose: () => void;
 }
 
@@ -83,7 +87,7 @@ function manejarErrorCargo(e: unknown, generico: string) {
   toast.error(legible || generico);
 }
 
-export function PanelCasaDePazEstructura({ iglesiaId, casaDePaz, colorRed, abrirAnadirSubliderAlAbrir, otpRequerido, puedeEliminarPorCompleto, onClose }: Props) {
+export function PanelCasaDePazEstructura({ iglesiaId, casaDePaz, colorRed, abrirAnadirSubliderAlAbrir, otpRequerido, puedeEliminarPorCompleto, puedeTrasladar, redesDestino = [], onClose }: Props) {
   const queryClient = useQueryClient();
   // KAN-95: banner superior pintado con el color real de la Red (la CdP no
   // tiene color propio), con el mismo criterio de contraste de texto que ya
@@ -96,6 +100,7 @@ export function PanelCasaDePazEstructura({ iglesiaId, casaDePaz, colorRed, abrir
   const [mostrarHistorialHorario, setMostrarHistorialHorario] = useState(false);
   const [mostrarHistorialLider, setMostrarHistorialLider] = useState(false);
   const [confirmandoEliminar, setConfirmandoEliminar] = useState(false);
+  const [trasladando, setTrasladando] = useState(false);
   const [otpEliminar, setOtpEliminar] = useState('');
   const eliminarCdp = useEliminarCasaDePazEstructura(iglesiaId);
   // KAN-111: reactivar una CdP eliminada por la vía normal (fn_eliminar_cdp)
@@ -618,8 +623,12 @@ export function PanelCasaDePazEstructura({ iglesiaId, casaDePaz, colorRed, abrir
           )}
         </div>
         )}
+        {puedeTrasladar && casaDePaz.redId && !casaDePaz.eliminada && (
+          <div className="px-5 pb-5"><button type="button" onClick={() => setTrasladando(true)} className="h-9 w-full cursor-pointer rounded-xl text-xs font-semibold text-primary hover:bg-muted">Trasladar a otra red</button></div>
+        )}
       </aside>
 
+      {trasladando && <TrasladarCasaDialog open onOpenChange={setTrasladando} casaId={casaDePaz.id} redActualId={casaDePaz.redId} redes={redesDestino} onTrasladada={onClose} />}
       <ConfirmarQuitarDialog
         open={confirmandoEliminar}
         onOpenChange={(abierto) => { setConfirmandoEliminar(abierto); if (!abierto) setOtpEliminar(''); }}

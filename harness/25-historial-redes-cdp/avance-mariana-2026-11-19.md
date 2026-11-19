@@ -2,6 +2,49 @@
 
 ## Estado
 
+Actualización posterior del mismo día: instaladas también las versiones
+`20261119201134_historial_cdp_consumidores_compat` y
+`20261119201153_historial_cdp_previa_y_reintento`. Se conservan las entradas
+anteriores como registro del avance; sus pendientes 03/05 fueron sustituidos
+por la adaptación acotada 08, no por el paquete general.
+
+La comparación previa detectó que el join temporal general excluiría reportes
+anteriores a las primeras asignaciones de otras casas (incluidos datos de Génesis).
+Se evitó instalarlo: el módulo 08 conserva el cálculo vigente para casas sin traslado
+auditado y activa cálculo por fechas para las trasladadas. Se ensayó con funciones
+y columnas reales, PostgreSQL 17.6 y perfiles sintéticos; los dashboards de una
+iglesia no trasladada resultaron exactamente iguales para febrero/agosto/noviembre.
+El ensayo trasladado de Mariana conserva promedio 7 en origen y 13 en destino.
+
+Verificación en producción después de instalar 08/09: las cinco huellas globales
+de datos permanecen idénticas; cero traslados y Mariana sigue Kairos. La comparación
+por red/mes de todas las reuniones y asistencias devuelve cero grupos diferentes
+respecto del cálculo anterior mientras no se ejecuta una mudanza.
+
+Se añadió vista previa de servidor sin escritura, con permisos, lunes, redes y
+conteos; tanto esta como el traslado bloquean reportes sin período comprobable
+antes de modificar relaciones. La historia de Mariana pasó ese control en producción.
+Un reintento de un movimiento ya aplicado no consume otro OTP; probado también
+en PostgreSQL 17.6 con el helper de permisos real y OTP requerido en configuración.
+Se guardaron definiciones previas para reversión; las migraciones abortan si las
+huellas de las funciones reemplazadas difieren de las revisadas.
+
+V1 incorpora `TrasladarCasaDialog` en el panel de una casa activa del constructor,
+para Super Admin/Pastor/Supervisor, con destino, lunes, motivo, vista previa,
+confirmación y OTP según servidor. No publica ni modifica V2. Servidor V1 local
+iniciado en http://127.0.0.1:5179, conectado al proyecto mkgdeunylrmuogrfmdnq.
+Gonzalo debe iniciar sesión allí para revisión visual y confirmación autenticada;
+no se extrajeron credenciales ni se simularon claims en producción.
+
+Guía viva creada por pedido de Gonzalo: OPERACION-TRASLADOS.md, con contrato de
+API para V1 y frontend futuro, flujo de pocos clics, controles, estados instalados
+y distinción entre casa completa, división y traslado entre iglesias.
+
+Resultado final de esta continuación: 75/75 pruebas aprobadas (46 temporales,
+14 semanales de base, 15 de criterio frontend), lint de archivos modificados sin
+advertencias y V1 local HTTP 200. Falta prueba visual y confirmación con sesión
+real; el navegador automatizado continúa indisponible. No se ejecutó la mudanza.
+
 Traslado solicitado y autorizado por Gonzalo, pendiente de ejecución en producción.
 Se instalaron dos migraciones de infraestructura/lectura; no se trasladó ninguna
 casa ni se modificaron datos de miembros/reportes. Se preparó un ajuste de V1,

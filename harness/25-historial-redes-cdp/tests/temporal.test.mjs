@@ -34,6 +34,7 @@ before(async()=>{
  await db.exec(await sql('02_reportes.propuesta.sql'));
  await db.exec(await sql('03_consumidores.propuesta.sql'));
  await db.exec(await sql('05_validacion_megafiesta.propuesta.sql'));
+ await db.exec(await sql('08_consumidores_compat.propuesta.sql'));
  await db.exec(await sql('06_historial_semanal.propuesta.sql'));
  await db.exec(`ALTER TABLE casa_de_paz ADD COLUMN dia_reunion smallint;
  ALTER TABLE casa_de_paz_cargo ADD COLUMN fecha_inicio date;
@@ -44,6 +45,7 @@ before(async()=>{
  ALTER FUNCTION fn_etiqueta_cdp(uuid) SET search_path=public;
  CREATE FUNCTION fn_puede_editar_reporte_cdp(uuid) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT public.fn_es_super_admin() $$;`);
  await db.exec(await sql('07_control_reportes_historico.propuesta.sql'));
+ await db.exec(await sql('09_previsualizacion_traslado.propuesta.sql'));
  await db.exec(`INSERT INTO tipo_evento VALUES('58640324-aa09-4fb2-b581-ddf634c57c12','MEGA_FIESTA'),('${id(81)}','OTRO');
  CREATE TRIGGER test_validacion_megafiesta BEFORE INSERT OR UPDATE ON casa_de_paz_reporte
  FOR EACH ROW EXECUTE FUNCTION fn_validar_reporte_megafiesta();`);
@@ -288,4 +290,58 @@ test('control histórico no concede acceso a otra red, usuario ajeno o anónimo'
  await assert.rejects(()=>scalar('SELECT fn_control_reportes_red_historico($1,$2,$3)',[K,'2026-11-01','2026-11-30']),/HISTORIAL_SIN_PERMISO/);
  await db.query("SELECT set_config('test.actor','',false)");
  await assert.rejects(()=>scalar('SELECT fn_control_reportes_red_historico($1,$2,$3)',[K,'2026-11-01','2026-11-30']),/NO_AUTENTICADO/);
+});
+
+test('compatibilidad mantiene reportes anteriores a la primera asignación de casas sin traslado',async()=>{
+ await actor('lider',K);
+ await db.query('INSERT INTO casa_de_paz_reporte(casa_de_paz_id,iglesia_id,fecha_reunion) VALUES($1,$2,$3)',[C,I,'2026-02-05']);
+ const dashboard=await scalar('SELECT fn_dashboard_lider_red($1,$2)',[K,'2026-02-10']);
+ assert.equal(dashboard.kpi.cdp_activas,1);
+ assert.equal(dashboard.kpi.miembros_totales,2);
+ assert.equal(dashboard.kpi.asistencia_promedio,0);
+ assert.equal(await scalar('SELECT private.fn_red_cdp_para_lectura($1,$2)',[C,'2026-02-05']),K);
+});
+
+test('compatibilidad no modifica otras casas al trasladar una casa de la misma red',async()=>{
+ const other=id(200);
+ await db.query('INSERT INTO casa_de_paz(id,iglesia_id,nombre) VALUES($1,$2,$3)',[other,I,'Casa sin traslado']);
+ await db.query('INSERT INTO casa_de_paz_red(iglesia_id,casa_de_paz_id,red_id,fecha_inicio) VALUES($1,$2,$3,$4)',[I,other,K,'2026-08-21']);
+ await move();
+ assert.equal(await scalar('SELECT private.fn_red_cdp_para_lectura($1,$2)',[other,'2026-02-05']),K);
+ assert.equal(await scalar('SELECT private.fn_red_cdp_para_lectura($1,$2)',[C,'2026-11-12']),A);
+ assert.equal(await scalar('SELECT private.fn_red_cdp_para_lectura($1,$2)',[C,'2026-11-05']),K);
+});
+
+test('vista previa es solo lectura y devuelve origen, destino y conteos del corte',async()=>{
+ const before=await protectedState();
+ const r=await scalar('SELECT fn_previsualizar_traslado_cdp($1,$2,$3)',[C,A,'2026-11-09']);
+ assert.equal(r.red_origen_id,K);assert.equal(r.red_destino_id,A);
+ assert.equal(r.integrantes,2);assert.equal(r.reportes_origen,5);assert.equal(r.reportes_destino,1);
+ assert.deepEqual(await protectedState(),before);
+ assert.equal(await scalar('SELECT count(*) FROM casa_de_paz_traslado'),0);
+});
+
+test('vista previa rechaza actores ajenos, otra iglesia, mismo destino y fecha no lunes',async()=>{
+ await actor('lider',K);
+ await assert.rejects(()=>scalar('SELECT fn_previsualizar_traslado_cdp($1,$2,$3)',[C,A,'2026-11-09']),/SIN_PERMISO/);
+ await actor();
+ await assert.rejects(()=>scalar('SELECT fn_previsualizar_traslado_cdp($1,$2,$3)',[C,O,'2026-11-09']),/MISMA_IGLESIA/);
+ await assert.rejects(()=>scalar('SELECT fn_previsualizar_traslado_cdp($1,$2,$3)',[C,K,'2026-11-09']),/ESTADO_O_FECHA/);
+ await assert.rejects(()=>scalar('SELECT fn_previsualizar_traslado_cdp($1,$2,$3)',[C,A,'2026-11-10']),/LUNES/);
+});
+
+test('reintento ya aplicado no exige consumir otro OTP',async()=>{
+ await db.query('INSERT INTO estructura_organigrama VALUES($1,true)',[I]);
+ await scalar('SELECT fn_trasladar_cdp_red($1,$2,$3,$4,$5,$6)',[C,K,A,'2026-11-09','Prueba OTP','otp-ficticio-valido']);
+ const r=await move();assert.equal(r.ya_aplicado,true);
+ assert.equal(await scalar('SELECT count(*) FROM casa_de_paz_traslado'),1);
+});
+
+test('traslado y vista previa bloquean historia incompleta sin cambiar registros',async()=>{
+ await db.query('INSERT INTO casa_de_paz_reporte(casa_de_paz_id,iglesia_id,fecha_reunion) VALUES($1,$2,$3)',[C,I,'2026-02-05']);
+ const before=await protectedState();
+ await assert.rejects(()=>scalar('SELECT fn_previsualizar_traslado_cdp($1,$2,$3)',[C,A,'2026-11-09']),/HISTORIA_REQUIERE_REVISION/);
+ await assert.rejects(()=>move(),/HISTORIA_REQUIERE_REVISION/);
+ assert.deepEqual(await protectedState(),before);
+ assert.equal(await scalar('SELECT count(*) FROM casa_de_paz_traslado'),0);
 });

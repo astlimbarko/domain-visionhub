@@ -90,7 +90,6 @@ BEGIN
      OR extract(isodow FROM p_fecha_efectiva)<>1 THEN
     RAISE EXCEPTION 'TRASLADO_FECHA_DEBE_SER_LUNES_NO_FUTURO';
   END IF;
-  PERFORM private.fn_estructura_exigir_otp(v_iglesia,p_otp);
   -- Serializar también dos solicitudes simultáneas para esta misma casa.
   PERFORM 1 FROM public.casa_de_paz WHERE id=p_cdp_id FOR UPDATE;
   PERFORM 1 FROM public.red WHERE id IN (p_red_origen_id,p_red_destino_id)
@@ -114,6 +113,9 @@ BEGIN
   IF v_actual.red_id<>p_red_origen_id OR v_actual.fecha_inicio>=p_fecha_efectiva THEN
     RAISE EXCEPTION 'TRASLADO_ESTADO_O_FECHA_INVALIDOS';
   END IF;
+  -- Una repetición ya aplicada no consume otro OTP. Un movimiento nuevo sí lo exige.
+  PERFORM private.fn_validar_historia_cdp_traslado(p_cdp_id);
+  PERFORM private.fn_estructura_exigir_otp(v_iglesia,p_otp);
   UPDATE public.casa_de_paz_red SET fecha_fin=p_fecha_efectiva WHERE id=v_actual.id;
   INSERT INTO public.casa_de_paz_red(iglesia_id,casa_de_paz_id,red_id,fecha_inicio)
     VALUES(v_iglesia,p_cdp_id,p_red_destino_id,p_fecha_efectiva) RETURNING id INTO v_nuevo_id;
