@@ -1,5 +1,19 @@
 # Punto de pausa — 19/11/2026
 
+Registro Jira confirmado el 19/11/2026:
+[KAN-516](https://visionhubsc.atlassian.net/browse/KAN-516). Estado En curso por
+avance parcial, con PAUSA operativa explícita; no cerrar por haber completado
+solo Mariana. Mantener Jira y bitácora al día al retomar. No mezclar con Front 2.
+
+Antecedentes Jira leídos al registrar (no implementados nuevamente en esta sesión):
+KAN-32 trata movilidad de personas; KAN-251 documenta cargos madre/satélite y su
+aislamiento; KAN-331 trata consultas/permisos por sede; KAN-437 contiene una
+investigación previa finalizada con pruebas y decisiones históricas. Se enlazaron
+como relacionados, sin cambiar sus estados/asignaciones. Leer sus comentarios
+antes de proponer la ampliación y contrastar con producción actual: ya hubo
+implementaciones madre/satélite en septiembre. No repetirlas ni atribuirlas a esta
+sesión. KAN-515 registra la regla permanente de seguimiento del equipo.
+
 **Pausado por pedido explícito de Gonzalo. No continuar cambios hasta que indique retomar.**
 La pausa ocurrió al analizar el próximo traslado, Ana María: Apostólica → Daniel.
 No se modificó la base ni el frontend para ese caso; solo se consultaron registros,

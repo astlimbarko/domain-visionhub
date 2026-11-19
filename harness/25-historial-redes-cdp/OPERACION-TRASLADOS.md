@@ -1,5 +1,9 @@
 # Traslado de una Casa de Paz — guía viva
 
+Ticket de seguimiento: [KAN-516](https://visionhubsc.atlassian.net/browse/KAN-516).
+Registrar allí cambios de líderes/casas, resultados y pendientes reales. Distinguir
+base aplicada, soporte V1 sin publicar y Front 2 sin cambios en esta operación.
+
 **Pausa solicitada el 19/11/2026.** Punto de continuación y nueva regla de
 administración madre/satélite: [RETOMAR-MADRE-SATELITE.md](RETOMAR-MADRE-SATELITE.md).
 La ampliación a Montero no está implementada. No ejecutar más cambios hasta retomar.

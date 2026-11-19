@@ -1,5 +1,9 @@
 # Traslados de Casa de Paz con historial de red
 
+Seguimiento principal: [KAN-516](https://visionhubsc.atlassian.net/browse/KAN-516)
+— reorganización de líderes y mudanzas de Casas de Paz; incluye soporte V1 sin
+publicar. Front 2 conserva su seguimiento separado en KAN-511 y sus tareas.
+
 **Cierre del 19/11/2026:** Mariana trasladada a Apostólica desde el 09/11/2026;
 verificados auditoría única, conservación exacta de datos y reparto histórico.
 El frontend V1 actualizado sigue sin publicar. Los estados anteriores de
