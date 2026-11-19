@@ -1,5 +1,9 @@
 # Traslado de una Casa de Paz — guía viva
 
+**Pausa solicitada el 19/11/2026.** Punto de continuación y nueva regla de
+administración madre/satélite: [RETOMAR-MADRE-SATELITE.md](RETOMAR-MADRE-SATELITE.md).
+La ampliación a Montero no está implementada. No ejecutar más cambios hasta retomar.
+
 Responsable de esta revisión: Gonzalo. Última actualización: 19/11/2026.
 Actualizar esta guía cada vez que cambien la operación, sus controles o las pruebas.
 No dar una función por disponible en pantalla solo porque exista en Supabase.
