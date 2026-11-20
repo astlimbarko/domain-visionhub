@@ -1,4 +1,4 @@
-:host {
+﻿:host {
   all: initial;
   display: block;
   font:
@@ -19,22 +19,20 @@
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  --page: #fafaff;
+  --page: var(--cdp-home-page, #fafaff);
   --ink: #061438;
   --muted: #858b9d;
-  --surface: #ffffff;
-  --card-line: #f4f4fa;
-  --nav-shadow: 0 10px 28px #18295814;
+  --surface: var(--cdp-lte-surface, #ffffff);
+  --card-line: var(--cdp-lte-line, #f4f4fa);
 }
 .cdp-app[data-theme="dark"] {
   color-scheme: dark;
   background: var(--page);
-  --page: #0c1524;
+  --page: var(--cdp-home-page, #0c1524);
   --ink: #f7f8fc;
   --muted: #a5adbf;
-  --surface: #192334;
-  --card-line: #283141;
-  --nav-shadow: 0 8px 28px #00000024;
+  --surface: var(--cdp-lte-surface, #192334);
+  --card-line: var(--cdp-lte-line, #283141);
 }
 * {
   box-sizing: border-box;
@@ -81,31 +79,6 @@ svg {
   gap: 20px;
   background: var(--page);
 }
-.cdp-brand {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.brand-art {
-  position: relative;
-  display: block;
-  width: 150px;
-  height: 60px;
-}
-.brand-image {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.brand-light-letters {
-  display: block;
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  filter: brightness(0) invert(1);
-  clip-path: polygon(44% 40%, 100% 40%, 100% 66%, 66% 66%, 66% 95%, 44% 95%);
-}
 .network-logo {
   display: block;
   width: 52px;
@@ -145,6 +118,7 @@ svg {
   height: clamp(220px, 56vw, 310px);
   padding: 26px var(--edge) 0;
   isolation: isolate;
+  --hero-edge: polygon(0 0, 100% 0, 100% 63%, 90% 59.4%, 80% 57.8%, 70% 58%, 60% 59.8%, 50% 62.9%, 40% 67.5%, 30% 73.2%, 20% 79.9%, 10% 87.6%, 0 96%);
 }
 
 .identity-hero::before {
@@ -152,14 +126,11 @@ svg {
   position: absolute;
   inset: 0;
   background: #031435;
-  clip-path: url(#hero-clean-edge);
+  clip-path: var(--hero-edge);
   z-index: -2;
 }
-.hero-crop {
-  position: absolute;
-}
 .hero-ribbon {
-  clip-path: url(#hero-clean-edge);
+  clip-path: var(--hero-edge);
   position: absolute;
   bottom: 0;
   left: 0;
@@ -360,24 +331,14 @@ svg {
   position: relative;
   width: 49px;
   height: 49px;
-  border-radius: 14px;
+  border-radius: 50%;
   display: grid;
   place-items: center;
-  background: linear-gradient(145deg, #fafafa, #eceef2);
+  color: #fff;
 }
-.access-icon > svg {
-  width: 37px;
-  height: 37px;
-  stroke-width: 1.65;
-}
-.access-icon > .report-heart {
-  position: absolute;
-  width: 15px;
-  height: 15px;
-  top: 20px;
-  left: 17px;
-  background: #f0f1f4;
-  stroke-width: 1.7;
+.access-icon > img {
+  display: block;
+  max-width: none;
 }
 .access-label {
   font-size: clamp(16px, 4.15vw, 23px);
@@ -401,66 +362,8 @@ svg {
   font-weight: 750;
   line-height: 1;
 }
-.bottom-nav {
-  position: fixed;
-  z-index: 10;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: calc(
-    22px + env(safe-area-inset-bottom) + var(--visual-bottom-gap, 0px)
-  );
-  display: grid;
-  grid-template-columns: 1fr 1.03fr 1.25fr;
-  align-items: center;
-  width: min(calc(100% - 36px), 552px);
-  height: 70px;
-  padding: 4px 8px;
-  border: 1px solid var(--card-line);
-  border-radius: 42px;
-  background: var(--surface);
-  box-shadow: var(--nav-shadow);
-}
-.nav-item {
-  height: 100%;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.1;
-}
-.nav-item > svg {
-  width: 27px;
-  height: 27px;
-  stroke-width: 1.65;
-}
-.nav-menu {
-  border-radius: 40px;
-  background: linear-gradient(130deg, #08244d, #021133);
-  color: #fff;
-}
-.nav-menu svg {
-  width: 28px;
-  height: 28px;
-}
-
-.cdp-app[data-theme="dark"] .access-icon {
-  background: linear-gradient(145deg, #303b4c, #202b3c);
-}
-.cdp-app[data-theme="dark"] .access-icon > .report-heart {
-  background: #293446;
-}
 .cdp-app[data-theme="dark"] .access-card {
   box-shadow: 0 8px 24px #00000012;
-}
-.cdp-app[data-theme="dark"] .nav-menu {
-  background: linear-gradient(135deg, #125ae9, #0032a6);
 }
 @media (hover: hover) {
   .access-card:hover {
@@ -471,9 +374,6 @@ svg {
 @media (min-width: 700px) {
   .cdp-app {
     min-height: 100dvh;
-  }
-  .bottom-nav {
-    height: 80px;
   }
   .access-card {
     min-height: 164px;
@@ -506,12 +406,6 @@ svg {
   .access-card {
     padding-inline: 7px;
   }
-  .bottom-nav {
-    height: 66px;
-  }
-  .nav-item {
-    font-size: 12px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -537,4 +431,10 @@ svg {
   font-size: 11px;
   font-weight: 400;
   color: var(--muted);
+}
+
+/* Las tarjetas de Inicio viven dentro del Shadow DOM. */
+.access-grid .access-card {
+  border-radius: var(--cdp-lte-radius, .5rem);
+  box-shadow: var(--cdp-lte-shadow, 0 2px 4px rgb(0 0 0 / 8%));
 }

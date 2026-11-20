@@ -1,8 +1,15 @@
-import { useEffect, useState } from 'react';
+import { usePersonasDeCdp } from '@/hooks/usePersonas';
+import { CargandoVistaCdp, useCargaInicialCdp } from '@/preview-ui/mobile-cdp/CargandoVistaCdp';
+import '@/preview-ui/mobile-cdp/personas-cdp.css';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import { LEADER_MOBILE_QUERY } from '@/preview-ui/mobile-cdp/menu-context';
+import { EMBLEMAS_CDP } from '@/preview-ui/mobile-cdp/emblemas';
+import { withBasePath } from '@/utils/base-path';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, EyeOff, Plus, Search, UserRound } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, ButtonScope } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
@@ -14,6 +21,8 @@ import { CrearPersonaDialog } from '@/components/personas/CrearPersonaDialog';
 import { FichaPersonaSheet } from '@/components/personas/FichaPersonaSheet';
 import { PersonasDeCdpVista } from '@/components/personas/PersonasDeCdpVista';
 import { PersonasDeRedVista } from '@/components/personas/PersonasDeRedVista';
+
+const MembresiaCdp = lazy(() => import('@/pages/MembresiaCdp').then((modulo) => ({ default: modulo.MembresiaCdp })));
 
 function CargandoPersonas() {
   return (
@@ -40,8 +49,8 @@ function PersonasDeRed({ redId }: { redId: string }) {
  * chequeo de permiso). La CdP visible proviene del ContextoActivo, igual
  * que Personas de Red.
  */
-function PersonasDeCdp({ casaDePazId }: { casaDePazId: string }) {
-  return <PersonasDeCdpVista key={casaDePazId} casaDePazId={casaDePazId} />;
+function PersonasDeCdp({ casaDePazId, compacto = false }: { casaDePazId: string; compacto?: boolean }) {
+  return <PersonasDeCdpVista key={casaDePazId} casaDePazId={casaDePazId} compacto={compacto} />;
 }
 
 /** Búsqueda global de personas de la iglesia (Supervisor, Pastor). */
@@ -165,6 +174,7 @@ function BusquedaPersonas({ rolUI }: { rolUI: RolUI | null }) {
 export function Personas() {
   const { contextoActivo, cargando } = useContextoActivo();
   const location = useLocation();
+  const movil = useMediaQuery(LEADER_MOBILE_QUERY);
   // Acceso directo desde el Dashboard de un Líder/Supervisor de Red (o
   // Pastor/Supervisor) que está "inspeccionando" una Casa de Paz ajena
   // (2026-09-11, DashboardLiderCdp.tsx dentro de pages/Dashboard.tsx) --
@@ -173,7 +183,32 @@ export function Personas() {
   // El backend (fn_es_rol_superior_de_cdp) ya permite ver el roster de
   // cualquier CdP de la propia Red/iglesia, no hacía falta tocar nada ahí.
   const cdpInspeccionada = (location.state as { casaDePazId?: string } | null)?.casaDePazId;
+  const cdpMovil = movil && contextoActivo?.rolUI === 'LIDER_CDP' && contextoActivo.alcance === 'CDP'
+    && (!cdpInspeccionada || cdpInspeccionada === contextoActivo.cdpId) ? contextoActivo.cdpId : undefined;
+  const { isLoading: cargandoMiembros } = usePersonasDeCdp(cdpMovil);
+  const cargandoVista = useCargaInicialCdp(!!cdpMovil, cargando || cargandoMiembros, EMBLEMAS_CDP.personas);
+  if (cargandoVista) return <CargandoVistaCdp />;
+
   if (cargando || !contextoActivo) return <CargandoPersonas />;
+  if (cdpMovil) {
+    return (
+      <ButtonScope.Provider value="cdp-personas">
+        <div data-cdp-personas="true">
+          <div className="cdp-personas-identidad">
+            <img src={withBasePath(EMBLEMAS_CDP.personas)} width={46} height={46} alt="" />
+            <h1>Personas de mi Casa de Paz</h1>
+          </div>
+          <PersonasDeCdpVista key={cdpMovil} casaDePazId={cdpMovil} compacto
+            membresia={(
+              <Suspense fallback={<CargandoPersonas />}>
+                <MembresiaCdp casaDePazId={cdpMovil} compacto />
+              </Suspense>
+            )}
+          />
+        </div>
+      </ButtonScope.Provider>
+    );
+  }
   if (cdpInspeccionada) return <PersonasDeCdp casaDePazId={cdpInspeccionada} />;
   if (contextoActivo.alcance === 'RED') return <PersonasDeRed redId={contextoActivo.redId} />;
   if (contextoActivo.alcance === 'CDP') {

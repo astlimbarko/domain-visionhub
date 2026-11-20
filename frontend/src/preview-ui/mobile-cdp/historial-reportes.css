@@ -1,0 +1,100 @@
+@media (max-width: 767px) {
+  [data-cdp-historial="true"] { gap: 14px; min-width: 0; }
+  [data-cdp-historial="true"] .cdp-historial-cabecera { flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .cdp-historial-identidad { display: flex; flex: 1 1 12rem; align-items: center; gap: 8px; min-width: 0; }
+  .cdp-historial-identidad img { flex-shrink: 0; }
+  .cdp-historial-identidad h1 { font-size: 1.375rem; font-weight: 730; line-height: 1.15; }
+  [data-cdp-historial="true"] .cdp-historial-cabecera button { min-height: 44px; }
+
+  .cdp-historial-resumen { overflow: hidden; border: 1px solid var(--border); border-radius: 16px; background: var(--card); }
+  .cdp-historial-resumen h2 { margin: 0; padding: 10px 12px; border-bottom: 1px solid var(--border); font-size: .875rem; font-weight: 650; }
+  .cdp-historial-resumen dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; }
+  .cdp-historial-resumen dl > div { display: flex; flex-direction: column-reverse; justify-content: start; gap: 3px; padding: 9px 5px; text-align: center; }
+  .cdp-historial-resumen dl > div + div { border-inline-start: 1px solid var(--border); }
+  .cdp-historial-resumen dt { font-size: .75rem; color: var(--muted-foreground); }
+  .cdp-historial-resumen dd { margin: 0; font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  [data-cdp-historial="true"] .cdp-historial-recientes > div:first-child p:first-child { color: var(--foreground) !important; }
+  [data-cdp-historial="true"] .cdp-historial-recientes > div:last-child { padding: 6px 10px; gap: 0; }
+  .cdp-historial-reporte { min-height: 56px; border-radius: 0; }
+  .cdp-historial-reporte + .cdp-historial-reporte { border-top: 1px solid var(--border); }
+  .cdp-historial-reporte > svg { flex-shrink: 0; color: var(--muted-foreground); }
+  .cdp-historial-reporte p { white-space: normal; overflow-wrap: anywhere; }
+
+  .cdp-historial-calendario { min-width: 0; }
+  .cdp-historial-calendario > section > div:first-child { padding: 12px; }
+  .cdp-historial-calendario > section > div:last-child { padding: 10px; }
+  .cdp-historial-calendario button[data-size="icon"] { min-width: 44px; min-height: 44px; }
+}
+
+@media (max-width: 767px) {
+  .cdp-historial-tabs { gap: 12px; min-width: 0; }
+  .cdp-historial-tabs [role="tabpanel"][data-state="inactive"] { display: none; }
+  .cdp-historial-tabs [role="tab"] { min-height: 44px; padding-inline: 6px; white-space: normal; }
+  .cdp-historial-tabs [role="tab"][data-state="active"] { font-weight: 700; box-shadow: inset 0 -2px #a84465; }
+
+  .cdp-historial-calendario > section > div:first-child {
+    display: grid;
+    gap: 10px;
+    background: var(--muted) !important;
+  }
+
+  .cdp-historial-calendario > section > div:first-child p:first-child {
+    color: var(--foreground) !important;
+  }
+
+  .cdp-historial-calendario .cdp-historial-anual-controles { justify-content: space-between; gap: 4px 10px; }
+  .cdp-historial-calendario .cdp-historial-anual-metricas > span { color: var(--muted-foreground) !important; }
+  .cdp-historial-calendario .cdp-historial-anual-selector { min-width: 0; }
+  .cdp-historial-calendario .cdp-historial-anual-leyenda { gap: 6px 10px; }
+  .cdp-historial-calendario .cdp-historial-anual-fila { min-height: 42px; }
+}
+
+@media (max-width: 767px) {
+  .cdp-historial-calendario > section > div:first-child {
+    gap: 2px;
+    padding: 6px 10px 2px;
+  }
+
+  .cdp-historial-calendario > section > div:last-child { padding-top: 5px; }
+  .cdp-historial-calendario .cdp-historial-anual-leyenda { margin-bottom: 8px; }
+}
+
+@media (max-width: 767px) {
+  .cdp-historial-calendario .cdp-historial-leyenda-con-ayuda > button {
+    position: fixed;
+    inset-block-end: calc(92px + env(safe-area-inset-bottom, 0px));
+    inset-inline-start: 12px;
+    z-index: 35;
+    border: 1px solid #d49b00;
+    border-radius: 50%;
+    background: #ffcd00;
+    color: #322300;
+    box-shadow: 0 3px 8px rgb(51 35 0 / 22%);
+  }
+
+  .cdp-historial-calendario .cdp-historial-leyenda-con-ayuda > button:hover {
+    background: #ffda42;
+    color: #322300;
+  }
+}
+
+@media (max-width: 767px) {
+  .cdp-historial-fila-paginada:not([data-pdf-solo="true"]) +
+  .cdp-historial-fila-paginada { border-top: 1px solid var(--border); }
+
+  .cdp-historial-paginacion {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-top: 6px;
+    padding: 8px 0 2px;
+    border-top: 1px solid var(--border);
+    font-size: .75rem;
+    color: var(--muted-foreground);
+  }
+
+  .cdp-historial-paginacion button { min-height: 44px; }
+}

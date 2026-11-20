@@ -8,6 +8,7 @@ import { AppearanceProvider } from './preview-ui/AppearanceProvider'
 import './preview-ui/appearance.css'
 import './preview-ui/leader-landing.css'
 import './preview-ui/leader-start.css'
+import './preview-ui/desktop-cdp.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -47,7 +47,7 @@ const RUTAS_CON_MIS_CASAS = new Set<string>([
  * el cambio de sección deja de sentirse con retraso.
  */
 export function precargarRuta(path: string, queryClient: QueryClient, personaId: string | null, iglesiaId: string | undefined) {
-  CHUNK_POR_RUTA[path]?.();
+  void CHUNK_POR_RUTA[path]?.().catch(() => {});
 
   if (RUTAS_CON_MIS_CASAS.has(path) && personaId) {
     queryClient.prefetchQuery({
@@ -74,5 +74,17 @@ export function precargarRuta(path: string, queryClient: QueryClient, personaId:
       queryKey: ['dashboard', 'mis-roles', iglesiaId],
       queryFn: () => obtenerMisRoles(iglesiaId),
     });
+  }
+}
+
+/** Prepara código y estilos antes de navegar desde el menú móvil. */
+export async function precargarPanelCdp(debeContinuar: () => boolean) {
+  const rutas = [
+    ROUTES.REPORTES, ROUTES.CALENDARIO, ROUTES.PERSONAS, ROUTES.CASAS_DE_PAZ,
+    ROUTES.EVANGELISMO, ROUTES.HISTORIAL_ASISTENCIA, ROUTES.HISTORIAL_REPORTES,
+  ];
+  for (const ruta of rutas) {
+    if (!debeContinuar()) return;
+    await CHUNK_POR_RUTA[ruta]?.().catch(() => {});
   }
 }

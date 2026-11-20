@@ -1,0 +1,408 @@
+@media (max-width: 767px) {
+  [data-cdp-evangelismo="true"] {
+    gap: 16px;
+    min-width: 0;
+  }
+
+  [data-cdp-evangelismo="true"] .cdp-evangelismo-toolbar {
+    display: grid;
+    gap: 8px;
+    border: 0;
+    padding: 0;
+    background: transparent;
+  }
+
+  [data-cdp-evangelismo="true"] .cdp-evangelismo-intro,
+  [data-cdp-evangelismo="true"] .cdp-evangelismo-quote {
+    white-space: normal;
+    line-height: 1.4;
+  }
+
+  [data-cdp-evangelismo="true"] .cdp-evangelismo-period {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+    margin: 0;
+    padding: 2px 4px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--card);
+  }
+
+  [data-cdp-evangelismo="true"] .cdp-evangelismo-period > span { width: auto; }
+  [data-cdp-evangelismo="true"] .cdp-evangelismo-period button { width: 44px; min-height: 44px; }
+
+  .cdp-evangelismo-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .cdp-evangelismo-controls button { min-height: 44px; flex: 1 1 auto; }
+
+  .cdp-evangelismo-controls [data-variant="default"] {
+    border-color: #d97619;
+    background: #ff9826;
+    color: #321900;
+  }
+
+  .cdp-evangelismo-controls [data-variant="default"]:hover { background: #ffa53d; }
+  .cdp-evangelismo-controls [data-variant="default"]:active { background: #ed861a; }
+
+  [data-cdp-evangelismo="true"] [data-slot="tabs"],
+  [data-cdp-evangelismo="true"] [data-slot="tabs-content"] { gap: 14px; min-width: 0; }
+
+  [data-cdp-evangelismo="true"] [data-slot="tabs-list"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    border-radius: 14px;
+    background: var(--muted);
+  }
+
+  [data-cdp-evangelismo="true"] [data-slot="tabs-trigger"] {
+    min-height: 48px;
+    padding: 4px 2px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    color: var(--foreground);
+    font-size: 0.875rem;
+    font-weight: 550;
+    white-space: normal;
+    line-height: 1.2;
+  }
+
+  [data-cdp-evangelismo="true"] [data-slot="tabs-trigger"][data-state="active"] {
+    border-color: var(--border);
+    background: var(--card);
+    box-shadow: inset 0 -2px #ed861a;
+    font-weight: 700;
+  }
+
+  [data-cdp-evangelismo="true"] [data-slot="tabs-trigger"] span { white-space: normal; overflow: visible; }
+  [data-cdp-evangelismo="true"] [data-slot="tabs-trigger"] svg { display: none; }
+
+  [data-cdp-evangelismo="true"] .cdp-evangelismo-metrics {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--card);
+  }
+
+  .cdp-evangelismo-metric {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .cdp-evangelismo-metric + .cdp-evangelismo-metric { border-top: 1px solid var(--border); }
+  .cdp-evangelismo-metric-icon { display: grid; place-items: center; height: 32px; border-radius: 9px; background: var(--muted); color: var(--primary); }
+  .cdp-evangelismo-metric-label { margin: 0; font-size: 0.875rem; font-weight: 650; }
+  .cdp-evangelismo-metric-note { display: flex; align-items: center; gap: 3px; margin: 2px 0 0; color: var(--muted-foreground); font-size: 0.75rem; line-height: 1.35; }
+  .cdp-evangelismo-metric > strong { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+
+  [data-cdp-evangelismo="true"] .cdp-evangelismo-goals > div {
+    gap: 0;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--card);
+    overflow: hidden;
+  }
+
+  [data-cdp-evangelismo="true"] .cdp-evangelismo-goals > div > div {
+    border: 0 !important;
+    border-radius: 0;
+    background: transparent !important;
+  }
+
+  [data-cdp-evangelismo="true"] .cdp-evangelismo-goals > div > div + div { border-top: 1px solid var(--border) !important; }
+  [data-cdp-evangelismo="true"] .cdp-evangelismo-goals input { min-height: 44px; width: min(8rem, 60%); font-size: 16px; }
+  [data-cdp-evangelismo="true"] .cdp-evangelismo-goals button { min-height: 44px; }
+
+  [data-cdp-evangelismo="true"] .cdp-evangelismo-people { max-height: 16rem; padding-inline-end: 0; }
+  [data-cdp-evangelismo="true"] .cdp-evangelismo-people > div { min-height: 44px; border-radius: 0; }
+  [data-cdp-evangelismo="true"] .cdp-evangelismo-people > div + div { border-top: 1px solid var(--border); }
+}
+
+@media (max-width: 767px) {
+  .cdp-evangelismo-disclosures,
+  .cdp-evangelismo-stories {
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--card);
+  }
+
+  .cdp-evangelismo-detail + .cdp-evangelismo-detail,
+  .cdp-evangelismo-story + .cdp-evangelismo-story { border-top: 1px solid var(--border); }
+
+  .cdp-evangelismo-detail > summary,
+  .cdp-evangelismo-story {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 52px;
+    padding: 12px 14px;
+    color: var(--foreground);
+    text-align: start;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .cdp-evangelismo-detail > summary { font-size: 0.9375rem; font-weight: 650; }
+  .cdp-evangelismo-detail > summary::-webkit-details-marker { display: none; }
+  .cdp-evangelismo-detail > summary svg,
+  .cdp-evangelismo-story > svg { flex-shrink: 0; color: var(--muted-foreground); }
+  .cdp-evangelismo-detail[open] > summary svg { rotate: 90deg; }
+  .cdp-evangelismo-detail > summary:active,
+  .cdp-evangelismo-story:active { background: var(--accent); }
+  .cdp-evangelismo-detail > summary:focus-visible,
+  .cdp-evangelismo-story:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+
+  .cdp-evangelismo-detail-body { padding: 0 12px 12px; min-width: 0; }
+
+  [data-cdp-evangelismo="true"] .cdp-evangelismo-people { max-height: none; overflow: visible; }
+  [data-cdp-evangelismo="true"] .cdp-evangelismo-people button { white-space: normal; overflow-wrap: anywhere; }
+
+  .cdp-evangelismo-legend {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 10px 2px 0;
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+  }
+
+  .cdp-evangelismo-legend > span {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--cdp-evangelismo-activity);
+  }
+
+  .cdp-evangelismo-stories h2 {
+    border-bottom: 1px solid var(--border);
+    padding: 14px;
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+
+  .cdp-evangelismo-stories-empty { margin: 0; padding: 14px; color: var(--muted-foreground); }
+  .cdp-evangelismo-stories-empty button { min-height: 44px; margin-top: 10px; }
+  .cdp-evangelismo-story > span { display: grid; min-width: 0; gap: 3px; overflow-wrap: anywhere; }
+  .cdp-evangelismo-story strong { font-size: 1rem; }
+  .cdp-evangelismo-story small,
+  .cdp-evangelismo-story .line-clamp-2 { color: var(--muted-foreground); font-size: 0.875rem; }
+
+  .cdp-evangelismo-story-panel[data-slot="sheet-content"] {
+    z-index: 60;
+    max-height: 85dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 22px 22px 0 0;
+    padding: 4px 0 max(12px, env(safe-area-inset-bottom));
+  }
+
+  .cdp-evangelismo-story-text {
+    margin: 0 16px;
+    color: var(--foreground);
+    font-size: 1rem;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .cdp-evangelismo-story-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: 8px; padding: 0 16px 8px; }
+  .cdp-evangelismo-story-actions button { min-height: 44px; }
+}
+
+[data-evangelizados-mes="true"] > div:first-child p:first-child {
+  color: var(--foreground) !important;
+}
+
+[data-evangelizados-mes="true"] > div:first-child svg {
+  color: #3b2600;
+}
+
+@media (max-width: 767px) {
+  [data-cdp-evangelismo="true"] .cdp-evangelismo-calendar {
+    --cdp-evangelismo-activity: #ff9826;
+    padding: 10px;
+  }
+
+  [data-cdp-evangelismo="true"] .cdp-evangelismo-calendar [data-calendario-evangelismo] {
+    border: 0;
+    border-radius: 12px;
+  }
+
+  [data-cdp-evangelismo="true"] .cdp-evangelismo-calendar [data-calendario-semana] {
+    margin-bottom: 6px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--muted);
+    font-size: 0.75rem;
+    letter-spacing: 0;
+  }
+
+  [data-cdp-evangelismo="true"] .cdp-evangelismo-calendar [data-calendario-dias] {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    column-gap: 2px;
+    row-gap: 3px;
+  }
+
+  [data-cdp-evangelismo="true"] .cdp-evangelismo-calendar [data-calendario-dias] > * {
+    min-width: 0;
+    min-height: 48px;
+    border: 0;
+  }
+
+  [data-cdp-evangelismo="true"] .cdp-evangelismo-calendar [data-calendario-dias] > button {
+    position: relative;
+    justify-content: center;
+    gap: 0;
+    padding: 3px 0 10px;
+    border-radius: 9px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-cdp-evangelismo="true"] .cdp-evangelismo-calendar [data-calendario-dias] > button:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+  }
+
+  [data-cdp-evangelismo="true"] .cdp-evangelismo-calendar [data-calendario-dias] > button [data-calendario-actividad] {
+    position: absolute;
+    bottom: 3px;
+    color: #321900;
+    line-height: 1;
+  }
+
+  [data-cdp-evangelismo="true"] .cdp-evangelismo-calendar [data-calendario-dias] > button[aria-pressed="true"] {
+    background: var(--muted) !important;
+    box-shadow: inset 0 0 0 1px var(--primary) !important;
+  }
+}
+
+[data-cdp-calendar-card="true"] > div:first-child p:first-child {
+  color: var(--foreground) !important;
+}
+
+[data-cdp-calendar-card="true"] > div:first-child > div:first-child > div:first-child svg {
+  color: #321900;
+}
+
+@media (max-width: 767px) {
+  .cdp-evangelismo-disclosures {
+    position: relative;
+    box-shadow: 0 4px 14px rgb(12 22 38 / 8%);
+  }
+
+  .cdp-evangelismo-disclosures::before {
+    position: absolute;
+    inset-block: 26px;
+    inset-inline-start: 22px;
+    width: 2px;
+    border-radius: 2px;
+    background: color-mix(in srgb, #ffb600 48%, var(--border));
+    box-shadow: 0 1px 3px rgb(123 72 16 / 18%);
+    content: "";
+    pointer-events: none;
+  }
+
+  .cdp-evangelismo-detail > summary {
+    position: relative;
+    padding-inline-start: 40px;
+  }
+
+  .cdp-evangelismo-detail > summary::before {
+    position: absolute;
+    inset-inline-start: 18px;
+    top: 50%;
+    width: 10px;
+    height: 10px;
+    border: 2px solid var(--card);
+    border-radius: 50%;
+    background: #ff9826;
+    box-shadow: 0 0 0 1px #dc831c;
+    transform: translateY(-50%);
+    content: "";
+  }
+
+  .cdp-evangelismo-detail[open] > summary::before {
+    background: #ffb600;
+  }
+
+  .cdp-evangelismo-detail-body {
+    position: relative;
+    margin-inline-start: 33px;
+    padding-inline-start: 7px;
+  }
+}
+
+@media (max-width: 767px) {
+  .cdp-evangelismo-detail-body .cdp-evangelismo-goals > div,
+  .cdp-evangelismo-detail-body .cdp-evangelismo-types,
+  .cdp-evangelismo-chart {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--background);
+  }
+
+  .cdp-evangelismo-detail-body .cdp-evangelismo-goals > div > div {
+    position: relative;
+    padding: 12px 10px 12px 16px;
+  }
+
+  .cdp-evangelismo-detail-body .cdp-evangelismo-goals > div > div::before {
+    position: absolute;
+    inset: 12px auto 12px 0;
+    width: 3px;
+    border-radius: 3px;
+    background: #ffb600;
+    content: "";
+  }
+
+  .cdp-evangelismo-detail-body .cdp-evangelismo-types > div { gap: 0; padding: 4px 10px; }
+  .cdp-evangelismo-type-row + .cdp-evangelismo-type-row { border-top: 1px solid var(--border); }
+  .cdp-evangelismo-type-row .truncate { white-space: normal; overflow-wrap: anywhere; }
+
+  .cdp-evangelismo-chart {
+    --evangelismo-chart-activity: #d97916;
+    padding: 10px 6px 4px;
+  }
+
+  .dark .cdp-evangelismo-chart { --evangelismo-chart-activity: #ffb600; }
+  .cdp-evangelismo-chart-key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px 12px;
+    padding: 0 4px 6px;
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
+  }
+
+  .cdp-evangelismo-chart-key span { display: inline-flex; align-items: center; gap: 5px; }
+  .cdp-evangelismo-chart-key span::before {
+    width: 12px;
+    border-top: 2px solid var(--evangelismo-chart-activity);
+    content: "";
+  }
+  .cdp-evangelismo-chart-key span + span::before { border-top: 2px dashed var(--muted-foreground); }
+}
+
+[data-cdp-evangelismo="true"] .cdp-evangelismo-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  font-size: .8125rem;
+  color: var(--muted-foreground);
+}
+[data-cdp-evangelismo="true"] .cdp-evangelismo-pagination button { min-height: 44px; }

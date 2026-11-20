@@ -1,3 +1,8 @@
+import { CargandoVistaCdp, useCargaInicialCdp } from '@/preview-ui/mobile-cdp/CargandoVistaCdp';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import { LEADER_MOBILE_QUERY } from '@/preview-ui/mobile-cdp/menu-context';
+import '@/preview-ui/mobile-cdp/report-hero.css';
+import '@/preview-ui/mobile-cdp/report-steps.css';
 import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -29,7 +34,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button, ButtonScope } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -120,7 +125,34 @@ const esquema = z.object({
 
 type FormValues = z.infer<typeof esquema>;
 
-/** Wrapper estándar del design system para toda card de sección (ver skill frontend-style). */
+const PASOS_REPORTE = {
+  opciones: 'Opciones de reporte',
+  general: 'Información general',
+  evangelismo: 'Evangelismo',
+  asistencia: 'Asistencia',
+  finanzas: 'Finanzas',
+  testimonios: 'Testimonios',
+  narracion: 'Narración de la reunión',
+  revision: 'Revisar reporte',
+};
+type PasoReporte = keyof typeof PASOS_REPORTE;
+
+
+function CampoContorneado({ movil, etiqueta, children }: {
+  movil: boolean;
+  etiqueta: string;
+  children: import("react").ReactNode;
+}) {
+  if (!movil) return children;
+  return (
+    <fieldset className="cdp-report-outlined min-w-0">
+      <legend>{etiqueta}</legend>
+      {children}
+    </fieldset>
+  );
+}
+
+/** Encabezado común de las secciones del reporte. */
 function ReportSectionHeader(props: ComponentProps<typeof TarjetaHeader>) {
   return <div data-report-section-heading><TarjetaHeader {...props}/></div>;
 }
@@ -167,6 +199,8 @@ export function Reportes() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { contextoActivo } = useContextoActivo();
   const contextoCdp = contextoActivo?.alcance === 'CDP' ? contextoActivo : null;
+  const vistaMovil = useMediaQuery(LEADER_MOBILE_QUERY);
+  const heroLiderMovil = vistaMovil && contextoActivo?.rolUI === 'LIDER_CDP';
   // KAN-391: Líder de Red y Supervisor (y por encima) siempre ven de qué CdP
   // viene un asistente encontrado por búsqueda global -- el criterio
   // configurable REPORTE_MOSTRAR_ORIGEN_ASISTENTE solo aplica a Líder/
@@ -566,10 +600,17 @@ export function Reportes() {
   // sentido al cargar un reporte nuevo (mismo criterio que reunionNoRealizada
   // -- el checkbox solo se muestra si `!modoEdicion`).
   const [esMegafiestaForm, setEsMegafiestaForm] = useState(false);
+  const [pasoReporte, setPasoReporte] = useState<PasoReporte>('opciones');
+  const [desdeRevision, setDesdeRevision] = useState(false);
+  const tituloPaso = useRef<HTMLHeadingElement>(null);
+  const [editorTexto, setEditorTexto] = useState<{ destino: 'narracion' | 'testimonio'; clave?: string; texto: string } | null>(null);
+  const botonEditorTexto = useRef<HTMLButtonElement | null>(null);
+  const porPasos = heroLiderMovil && !modoEdicion;
 
   const {
     register,
     handleSubmit,
+    trigger,
     watch,
     setValue,
     reset,
@@ -717,6 +758,8 @@ export function Reportes() {
     setEstadoBorrador('inactivo');
     setReporteConflictoId(null);
     setConfirmandoDescartarBorrador(false);
+    setPasoReporte('opciones');
+    setDesdeRevision(false);
     reset({ fecha_reunion: fechaInicial, salio_evangelizar: false, moneda_id: monedas[0]?.moneda_id, testimonios: '' });
     setDisertadorNombre('');
     setAsistentes(new Map());
@@ -1362,6 +1405,7 @@ export function Reportes() {
         motivo: motivoNoRealizada.trim(),
       });
       toast.success('Semana registrada como reunión no realizada');
+      setPasoReporte('opciones');
       setReunionNoRealizada(false);
       setMotivoNoRealizada('');
       reset({
@@ -1566,6 +1610,7 @@ export function Reportes() {
         `Reporte enviado: ${resultado.totalAsistentes} asistentes (${resultado.totalMenores} menores, ${resultado.totalMayores} mayores)`
       );
       limpiarBorradorEnviado();
+      setPasoReporte('opciones');
       reset({
         fecha_reunion: '',
         libro_id: undefined,
@@ -1668,6 +1713,7 @@ export function Reportes() {
       setVisitasNuevas([]);
       setAsistentesNuevosExistentes([]);
       setTextoAsistenteNuevo('');
+      setPasoReporte('opciones');
       setEsMegafiestaForm(false);
     } catch (e) {
       const error = e as { code?: string; message?: string } | null;
@@ -1684,6 +1730,75 @@ export function Reportes() {
         toast.error('No se pudo enviar el reporte de la Megafiesta');
       }
     }
+  }
+
+  const pasoActual = pasoReporte;
+  const indicePaso = pasoActual === 'opciones' ? 0 : pasoActual === 'revision' ? 2 : 1;
+  const enRevision = pasoActual === 'revision';
+
+  function irAPaso(paso: PasoReporte) {
+    setPasoReporte(paso);
+    requestAnimationFrame(() => {
+      tituloPaso.current?.focus({ preventScroll: true });
+      tituloPaso.current?.scrollIntoView({ block: 'start' });
+    });
+  }
+
+  function oculto(paso: PasoReporte) {
+    return porPasos && (pasoActual === 'opciones' || (desdeRevision && paso !== pasoActual));
+  }
+
+  function editar(paso: PasoReporte) {
+    return porPasos && enRevision && (
+      <Button type="button" variant="ghost" size="sm" className="cdp-report-edit"
+        aria-label={'Editar ' + PASOS_REPORTE[paso]}
+        onClick={() => { setDesdeRevision(true); irAPaso(paso); }}>
+        Editar
+      </Button>
+    );
+  }
+
+  async function continuar() {
+    if (pasoActual === 'opciones') {
+      irAPaso('general');
+      return;
+    }
+
+    const aplica = (paso: PasoReporte) => !desdeRevision || paso === pasoActual;
+    let error = '';
+    if (aplica('general')) {
+      if (!fechaReunion || fechaReunion > hoy) error = 'Elegí una fecha de reunión válida';
+      else if (reunionNoRealizada && !motivoNoRealizada.trim()) error = 'Ingresá el motivo';
+      else if (!reunionNoRealizada && !esMegafiestaForm) {
+        if (temaId === TEMA_ESPECIAL_SENTINEL && !temaEspecialTxt?.trim()) error = 'Describí el tema especial';
+        else if (campos?.REPORTE_TEMA_OBLIGATORIO && !temaId) error = 'Elegí el tema de la reunión';
+        else if (campos?.REPORTE_DISERTADOR_OBLIGATORIO && !disertadorId) error = 'Elegí quién enseñó';
+      }
+    }
+    if (!error && !reunionNoRealizada && aplica('asistencia')) {
+      const visita = visitasNuevas.find((v) => v.es_menor === undefined);
+      if (!totalAsistentesActual) error = 'Marcá al menos una persona en Asistencia';
+      else if (visita) error = 'Indicá si ' + visita.primer_nombre + ' ' + visita.primer_apellido + ' es menor';
+      else if (!verificarAsistentesExistentesConEsMenorResuelto()) return;
+    }
+    const reporteCompleto = !reunionNoRealizada && !esMegafiestaForm;
+    if (!error && reporteCompleto && aplica('finanzas')) {
+      if (!(await trigger(['total_ofrendas', 'moneda_id'], { shouldFocus: true }))) {
+        error = 'Completá el total de ofrendas y la moneda';
+      } else if (diezmos.some((d) => !(d.monto > 0))) error = 'Completá el monto de cada diezmo';
+    }
+    if (!error && reporteCompleto && aplica('testimonios') && testimoniosCategorizados.some((t) => !!t.categoria !== !!t.texto.trim())) {
+      error = 'Completá la categoría y el texto de cada testimonio';
+    }
+    if (!error && reporteCompleto && aplica('narracion') && campos?.REPORTE_TESTIMONIOS_OBLIGATORIO && !testimoniosTexto?.trim()) {
+      error = 'Completá la narración de la reunión';
+    }
+    if (error) {
+      toast.error(error);
+      return;
+    }
+    irAPaso('revision');
+    setDesdeRevision(false);
   }
 
   /**
@@ -1721,7 +1836,8 @@ export function Reportes() {
 
     return (
       <>
-        <section className={CARD_SECCION_CON_DESPLEGABLE}>
+        <section className={CARD_SECCION_CON_DESPLEGABLE} hidden={oculto('asistencia')} data-report-step>
+          {editar('asistencia')}
           <div className="overflow-hidden rounded-t-2xl">
             <ReportSectionHeader
               icon={Users}
@@ -1755,11 +1871,12 @@ export function Reportes() {
                           propias del componente, se arman a mano por grupo). */}
                       <BuscadorPersonaMultiple
                         titulo="Buscar persona"
+                        contorneado={heroLiderMovil}
                         iglesiaId={iglesiaActivaId}
                         miembros={poolAsistenciaUnico}
                         seleccionados={idsSinVisita}
                         onToggle={(id) => toggleAsistente(id, false)}
-                        placeholder="Escribí el nombre de la persona..."
+                        placeholder={heroLiderMovil ? "Nombre o apellido" : "Escribí el nombre de la persona..."}
                         colorChip={AZUL}
                         esMenorPorPersona={esMenorPorPersona}
                         onEsMenorChange={cambiarEsMenorAsistente}
@@ -1972,6 +2089,9 @@ export function Reportes() {
     );
   }
 
+  const cargandoVista = useCargaInicialCdp(heroLiderMovil, cargandoMiembros || cargandoBorrador || cargandoReporteExistente || cargandoPuedeEditar);
+  if (cargandoVista) return <CargandoVistaCdp />;
+
   if (modoEdicion) {
     if (cargandoReporteExistente || cargandoPuedeEditar || !formPrecargado) {
       return (
@@ -2023,13 +2143,16 @@ export function Reportes() {
                 </div>
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="justificacion_fuera_ventana">Motivo *</Label>
-                <Textarea
-                  id="justificacion_fuera_ventana"
-                  value={justificacionFueraVentana}
-                  onChange={(e) => setJustificacionFueraVentana(e.target.value)}
-                  placeholder="Por qué hace falta editar este reporte fuera de la ventana normal"
-                />
+                {!heroLiderMovil && <Label htmlFor="justificacion_fuera_ventana">Motivo *</Label>}
+                <CampoContorneado movil={heroLiderMovil} etiqueta="Motivo *">
+                  <Textarea
+                  aria-label="Motivo"
+                    id="justificacion_fuera_ventana"
+                    value={justificacionFueraVentana}
+                    onChange={(e) => setJustificacionFueraVentana(e.target.value)}
+                    placeholder="Por qué hace falta editar este reporte fuera de la ventana normal"
+                  />
+                </CampoContorneado>
               </div>
               <CampoOtp value={pinFueraVentana} onChange={setPinFueraVentana} />
               <Button
@@ -2096,36 +2219,48 @@ export function Reportes() {
   }
 
   return (
-    <div data-ui-report={contextoActivo?.rolUI === 'LIDER_CDP' ? 'leader' : undefined} className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-      <DashboardHero
-        icon={ClipboardList}
-        eyebrow={modoEdicion ? 'Editar reporte' : 'Reporte semanal'}
-        title={modoEdicion ? `Reunión del ${fechaLegible(reporteExistente?.fecha_reunion ?? hoy)}` : 'Reporte de la reunión'}
-        subtitle={
-          <>
-            {nombreLider ? (
-              <>
-                <strong className="font-semibold text-white/90">Líder:</strong> {nombreLider}
-              </>
-            ) : null}
-            {nombreLider && direccionCdp ? <br /> : null}
-            {direccionCdp ? (
-              <>
-                <strong className="font-semibold text-white/90">Dirección:</strong> {direccionCdp}
-              </>
-            ) : null}
-            {nombreLider || direccionCdp ? <br /> : null}
-            {/* Pedido explícito del owner (2026-09-26): campo "Fecha:" fijo
-                (con guion si todavía no se eligió fecha) en vez de ocultar
-                la línea entera -- versión breve del número de semana con
-                rangoSemanaBreve (ej. "7–13 sep") en vez del texto largo
-                "del 7 de septiembre al 13 de septiembre". */}
-            <strong className="font-semibold text-white/90">Fecha:</strong>{' '}
-            {semanaReunion ? <>Semana {semanaReunion.numero} · {semanaReunion.rango}</> : '—'}
-          </>
-        }
-        color={colorRed ?? undefined}
-      />
+    <ButtonScope.Provider value={heroLiderMovil ? 'cdp-report' : undefined}>
+    <div data-cdp-report-form={heroLiderMovil || undefined} data-ui-report={contextoActivo?.rolUI === 'LIDER_CDP' ? 'leader' : undefined} className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+      {heroLiderMovil ? (
+        <header className="cdp-report-mobile-hero">
+          <h1>{modoEdicion ? 'Editar reporte' : 'Reporte de Casa de Paz'}</h1>
+          <div className="cdp-report-mobile-context">
+            {nombreLider && <p><strong>Líder:</strong> {nombreLider}</p>}
+            {direccionCdp && <p><strong>Dirección:</strong> {direccionCdp}</p>}
+            <p><strong>Fecha:</strong> {semanaReunion ? <>Semana {semanaReunion.numero} &middot; {semanaReunion.rango}</> : 'Sin fecha seleccionada'}</p>
+          </div>
+        </header>
+      ) : (
+        <DashboardHero
+          icon={ClipboardList}
+          eyebrow={modoEdicion ? 'Editar reporte' : 'Reporte semanal'}
+          title={modoEdicion ? `Reunión del ${fechaLegible(reporteExistente?.fecha_reunion ?? hoy)}` : 'Reporte de la reunión'}
+          subtitle={
+            <>
+              {nombreLider ? (
+                <>
+                  <strong className="font-semibold text-white/90">Líder:</strong> {nombreLider}
+                </>
+              ) : null}
+              {nombreLider && direccionCdp ? <br /> : null}
+              {direccionCdp ? (
+                <>
+                  <strong className="font-semibold text-white/90">Dirección:</strong> {direccionCdp}
+                </>
+              ) : null}
+              {nombreLider || direccionCdp ? <br /> : null}
+              {/* Pedido explícito del owner (2026-09-26): campo "Fecha:" fijo
+                  (con guion si todavía no se eligió fecha) en vez de ocultar
+                  la línea entera -- versión breve del número de semana con
+                  rangoSemanaBreve (ej. "7–13 sep") en vez del texto largo
+                  "del 7 de septiembre al 13 de septiembre". */}
+              <strong className="font-semibold text-white/90">Fecha:</strong>{' '}
+              {semanaReunion ? <>Semana {semanaReunion.numero} · {semanaReunion.rango}</> : '—'}
+            </>
+          }
+          color={colorRed ?? undefined}
+        />
+      )}
 
       {/* KAN-435 (pedido explícito del owner): distintivo, no una advertencia
           estricta -- solo para orientar de que este reporte en blanco
@@ -2184,15 +2319,7 @@ export function Reportes() {
         </div>
       )}
 
-      {/* Punto 1 (pedido explícito del owner, 2026-09-23): escape manual --
-          descartar el borrador y arrancar en blanco, para cuando quedó
-          obsoleto o simplemente no se lo quiere seguir. Siempre visible en
-          un reporte nuevo (no aparece/desaparece de golpe), pero
-          deshabilitado hasta que haya algo real que descartar -- recién
-          se activa cuando el autoguardado creó un borrador de verdad
-          (pedido explícito del owner: "desactivado a menos que se haga
-          una modificación"). */}
-      {borradorAplica && !reporteConflictoId && (
+      {!porPasos && borradorAplica && !reporteConflictoId && (
         <Button
           type="button"
           variant="outline"
@@ -2288,7 +2415,47 @@ export function Reportes() {
           de Megafiesta van lado a lado, mismo tamaño -- grid de 2 columnas en
           desktop, apilados en mobile. Texto de ayuda acortado a pedido del
           owner ("Queda como semana justificada.", nada más). */}
-      {!modoEdicion && (
+      {porPasos && (
+        <div className="cdp-report-progress">
+          <div className="cdp-report-progress-track" aria-hidden="true">
+            {[0, 1, 2].map((paso) => <span key={paso} data-completo={paso <= indicePaso} />)}
+          </div>
+          <p>Paso {indicePaso + 1} de 3</p>
+          <h2 ref={tituloPaso} tabIndex={-1}>{indicePaso === 1 && !desdeRevision ? 'Completar reporte' : PASOS_REPORTE[pasoActual]}</h2>
+        </div>
+      )}
+      {porPasos && enRevision && (
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-sm font-medium">
+            {reunionNoRealizada ? 'Reunión no realizada' : esMegafiestaForm ? 'Megafiesta' : 'Reunión realizada'}
+          </p>
+          <Button type="button" variant="ghost" size="sm" onClick={() => irAPaso('opciones')}>Cambiar tipo</Button>
+        </div>
+      )}
+      {porPasos && pasoActual === 'opciones' && (
+        <fieldset className="cdp-report-options">
+          <legend className="sr-only">Tipo de reporte</legend>
+          {([
+            ['realizada', 'Reunión realizada'],
+            ['no-realizada', 'Reunión no realizada'],
+            ['megafiesta', 'Megafiesta'],
+          ] as const).map(([tipo, titulo]) => (
+            <label key={tipo}>
+              <input type="radio" name="tipo-reporte" value={tipo}
+                checked={tipo === (reunionNoRealizada ? 'no-realizada' : esMegafiestaForm ? 'megafiesta' : 'realizada')}
+                onChange={() => {
+                  setReunionNoRealizada(tipo === 'no-realizada');
+                  setEsMegafiestaForm(tipo === 'megafiesta');
+                  if (tipo !== 'no-realizada') setMotivoNoRealizada('');
+                }}
+              />
+              {titulo}
+            </label>
+          ))}
+        </fieldset>
+      )}
+
+      {!modoEdicion && !porPasos && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label
             className="flex cursor-pointer items-start gap-3 rounded-2xl border border-border/60 bg-card p-4 text-sm"
@@ -2343,7 +2510,8 @@ export function Reportes() {
       )}
 
       {reunionNoRealizada ? (
-        <div className="flex flex-col gap-4 rounded-2xl border border-border/60 bg-card p-5">
+        <section className="flex flex-col gap-4 rounded-2xl border border-border/60 bg-card p-5" hidden={oculto('general')} data-report-step>
+          {editar('general')}
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="fecha_reunion_no_realizada">Fecha de la reunión *</Label>
             <div className="flex gap-2">
@@ -2370,21 +2538,22 @@ export function Reportes() {
               placeholder="Ej: se suspendió por una actividad general de la iglesia"
             />
           </div>
-          <Button
+          {(!porPasos || enRevision) && <Button
             type="button"
             className="h-11 gap-2 self-center rounded-xl"
             disabled={!motivoNoRealizada.trim() || crearNoRealizada.isPending}
             onClick={enviarReunionNoRealizada}
           >
             {crearNoRealizada.isPending ? 'Guardando...' : 'Guardar semana sin reunión'}
-          </Button>
-        </div>
+          </Button>}
+        </section>
       ) : esMegafiestaForm ? (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-6" hidden={porPasos && pasoActual === 'opciones'} data-report-step>
           {/* Información general reducida: solo la fecha -- tema/libro/
               disertador no aplican a una Megafiesta (se completan una sola
               vez a nivel del consolidado, no por cada CdP). */}
-          <section className={CARD_SECCION_CON_DESPLEGABLE}>
+          <section className={CARD_SECCION_CON_DESPLEGABLE} hidden={oculto('general')} data-report-step>
+            {editar('general')}
             <div className="overflow-hidden rounded-t-2xl">
               <ReportSectionHeader icon={CalendarDays} color={AZUL} titulo="Información general" descripcion="Fecha de la Megafiesta" />
             </div>
@@ -2410,18 +2579,26 @@ export function Reportes() {
 
           {renderAsistenciaSection()}
 
-          <Button
+          {(!porPasos || enRevision) && <Button
             type="button"
             className="h-11 gap-2 self-center rounded-xl"
             disabled={crearMegafiesta.isPending}
             onClick={onSubmitMegafiesta}
           >
             {crearMegafiesta.isPending ? 'Enviando...' : 'Enviar reporte de Megafiesta'}
-          </Button>
+          </Button>}
         </div>
       ) : (
       <form
-        onSubmit={handleSubmit(onSubmit)}
+        hidden={porPasos && pasoActual === 'opciones'}
+        data-report-step
+        onSubmit={(event) => {
+          if (porPasos && !enRevision) {
+            event.preventDefault();
+            return;
+          }
+          return handleSubmit(onSubmit)(event);
+        }}
         className={cn('flex flex-col gap-6', modoEdicion && '-mx-4 rounded-3xl p-4 sm:-mx-5 sm:p-5')}
         // KAN-367 (pedido del owner, 2026-09-17): tinte rojo sutil solo en
         // modo edición, para que se note a simple vista que se está
@@ -2430,7 +2607,8 @@ export function Reportes() {
         style={modoEdicion ? { backgroundColor: `color-mix(in oklab, ${ROJO} 4%, transparent)` } : undefined}
       >
         {/* Información General */}
-        <section className={CARD_SECCION_CON_DESPLEGABLE}>
+        <section className={CARD_SECCION_CON_DESPLEGABLE} hidden={oculto('general')} data-report-step>
+          {editar('general')}
           <div className="overflow-hidden rounded-t-2xl">
             <ReportSectionHeader
               icon={CalendarDays}
@@ -2580,7 +2758,8 @@ export function Reportes() {
 
         {/* Evangelismo */}
         {campos?.REPORTE_SALIO_EVANGELIZAR_VISIBLE && (
-          <section className={CARD_SECCION_CON_DESPLEGABLE}>
+          <section className={CARD_SECCION_CON_DESPLEGABLE} hidden={oculto('evangelismo')} data-report-step>
+            {editar('evangelismo')}
             <div className="overflow-hidden rounded-t-2xl">
               <ReportSectionHeader
                 icon={HeartHandshake}
@@ -2636,7 +2815,8 @@ export function Reportes() {
         {renderAsistenciaSection()}
 
         {/* Finanzas */}
-        <section className={CARD_SECCION_CON_DESPLEGABLE}>
+        <section className={CARD_SECCION_CON_DESPLEGABLE} hidden={oculto('finanzas')} data-report-step>
+          {editar('finanzas')}
           <div className="overflow-hidden rounded-t-2xl">
             <ReportSectionHeader icon={DollarSign} color={VERDE} titulo="Finanzas" descripcion="Ofrendas y diezmos recogidos en la reunión" />
           </div>
@@ -2704,15 +2884,17 @@ export function Reportes() {
                 )}
               </div>
 
-              <BuscadorPersonaCampo
-                iglesiaId={iglesiaActivaId}
-                cdpId={cdpActiva}
-                valor={textoBuscadorDiezmante}
-                seleccionado={false}
-                onCambiarTexto={setTextoBuscadorDiezmante}
-                onSeleccionar={agregarDiezmanteExistente}
-                placeholder="Buscar diezmante por nombre..."
-              />
+              <CampoContorneado movil={heroLiderMovil} etiqueta="Buscar diezmante">
+                <BuscadorPersonaCampo
+                  iglesiaId={iglesiaActivaId}
+                  cdpId={cdpActiva}
+                  valor={textoBuscadorDiezmante}
+                  seleccionado={false}
+                  onCambiarTexto={setTextoBuscadorDiezmante}
+                  onSeleccionar={agregarDiezmanteExistente}
+                  placeholder="Buscar diezmante por nombre..."
+                />
+              </CampoContorneado>
               <p className="text-[11px] text-muted-foreground">Prioriza a los miembros de tu Casa de Paz; si no aparece, busca en toda la iglesia.</p>
 
               {diezmos.map((d) => (
@@ -2726,15 +2908,17 @@ export function Reportes() {
                       </span>
                     )}
                   </span>
-                  <Input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    className="w-28 shrink-0"
-                    placeholder="Monto"
-                    value={d.monto || ''}
-                    onChange={(e) => cambiarMontoDiezmo(d.clave, Number(e.target.value))}
-                  />
+                  <CampoContorneado movil={heroLiderMovil} etiqueta="Monto">
+                    <Input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      className="w-28 shrink-0"
+                      placeholder="Monto"
+                      value={d.monto || ''}
+                      onChange={(e) => cambiarMontoDiezmo(d.clave, Number(e.target.value))}
+                    />
+                  </CampoContorneado>
                   <button type="button" onClick={() => quitarDiezmo(d.clave)} className="shrink-0 text-muted-foreground hover:text-foreground">
                     <X className="h-4 w-4" />
                   </button>
@@ -2803,42 +2987,47 @@ export function Reportes() {
             explícito del owner (2026-09-25): antes estaba mezclada adentro
             de esta misma tarjeta, como si fuera un campo más del formulario
             de testimonios. */}
-        <section className={CARD_SECCION}>
+        <section className={CARD_SECCION} hidden={oculto('testimonios')} data-report-step>
+          {editar('testimonios')}
           <ReportSectionHeader icon={MessageSquare} color={MARINO} titulo="Testimonios" descripcion="Lo que Dios hizo en esta reunión" />
           <div className="flex flex-col gap-4 p-5">
             <div className="flex flex-col gap-2">
               {testimoniosCategorizados.map((t) => (
                 <div key={t.clave} className="flex flex-col gap-2 rounded-xl border border-border/60 p-3">
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
-                    <Select value={t.categoria} onValueChange={(v) => cambiarCategoriaTestimonio(t.clave, v as CategoriaTestimonio)}>
-                      <SelectTrigger className={cn('w-full sm:w-44 sm:shrink-0', CAMPO_ESTILO)}>
-                        <SelectValue placeholder="Categoría..." />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="FINANZAS">Finanzas</SelectItem>
-                        <SelectItem value="SANIDAD">Sanidad</SelectItem>
-                        <SelectItem value="RESTAURACION">Restauración</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <CampoContorneado movil={heroLiderMovil} etiqueta="Categoría">
+                      <Select value={t.categoria} onValueChange={(v) => cambiarCategoriaTestimonio(t.clave, v as CategoriaTestimonio)}>
+                        <SelectTrigger className={cn('w-full sm:w-44 sm:shrink-0', CAMPO_ESTILO)}>
+                          <SelectValue placeholder="Categoría..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="FINANZAS">Finanzas</SelectItem>
+                          <SelectItem value="SANIDAD">Sanidad</SelectItem>
+                          <SelectItem value="RESTAURACION">Restauración</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </CampoContorneado>
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
-                      {t.esExterno ? (
-                        <Input
-                          className={CAMPO_ESTILO}
-                          placeholder="Nombre de quién lo contó"
-                          value={t.nombrePersona}
-                          onChange={(e) => cambiarNombrePersonaTestimonio(t.clave, e.target.value)}
-                        />
-                      ) : (
-                        <BuscadorPersonaCampo
-                          iglesiaId={iglesiaActivaId}
-                          cdpId={cdpActiva}
-                          valor={t.nombrePersona}
-                          seleccionado={!!t.personaId}
-                          onCambiarTexto={(texto) => cambiarNombrePersonaTestimonio(t.clave, texto)}
-                          onSeleccionar={(p) => seleccionarPersonaTestimonio(t.clave, p)}
-                          placeholder="Quién lo contó (opcional)..."
-                        />
-                      )}
+                      <CampoContorneado movil={heroLiderMovil} etiqueta="Quién lo contó">
+                        {t.esExterno ? (
+                          <Input
+                            className={CAMPO_ESTILO}
+                            placeholder="Nombre de quién lo contó"
+                            value={t.nombrePersona}
+                            onChange={(e) => cambiarNombrePersonaTestimonio(t.clave, e.target.value)}
+                          />
+                        ) : (
+                          <BuscadorPersonaCampo
+                            iglesiaId={iglesiaActivaId}
+                            cdpId={cdpActiva}
+                            valor={t.nombrePersona}
+                            seleccionado={!!t.personaId}
+                            onCambiarTexto={(texto) => cambiarNombrePersonaTestimonio(t.clave, texto)}
+                            onSeleccionar={(p) => seleccionarPersonaTestimonio(t.clave, p)}
+                            placeholder="Quién lo contó (opcional)..."
+                          />
+                        )}
+                      </CampoContorneado>
                       <label className="flex w-fit items-center gap-1.5 text-xs text-muted-foreground">
                         <Checkbox
                           className="h-3.5 w-3.5"
@@ -2856,13 +3045,25 @@ export function Reportes() {
                       <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
-                  <Textarea
-                    placeholder="Contá el testimonio..."
-                    rows={3}
-                    className={CAMPO_ESTILO}
-                    value={t.texto}
-                    onChange={(e) => cambiarTextoTestimonioCategorizado(t.clave, e.target.value)}
-                  />
+                  {heroLiderMovil ? (
+                    <button type="button" className="cdp-report-text-preview" data-field-label="Texto del testimonio" aria-label="Editar texto del testimonio"
+                      onClick={(event) => {
+                        botonEditorTexto.current = event.currentTarget;
+                        setEditorTexto({ destino: 'testimonio', clave: t.clave, texto: t.texto });
+                      }}>
+                      {t.texto || 'Contá el testimonio…'}
+                    </button>
+                  ) : (
+                    <CampoContorneado movil={heroLiderMovil} etiqueta="Texto del testimonio">
+                      <Textarea
+                        placeholder="Contá el testimonio..."
+                        rows={3}
+                        className={CAMPO_ESTILO}
+                        value={t.texto}
+                        onChange={(e) => cambiarTextoTestimonioCategorizado(t.clave, e.target.value)}
+                      />
+                    </CampoContorneado>
+                  )}
                 </div>
               ))}
               <div className="flex justify-end">
@@ -2875,7 +3076,8 @@ export function Reportes() {
           </div>
         </section>
 
-        <section className={CARD_SECCION}>
+        <section className={CARD_SECCION} hidden={oculto('narracion')} data-report-step>
+          {editar('narracion')}
           <ReportSectionHeader
             icon={Sparkles}
             color={MORADO}
@@ -2883,14 +3085,26 @@ export function Reportes() {
             descripcion="La narración general de la reunión"
           />
           <div className="flex flex-col gap-1.5 p-5">
-            <Textarea
-              id="testimonios"
-              aria-label="¿Qué se desató en la CdP?"
-              placeholder="Contá qué pasó en general durante esta reunión de Casa de Paz"
-              rows={4}
-              className={claseCampoEdicion(modoEdicion, !!dirtyFields.testimonios)}
-              {...register('testimonios')}
-            />
+            {heroLiderMovil ? (
+              <button type="button" className="cdp-report-text-preview" data-field-label="Narración de la reunión" aria-label="Editar narración de la reunión"
+                onClick={(event) => {
+                  botonEditorTexto.current = event.currentTarget;
+                  setEditorTexto({ destino: 'narracion', texto: testimoniosTexto ?? '' });
+                }}>
+                {testimoniosTexto || 'Contá qué pasó en general durante la reunión…'}
+              </button>
+            ) : (
+              <CampoContorneado movil={heroLiderMovil} etiqueta="Narración de la reunión">
+                <Textarea
+                  id="testimonios"
+                  aria-label="¿Qué se desató en la CdP?"
+                  placeholder="Contá qué pasó en general durante esta reunión de Casa de Paz"
+                  rows={4}
+                  className={claseCampoEdicion(modoEdicion, !!dirtyFields.testimonios)}
+                  {...register('testimonios')}
+                />
+              </CampoContorneado>
+            )}
           </div>
         </section>
 
@@ -2898,7 +3112,7 @@ export function Reportes() {
             cambios" centrado en la fila -- sm:justify-center centra el botón
             principal; los botones admin (historial/anular) igual quedan a la
             derecha porque usan sm:ml-auto, que gana sobre justify-content. */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-center">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-center" hidden={porPasos && !enRevision} data-report-step>
           <div className="flex w-full flex-col gap-1.5 sm:w-auto">
             <Button
               type="submit"
@@ -2991,6 +3205,73 @@ export function Reportes() {
         </div>
       </form>
       )}
+
+      {porPasos && !enRevision && (
+        <div className="cdp-report-actions">
+          {indicePaso > 0 && (
+            <Button type="button" variant="outline" onClick={() => {
+              irAPaso(desdeRevision ? 'revision' : 'opciones');
+              setDesdeRevision(false);
+            }}>Atrás</Button>
+          )}
+          <Button type="button" onClick={continuar}>
+            {desdeRevision ? 'Volver a la revisión' : indicePaso === 1 ? 'Revisar reporte' : 'Continuar'}
+          </Button>
+        </div>
+      )}
+
+
+      {porPasos && enRevision && borradorAplica && !reporteConflictoId && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          disabled={!borradorId}
+          className="cdp-report-discard"
+          onClick={() => setConfirmandoDescartarBorrador(true)}
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+          Descartar borrador y empezar de nuevo
+        </Button>
+      )}
+
+      <Dialog open={!!editorTexto} onOpenChange={(abierto) => { if (!abierto) setEditorTexto(null); }}>
+        <DialogContent className="cdp-report-text-editor" showCloseButton={false}
+          onCloseAutoFocus={(event) => {
+            if (botonEditorTexto.current?.isConnected) {
+              event.preventDefault();
+              botonEditorTexto.current.focus();
+            }
+          }}>
+          <DialogHeader>
+            <DialogTitle>{editorTexto?.destino === 'narracion' ? '¿Qué se desató en la Casa de Paz?' : 'Testimonio'}</DialogTitle>
+            <DialogDescription>Escribí el texto y tocá Listo para volver al reporte.</DialogDescription>
+          </DialogHeader>
+          <CampoContorneado movil={heroLiderMovil} etiqueta={editorTexto?.destino === 'narracion' ? 'Narración de la reunión' : 'Texto del testimonio'}>
+            <Textarea
+              aria-label={editorTexto?.destino === 'narracion' ? 'Narración de la reunión' : 'Texto del testimonio'}
+              value={editorTexto?.texto ?? ''}
+              onChange={(event) => {
+                const texto = event.target.value;
+                setEditorTexto((actual) => actual ? { ...actual, texto } : null);
+              }}
+              rows={8}
+            />
+          </CampoContorneado>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setEditorTexto(null)}>Cancelar</Button>
+            <Button type="button" onClick={() => {
+              if (!editorTexto) return;
+              if (editorTexto.destino === 'narracion') {
+                setValue('testimonios', editorTexto.texto, { shouldDirty: true, shouldValidate: true });
+              } else if (editorTexto.clave) {
+                cambiarTextoTestimonioCategorizado(editorTexto.clave, editorTexto.texto);
+              }
+              setEditorTexto(null);
+            }}>Listo</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={confirmandoDescartarEdicion} onOpenChange={setConfirmandoDescartarEdicion}>
         <DialogContent className="sm:max-w-sm">
@@ -3148,5 +3429,6 @@ export function Reportes() {
         onCancelar={cancelarColaFechaNacimiento}
       />
     </div>
+    </ButtonScope.Provider>
   );
 }

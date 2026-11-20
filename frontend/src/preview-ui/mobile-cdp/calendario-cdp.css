@@ -1,0 +1,152 @@
+@media (max-width: 767px) {
+  [data-calendario-cdp="true"] { gap: 14px; min-width: 0; }
+  .calendario-cdp-titulo { margin: 0; font-size: 1.625rem; font-weight: 730; line-height: 1.2; }
+
+  [data-calendario-cdp="true"] .calendario-cdp-acciones { flex-wrap: wrap; }
+  [data-calendario-cdp="true"] .calendario-cdp-acciones button { flex: 1 1 auto; min-height: 44px; }
+  [data-calendario-cdp="true"] .calendario-cdp-controles {
+    display: grid;
+    gap: 8px;
+    padding: 8px;
+    border: 1px solid var(--border);
+    background: var(--card);
+  }
+
+  [data-calendario-cdp="true"] .calendario-cdp-mes {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+  }
+
+  [data-calendario-cdp="true"] .calendario-cdp-mes > span { width: auto; font-size: 1rem; }
+  [data-calendario-cdp="true"] .calendario-cdp-mes button { width: 44px; min-height: 44px; }
+  .calendario-cdp-filtros { display: flex; align-items: center; gap: 8px; }
+  .calendario-cdp-filtros button { min-width: 44px; min-height: 44px; }
+  .calendario-cdp-filtros label { flex: 1; min-width: 0; }
+  .calendario-cdp-filtros select {
+    width: 100%;
+    min-height: 44px;
+    padding: 5px 8px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--background);
+    color: var(--foreground);
+    font-size: 1rem;
+  }
+
+  .calendario-cdp-ayuda { margin: 0; padding: 12px 12px 0; color: var(--muted-foreground); font-size: 0.875rem; }
+  [data-calendario-cdp="true"] .calendario-cdp-grid { padding: 10px; }
+  [data-calendario-compacto="true"] { border: 0; }
+  [data-calendario-compacto="true"] [data-calendario-semana] {
+    margin-bottom: 6px; border: 0; border-radius: 10px; background: var(--muted);
+    font-size: 0.75rem; letter-spacing: 0;
+  }
+
+  [data-calendario-compacto="true"] [data-calendario-dias] {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 2px;
+  }
+
+  [data-calendario-compacto="true"] [data-calendario-dias] > * { min-width: 0; min-height: 48px; border: 0; }
+  [data-calendario-compacto="true"] [data-calendario-dias] > button {
+    justify-content: center; align-items: center; gap: 0; padding: 2px 0 10px;
+    border-radius: 9px; background: transparent; font-variant-numeric: tabular-nums;
+  }
+
+  [data-calendario-compacto="true"] [data-calendario-numero] { font-size: 0.875rem; transform: none; }
+  [data-calendario-compacto="true"] [data-calendario-dias] > button[aria-pressed="true"] {
+    background: var(--muted); box-shadow: inset 0 0 0 1px var(--primary);
+  }
+
+  [data-calendario-compacto="true"] [data-calendario-dias] > button:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+  [data-calendario-compacto="true"] [data-calendario-chips] { display: none; }
+  [data-calendario-compacto="true"] [data-calendario-marcas] {
+    position: absolute; inset-inline: 0; bottom: 3px; display: flex; flex-wrap: nowrap; justify-content: center; gap: 3px;
+  }
+
+  [data-calendario-compacto="true"] [data-calendario-marcas] span { width: 6px; height: 6px; }
+  [data-calendario-compacto="true"] [data-calendario-marcas] svg { width: 11px; height: 11px; }
+  .calendario-cdp-leyenda { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 8px 2px 0; color: var(--muted-foreground); font-size: 0.75rem; }
+  .calendario-cdp-leyenda > span { display: inline-flex; align-items: center; gap: 5px; }
+  .calendario-cdp-leyenda i { width: 7px; height: 7px; border-radius: 50%; background: var(--primary); }
+  .calendario-cdp-leyenda svg { color: var(--chart-4); }
+
+  .calendario-cdp-panel[data-slot="sheet-content"] { padding-bottom: env(safe-area-inset-bottom); }
+  .calendario-cdp-panel button { min-height: 44px; }
+  .calendario-cdp-panel .calendario-cdp-cerrar { margin: 0 16px 16px; }
+}
+
+@media (max-width: 767px) {
+  [data-calendario-cdp="true"] .calendario-cdp-acciones .calendario-cdp-nuevo {
+    min-height: 48px;
+    border: 1px solid #32568b;
+    padding: 0 14px;
+    gap: 8px;
+    background: #244875;
+    color: #fff;
+    font-weight: 650;
+    box-shadow: 0 3px 8px rgb(21 49 84 / 16%);
+  }
+
+  .dark [data-calendario-cdp="true"] .calendario-cdp-acciones .calendario-cdp-nuevo {
+    border-color: #537bb0;
+    background: #315989;
+  }
+
+  [data-calendario-cdp="true"] .calendario-cdp-nuevo > svg {
+    width: 24px;
+    height: 24px;
+    padding: 4px;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 17%);
+    stroke-width: 2.4;
+  }
+
+  [data-calendario-cdp="true"] .calendario-cdp-nuevo:hover { filter: brightness(1.1); }
+}
+
+.calendario-cdp-identidad {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 767px) {
+  body:has([data-mobile-leader="true"]) .cdp-evento-dialog[data-slot="dialog-content"] {
+    width: calc(100vw - 24px);
+    max-width: min(28rem, calc(100vw - 24px));
+    max-height: calc(100dvh - 24px);
+    padding: 16px;
+    box-sizing: border-box;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  body:has([data-mobile-leader="true"]) .cdp-evento-dialog :is(form, form > div, form > div > div) {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  body:has([data-mobile-leader="true"]) .cdp-evento-dialog input:is([type="date"], [type="time"]) {
+    display: block;
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 48px;
+    box-sizing: border-box;
+    padding: 12px;
+    text-align: start;
+  }
+
+  body:has([data-mobile-leader="true"]) .cdp-evento-dialog input::-webkit-date-and-time-value {
+    min-height: 1.4em;
+    text-align: start;
+  }
+
+  body:has([data-mobile-leader="true"]) .cdp-evento-dialog input::-webkit-datetime-edit {
+    min-width: 0;
+    padding: 0;
+  }
+}

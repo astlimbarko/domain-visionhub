@@ -1,3 +1,4 @@
+import useMediaQuery from '@mui/material/useMediaQuery';
 import { LeaderHome } from '@/preview-ui/LeaderHome';
 import { useState } from 'react';
 import { Navigate, useSearchParams } from 'react-router-dom';
@@ -68,13 +69,15 @@ function DashboardContextual({ contexto, vistaInicial }: DashboardContextualProp
           onSeleccionarCdp={(cdpId) => avanzar({ tipo: 'cdp', cdpId, esSublider: false })}
         />
       )}
-      {vista.tipo === 'cdp' && <DashboardLiderCdp casaDePazId={vista.cdpId} esSublider={vista.esSublider} />}
+      {vista.tipo === 'cdp' && <DashboardLiderCdp casaDePazId={vista.cdpId} esSublider={vista.esSublider}
+        indicadoresLider={contexto.rolUI === "LIDER_CDP" && contexto.alcance === "CDP" && contexto.cdpId === vista.cdpId} />}
     </div>
   );
 }
 
 export function Dashboard() {
   const [search] = useSearchParams();
+  const escritorio = useMediaQuery('(min-width: 1024px)');
   const { contextoActivo, contextosDisponibles } = useContextoActivo();
 
   if (!contextoActivo) {
@@ -97,7 +100,7 @@ export function Dashboard() {
     );
   }
 
-  if (contextoActivo.rolUI === 'LIDER_CDP' && contextoActivo.alcance === 'CDP' && search.get('vista') !== 'indicadores') return <LeaderHome key={contextoActivo.clave} cdpId={contextoActivo.cdpId}/>;
+  if (!escritorio && contextoActivo.rolUI === 'LIDER_CDP' && contextoActivo.alcance === 'CDP' && search.get('vista') !== 'indicadores') return <LeaderHome key={contextoActivo.clave} cdpId={contextoActivo.cdpId}/>;
 
   const vistaInicial = vistaInicialParaContexto(contextoActivo);
   if (!vistaInicial) {

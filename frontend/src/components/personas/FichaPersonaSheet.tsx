@@ -268,14 +268,16 @@ export function FichaPersonaSheet({ personaId, onOpenChange }: Props) {
                     </Card>
                   ) : null}
                   {ficha.cargos.length > 0 ? (
-                    <Card className="rounded-2xl shrink-0">
+                    <Card data-cdp-cargos className="rounded-2xl shrink-0">
                       <CardHeader className="pb-2">
                         <CardTitle className="text-sm">Cargos vigentes</CardTitle>
                       </CardHeader>
                       <CardContent className="flex flex-wrap gap-2">
                         {ficha.cargos.map((c, i) => (
-                          <Badge key={i} variant="secondary">
-                            {c.cargo_nombre} — {c.entidad}
+                          <Badge key={i} variant="secondary" data-cdp-cargo>
+                            <span>{c.cargo_nombre}</span>
+                            <span aria-hidden="true"> — </span>
+                            <span>{c.entidad}</span>
                           </Badge>
                         ))}
                       </CardContent>

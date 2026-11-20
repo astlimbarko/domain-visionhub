@@ -1,17 +1,15 @@
+import { EMBLEMAS_CDP } from './emblemas';
+import { CasasDePazLogo } from './CasasDePazLogo';
 import { withBasePath } from '@/utils/base-path';
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import {
   CalendarDays,
-  ClipboardCheck,
-  Heart,
   House,
   LayoutGrid,
   MapPin,
-  ReceiptText,
   UserRound,
-  Users,
 } from "lucide-react";
 import {
   useCargoVigenteCdp,
@@ -26,12 +24,13 @@ import { AppearanceContext } from "../appearance-context";
 import { AppearanceToggle } from "../AppearanceProvider";
 import { LeaderMobileMenuContext } from "./menu-context";
 import styles from "./mobile-cdp.css?inline";
+import navStyles from "./mobile-nav.css?inline";
 
 const shortcuts = [
-  { id: "reporte", title: "Reporte Casa de Paz", Icon: House },
-  { id: "asistencia", title: "Asistencia", Icon: ClipboardCheck },
-  { id: "evangelismo", title: "Evangelismo", Icon: Users },
-  { id: "papeletas", title: "Papeletas", Icon: ReceiptText },
+  { id: "reporte", title: "Reporte Casa de Paz", icono: EMBLEMAS_CDP.reporte },
+  { id: "asistencia", title: "Asistencia", icono: EMBLEMAS_CDP.asistencia },
+  { id: "evangelismo", title: "Evangelismo", icono: EMBLEMAS_CDP.evangelismo },
+  { id: "papeletas", title: "Papeletas", icono: EMBLEMAS_CDP.papeletas },
 ] as const;
 const weekdays = [
   "Domingo",
@@ -167,30 +166,14 @@ export function LeaderMobileHome({
       {shadow &&
         createPortal(
           <>
-            <style>{styles}</style>
+            <style>{styles + navStyles}</style>
             <div
               className="cdp-app"
               data-theme={dark ? "dark" : "light"}
               ref={surfaceRef}
             >
               <header className="cdp-header">
-                <div className="cdp-brand">
-                  <span className="brand-art">
-                    <img
-                      className="brand-image"
-                      src={withBasePath("/mobile-cdp/casas-paz-logo-light.png")}
-                      alt="Casas de Paz"
-                    />
-                    {dark && (
-                      <img
-                        className="brand-light-letters"
-                        src={withBasePath("/mobile-cdp/casas-paz-logo-light.png")}
-                        alt=""
-                        aria-hidden="true"
-                      />
-                    )}
-                  </span>
-                </div>
+                <CasasDePazLogo />
                 <AppearanceToggle isolated />
               </header>
 
@@ -200,21 +183,6 @@ export function LeaderMobileHome({
                   aria-label="Perfil de Casa de Paz"
                 >
                   <div className="identity-hero">
-                    <svg
-                      className="hero-crop"
-                      width="0"
-                      height="0"
-                      aria-hidden="true"
-                    >
-                      <defs>
-                        <clipPath
-                          id="hero-clean-edge"
-                          clipPathUnits="objectBoundingBox"
-                        >
-                          <path d="M0 0H1V.63C.66 .48 .30 .64 0 .96Z" />
-                        </clipPath>
-                      </defs>
-                    </svg>
                     <div className="identity-person">
                       <button
                         className="profile-avatar"
@@ -300,13 +268,12 @@ export function LeaderMobileHome({
                 >
                   <div className="access-heading">
                     <h2 id="access-title">Acceso Rápido</h2>
-                    <p>Accede a las funciones principales</p>
                   </div>
                   <nav
                     className="access-grid"
                     aria-label="Accesos de Casa de Paz"
                   >
-                    {shortcuts.map(({ id, title, Icon }) => (
+                    {shortcuts.map(({ id, title, icono }) => (
                       <button
                         key={id}
                         className="access-card"
@@ -314,13 +281,7 @@ export function LeaderMobileHome({
                         disabled={id === "papeletas"}
                       >
                         <span className="access-icon">
-                          <Icon aria-hidden="true" />
-                          {id === "reporte" && (
-                            <Heart
-                              className="report-heart"
-                              aria-hidden="true"
-                            />
-                          )}
+                          <img src={withBasePath(icono)} alt="" width={52} height={52} />
                         </span>
                         <span className="access-label">
                           {id === "reporte" ? (
@@ -342,9 +303,9 @@ export function LeaderMobileHome({
                 </section>
               </main>
 
-              <nav className="bottom-nav" aria-label="Navegación principal">
+              <nav className="cdp-mobile-nav" data-theme={dark ? "dark" : "light"} aria-label="Navegación principal">
                 <button
-                  className="nav-item"
+                  className="cdp-mobile-nav-item"
                   onClick={() => open(null)}
                   aria-current="page"
                 >
@@ -353,13 +314,13 @@ export function LeaderMobileHome({
                 </button>
                 <button
                   ref={menuButtonRef}
-                  className="nav-item nav-menu"
+                  className="cdp-mobile-nav-item cdp-mobile-nav-menu"
                   onClick={() => open("menu")}
                 >
                   <LayoutGrid aria-hidden="true" />
                   <span>Menú</span>
                 </button>
-                <button className="nav-item" onClick={() => open("calendario")}>
+                <button className="cdp-mobile-nav-item" onClick={() => open("calendario")}>
                   <CalendarDays aria-hidden="true" />
                   <span>Calendario</span>
                 </button>

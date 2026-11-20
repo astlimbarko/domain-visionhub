@@ -1,3 +1,9 @@
+import { FormControl, InputLabel, MenuItem, Paper, Select as MuiSelect, Typography } from '@mui/material';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import type { CSSProperties } from 'react';
+import { LEADER_MOBILE_QUERY } from '@/preview-ui/mobile-cdp/menu-context';
+import { CargandoVistaCdp, useCargaInicialCdp } from '@/preview-ui/mobile-cdp/CargandoVistaCdp';
+import '@/preview-ui/mobile-cdp/dashboard-indicadores.css';
 import { LeaderIdentity } from '@/preview-ui/LeaderIdentity';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -7,6 +13,7 @@ import {
   BookOpen,
   Calendar,
   CalendarCheck2,
+  ChevronDown,
   Droplets,
   Heart,
   HeartHandshake,
@@ -126,10 +133,11 @@ const VERDE_INDICADOR = '#18A66A';
 interface Props {
   casaDePazId: string;
   esSublider?: boolean;
+  indicadoresLider?: boolean;
 }
 
 function fmt(fecha: string) {
-  return new Date(fecha).toLocaleDateString('es-BO', { day: '2-digit', month: 'short' });
+  return new Date(fecha.slice(0, 10) + 'T00:00:00').toLocaleDateString('es-BO', { day: '2-digit', month: 'short' });
 }
 
 /** Dato de variación para `CardIndicadorPastel`, que dibuja la variación en su propia línea separada de la descripción. */
@@ -141,10 +149,13 @@ function variacionIndicador(pct: number | null | undefined): { texto: string; te
   };
 }
 
-export function DashboardLiderCdp({ casaDePazId, esSublider = false }: Props) {
+export function DashboardLiderCdp({ casaDePazId, esSublider = false, indicadoresLider = false }: Props) {
+  const anchoMovil = useMediaQuery(LEADER_MOBILE_QUERY);
+  const escritorio = useMediaQuery("(min-width: 1024px)") && indicadoresLider && !esSublider;
+  const movil = indicadoresLider && anchoMovil && !esSublider;
   const liderQuery = useDashboardLiderCdp(esSublider ? undefined : casaDePazId);
   const subliderQuery = useDashboardSubliderCdp(esSublider ? casaDePazId : undefined);
-  const { data, isLoading } = esSublider ? subliderQuery : liderQuery;
+  const { data, isLoading, isError, refetch } = esSublider ? subliderQuery : liderQuery;
   const contenedorRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
@@ -176,15 +187,15 @@ export function DashboardLiderCdp({ casaDePazId, esSublider = false }: Props) {
     setCantidad(cantidadPorDefecto(periodo));
   }, [periodo]);
 
-  const { data: tasaEvangelismo } = useTasaEvangelismo(casaDePazId, desde, hasta);
-  const { data: tendenciaAsistencia = [] } = useTendenciaAsistencia(casaDePazId, granularidad, cantidad, rango ?? undefined);
+  const { data: tasaEvangelismo, isLoading: cargandoEvangelismo } = useTasaEvangelismo(casaDePazId, desde, hasta);
+  const { data: tendenciaAsistencia = [], isLoading: cargandoAsistencia } = useTendenciaAsistencia(casaDePazId, granularidad, cantidad, rango ?? undefined);
 
   // Fuente de datos de los botones de acceso rápido (2026-09-08): el roster
   // completo de "Personas" ya trae estado/bautizado/rango_miembro/cargo/
   // ministerios en un solo lugar (fn_personas_de_cdp) -- se reusa acá en vez
   // de duplicar esos campos en fn_dashboard_lider_cdp.
-  const { data: personasCdp = [] } = usePersonasDeCdp(casaDePazId);
-  const { data: testimonios = [] } = useTestimoniosCdp(casaDePazId, desde, hasta);
+  const { data: personasCdp = [], isLoading: cargandoPersonas } = usePersonasDeCdp(casaDePazId);
+  const { data: testimonios = [], isLoading: cargandoTestimonios } = useTestimoniosCdp(casaDePazId, desde, hasta);
 
   // Un solo pase sobre miembros en vez de 4 .filter().length sueltos --
   // antes de tocar el early return de abajo, para no violar Rules of Hooks.
@@ -311,7 +322,7 @@ export function DashboardLiderCdp({ casaDePazId, esSublider = false }: Props) {
   const hoyTendencias = useMemo(() => new Date(), []);
   const desdeSeisMeses = aISO(new Date(hoyTendencias.getFullYear(), hoyTendencias.getMonth() - 5, 1));
   const hoyISOTendencias = aISO(hoyTendencias);
-  const { data: testimoniosSeisMeses = [] } = useTestimoniosCdp(casaDePazId, desdeSeisMeses, hoyISOTendencias);
+  const { data: testimoniosSeisMeses = [], isLoading: cargandoTestimoniosHistoricos } = useTestimoniosCdp(casaDePazId, desdeSeisMeses, hoyISOTendencias);
 
   const testimoniosPorMes = useMemo(() => {
     const mapa = new Map<string, number>();
@@ -346,13 +357,13 @@ export function DashboardLiderCdp({ casaDePazId, esSublider = false }: Props) {
   const semanasCumplimiento = useMemo(() => semanasVentana(hoyTendencias, VENTANA_SEMANAS_CUMPLIMIENTO), [hoyTendencias]);
   const desdeVentanaCumplimiento = semanasCumplimiento[semanasCumplimiento.length - 1].inicio;
   const hastaVentanaCumplimiento = semanasCumplimiento[0].fin;
-  const { data: fechasReportadasVentana = [] } = useHistorialReportes(casaDePazId, desdeVentanaCumplimiento, hastaVentanaCumplimiento);
+  const { data: fechasReportadasVentana = [], isLoading: cargandoReportes } = useHistorialReportes(casaDePazId, desdeVentanaCumplimiento, hastaVentanaCumplimiento);
   // Bug real encontrado en vivo (2026-09-26): "reunión no realizada" se
   // colaba como si fuera un reporte real en Cumplimiento/Racha -- ya no
   // aparece en fechasReportadasVentana (obtenerFechasReportadas la excluye),
   // pero además hay que sacar esas semanas del denominador (no cuentan ni a
   // favor ni en contra, KAN-392).
-  const { data: reunionesNoRealizadas = [] } = useReunionesNoRealizadas(casaDePazId, desdeVentanaCumplimiento, hastaVentanaCumplimiento);
+  const { data: reunionesNoRealizadas = [], isLoading: cargandoReuniones } = useReunionesNoRealizadas(casaDePazId, desdeVentanaCumplimiento, hastaVentanaCumplimiento);
 
   const { cumplimientoReportes, rachaReportes, detalleSemanasReportes } = useMemo(() => {
     const semanasConReporte = new Set(fechasReportadasVentana.map((f) => inicioSemanaISO(f.fecha_reunion)));
@@ -404,7 +415,21 @@ export function DashboardLiderCdp({ casaDePazId, esSublider = false }: Props) {
   // real y cambiaba de golpe. Se agrega el chequeo de que `data` sea
   // realmente de la CdP pedida (`casa_de_paz.id === casaDePazId`) -- si no
   // coincide, se sigue mostrando el esqueleto en vez del color equivocado.
-  if (isLoading || !data || data.casa_de_paz.id !== casaDePazId) {
+  const datosPendientes = isLoading || data?.casa_de_paz.id !== casaDePazId;
+  const cargandoVista = useCargaInicialCdp(movil, datosPendientes || cargandoEvangelismo || cargandoAsistencia
+    || cargandoPersonas || cargandoTestimonios || cargandoTestimoniosHistoricos || cargandoReportes || cargandoReuniones);
+  if (movil && isError && datosPendientes) {
+    return (
+      <div role="alert" className="rounded-xl border border-border bg-card p-4">
+        <p>No se pudieron cargar los indicadores de tu Casa de Paz.</p>
+        <button type="button" className="mt-2 min-h-11 font-semibold text-primary" onClick={() => void refetch()}>
+          Reintentar
+        </button>
+      </div>
+    );
+  }
+  if (cargandoVista) return <CargandoVistaCdp />;
+  if (datosPendientes || !data) {
     return (
       <div className="flex flex-col gap-6">
         <Skeleton className="h-28 w-full rounded-3xl" />
@@ -421,51 +446,131 @@ export function DashboardLiderCdp({ casaDePazId, esSublider = false }: Props) {
   const totalMiembros = miembros?.length ?? 0;
   const { ninos, verdes, amarillos, rojos } = contadoresMiembros;
 
+  const cumplimiento = (
+    <section className="overflow-hidden rounded-2xl border border-border/60 bg-card">
+      <TarjetaHeader icon={Calendar} color={MORADO} titulo="Cumplimiento de reportes" descripcion={`Últimas ${VENTANA_SEMANAS_CUMPLIMIENTO} semanas`} />
+      <div className="p-5">
+        <CumplimientoReportesChart
+          cumplimiento={cumplimientoReportes}
+          racha={rachaReportes}
+          ventanaSemanas={VENTANA_SEMANAS_CUMPLIMIENTO}
+          detalleSemanas={detalleSemanasReportes}
+        />
+      </div>
+    </section>
+  );
+
+  const ultimaReunion = (
+    <CardIndicadorPastel
+              indicadorMovil={movil}
+              indicadorEscritorio={escritorio}
+              label="Última reunión"
+              icon={CalendarCheck2}
+              color={VERDE_INDICADOR}
+              valor={kpi.asistencia_ultima.valor ?? '—'}
+              descripcion={kpi.asistencia_ultima.fecha ? `Asistencia del ${fmt(kpi.asistencia_ultima.fecha)}` : 'Sin asistencia registrada'}
+              variacion={variacionIndicador(kpi.asistencia_ultima.variacion_pct)}
+              onClick={() => navigate(ROUTES.HISTORIAL_REPORTES, { state: { casaDePazId, casaDePazEtiqueta: casa_de_paz.nombre } })}
+            />
+  );
+
+  const descargarPdf = (
+      <DescargarPdfButton
+        contenedorRef={contenedorRef}
+        nombreArchivo={`dashboard-cdp-${casa_de_paz.nombre ?? 'casa-de-paz'}`}
+        variant="ghost"
+        className={esSublider ? "h-9 shrink-0 gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3 text-white backdrop-blur-sm hover:bg-white/20 hover:text-white" : "h-9 shrink-0 gap-1.5 rounded-lg border border-border bg-card px-3 text-foreground"}
+      />
+  );
+
+  const filtrosEscritorio = (
+    <Paper component="section" variant="outlined" className="cdp-desktop-filtros"
+      sx={{ p: 2, borderColor: 'var(--border)', bgcolor: 'var(--card)', color: 'var(--foreground)' }}>
+      <FormControl size="small" sx={{ minWidth: 140 }}>
+        <InputLabel id="cdp-periodo-pc">Período</InputLabel>
+        <MuiSelect labelId="cdp-periodo-pc" label="Período" value={periodo}
+          onChange={event => setPeriodo(event.target.value as PeriodoDashboard)}>
+          {PERIODOS_DASHBOARD.map(opcion => <MenuItem key={opcion.value} value={opcion.value}>{opcion.label}</MenuItem>)}
+        </MuiSelect>
+      </FormControl>
+      <FormControl size="small" sx={{ minWidth: 190 }} disabled={!!rango}>
+        <InputLabel id="cdp-cantidad-pc">Intervalo</InputLabel>
+        <MuiSelect labelId="cdp-cantidad-pc" label="Intervalo" value={cantidad}
+          onChange={event => setCantidad(Number(event.target.value))}>
+          {opcionesCantidad.map(valor => <MenuItem key={valor} value={valor}>{etiquetaCantidad(periodo, valor)}</MenuItem>)}
+        </MuiSelect>
+      </FormControl>
+      <RangoFechasPopover value={rango} onChange={setRango} />
+      <div className="cdp-desktop-exportar">{descargarPdf}</div>
+    </Paper>
+  );
+
+  const filtros = (
+    <div className="flex flex-wrap items-center gap-2">
+      <Select value={periodo} onValueChange={(v) => setPeriodo(v as PeriodoDashboard)}>
+        <SelectTrigger aria-label="Período" size="sm" className={movil ? "text-foreground shadow-none" : "w-28 border-white/25 bg-white/10 text-sm text-white [&_svg]:text-white/70"}><SelectValue /></SelectTrigger>
+        <SelectContent>
+          {PERIODOS_DASHBOARD.map((p) => (<SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>))}
+        </SelectContent>
+      </Select>
+      <Select value={String(cantidad)} onValueChange={(v) => setCantidad(Number(v))} disabled={!!rango}>
+        <SelectTrigger aria-label="Cantidad de períodos" size="sm" className={movil ? "text-foreground shadow-none" : "w-40 border-white/25 bg-white/10 text-sm text-white [&_svg]:text-white/70"}><SelectValue /></SelectTrigger>
+        <SelectContent>
+          {opcionesCantidad.map((c) => (<SelectItem key={c} value={String(c)}>{etiquetaCantidad(periodo, c)}</SelectItem>))}
+        </SelectContent>
+      </Select>
+      <RangoFechasPopover value={rango} onChange={setRango} />
+      {descargarPdf}
+    </div>
+  );
+
   return (
-    <div data-cdp-dashboard={esSublider ? undefined : 'lider'} ref={contenedorRef} className="flex flex-col gap-6" style={{ background: 'linear-gradient(180deg, #ffffff 0%, #F5F8FC 100%)' }}>
+    <div data-cdp-dashboard-movil={movil || undefined} data-cdp-dashboard={esSublider ? undefined : 'lider'} ref={contenedorRef} className="flex flex-col gap-6" style={{ background: 'linear-gradient(180deg, #ffffff 0%, #F5F8FC 100%)' }}>
       {/* ── Banner del dashboard: vuelto al original (pedido explícito del
              owner, 2026-09-08 -- no había que tocarlo) ──────────────────── */}
-      {!esSublider && <LeaderIdentity cdpId={casaDePazId} color={casa_de_paz.red_color} red={casa_de_paz.red} />}
-      <div className={esSublider ? undefined : 'cdp-page-header leader-filters card card-outline card-primary'}>
-      <DashboardHero
-        icon={Users}
-        eyebrow="Casa de Paz"
-        title={casa_de_paz.nombre ?? 'Tu Casa de Paz'}
-        color={casa_de_paz.red_color && casa_de_paz.red_color.toUpperCase() !== '#FFFFFF' ? casa_de_paz.red_color : undefined}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Select value={periodo} onValueChange={(v) => setPeriodo(v as PeriodoDashboard)}>
-              <SelectTrigger size="sm" className="w-28 border-white/25 bg-white/10 text-sm text-white [&_svg]:text-white/70"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {PERIODOS_DASHBOARD.map((p) => (<SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>))}
-              </SelectContent>
-            </Select>
-            <Select value={String(cantidad)} onValueChange={(v) => setCantidad(Number(v))} disabled={!!rango}>
-              <SelectTrigger size="sm" className="w-40 border-white/25 bg-white/10 text-sm text-white [&_svg]:text-white/70"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {opcionesCantidad.map((c) => (<SelectItem key={c} value={String(c)}>{etiquetaCantidad(periodo, c)}</SelectItem>))}
-              </SelectContent>
-            </Select>
-            <RangoFechasPopover value={rango} onChange={setRango} />
-            <DescargarPdfButton
-              contenedorRef={contenedorRef}
-              nombreArchivo={`dashboard-cdp-${casa_de_paz.nombre ?? 'casa-de-paz'}`}
-              variant="ghost"
-              className={esSublider ? "h-9 shrink-0 gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3 text-white backdrop-blur-sm hover:bg-white/20 hover:text-white" : "h-9 shrink-0 gap-1.5 rounded-lg border border-border bg-card px-3 text-foreground"}
-            />
+      {!movil && !esSublider && <LeaderIdentity cdpId={casaDePazId} color={casa_de_paz.red_color} red={casa_de_paz.red} />}
+      {movil ? (
+        <>
+          <header className="cdp-indicadores-hero" style={{ '--cdp-indicadores-red': casa_de_paz.red_color ?? undefined } as CSSProperties}>
+            <h1>Dashboard</h1>
+            {casa_de_paz.nombre && <p className="pt-1">{casa_de_paz.nombre}</p>}
+          </header>
+          <details className="cdp-indicadores-filtros">
+            <summary>
+              <Calendar size={17} aria-hidden="true" />
+              <span>{rango ? `${fmt(rango.desde)} – ${fmt(rango.hasta)}` : etiquetaCantidad(periodo, cantidad)}</span>
+              <span className="cdp-indicadores-cambiar">Cambiar<ChevronDown size={14} aria-hidden="true" /></span>
+            </summary>
+            {filtros}
+          </details>
+        </>
+      ) : escritorio ? (
+        <>
+          <div className="cdp-desktop-titulo">
+            <Typography component="h1" variant="h5" sx={{ fontWeight: 650, color: 'var(--foreground)' }}>Dashboard</Typography>
+            <Typography component="p" variant="body2" sx={{ color: 'var(--muted-foreground)' }}>{casa_de_paz.nombre ?? 'Casa de Paz'}</Typography>
           </div>
-        }
-      />
-
-      </div>
+          {filtrosEscritorio}
+        </>
+      ) : (
+        <div className={esSublider ? undefined : 'cdp-page-header leader-filters card card-outline card-primary'}>
+        <DashboardHero
+          icon={Users}
+          eyebrow="Casa de Paz"
+          title={casa_de_paz.nombre ?? 'Tu Casa de Paz'}
+          color={casa_de_paz.red_color && casa_de_paz.red_color.toUpperCase() !== '#FFFFFF' ? casa_de_paz.red_color : undefined}
+          actions={filtros}
+        />
+        </div>
+      )}
 
       {/* ── Indicadores -- todas las cards son botones de acceso rápido,
              agrupadas en pestañas para más orden (pedido del owner) ───────── */}
-      <Tabs defaultValue="indicadores">
+      <Tabs defaultValue="indicadores" className={movil ? "gap-3" : undefined}>
         {/* grid grid-cols-3 (no flex-wrap) para que las 3 pestañas entren
             siempre en una sola fila, también en celulares angostos --
             pedido explícito del owner (2026-09-08). */}
-        <TabsList className="grid h-auto w-full grid-cols-3 gap-1 rounded-[20px] border-[#eef1f6] bg-white p-1.5 shadow-[0_4px_16px_rgba(15,23,42,0.04)] sm:gap-2 sm:p-2">
+        <TabsList aria-label="Datos de Casa de Paz" className="grid h-auto w-full grid-cols-3 gap-1 rounded-[20px] border-[#eef1f6] bg-white p-1.5 shadow-[0_4px_16px_rgba(15,23,42,0.04)] sm:gap-2 sm:p-2">
           <TabsTrigger
             value="indicadores"
             className="min-w-0 justify-center gap-1 rounded-2xl px-1.5 py-2 text-[12px] text-[#6b7688] sm:gap-2 sm:px-4 sm:py-2.5 sm:text-[13.5px] data-[state=active]:border-b-2 data-[state=active]:border-[#1769E0] data-[state=active]:bg-[#1769E0]/[0.08] data-[state=active]:text-[#1769E0] data-[state=active]:shadow-none [&_svg]:size-3.5 [&_svg]:opacity-100 sm:[&_svg]:size-4"
@@ -486,9 +591,12 @@ export function DashboardLiderCdp({ casaDePazId, esSublider = false }: Props) {
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="indicadores">
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <TabsContent value="indicadores" className={movil ? "gap-3" : undefined}>
+          {movil && <div className="cdp-indicadores-ultima">{ultimaReunion}</div>}
+          <div className={movil ? "cdp-indicadores-cifras cdp-indicadores-cifras--resumen grid gap-px" : "grid grid-cols-2 gap-3 lg:grid-cols-4"}>
             <CardIndicadorPastel
+              indicadorMovil={movil}
+              indicadorEscritorio={escritorio}
               label="Miembros"
               icon={Users}
               color={AZUL_INDICADOR}
@@ -498,6 +606,8 @@ export function DashboardLiderCdp({ casaDePazId, esSublider = false }: Props) {
               onClick={() => irAPersonas()}
             />
             <CardIndicadorPastel
+              indicadorMovil={movil}
+              indicadorEscritorio={escritorio}
               label="Niños"
               icon={Baby}
               color={NARANJA_INDICADOR}
@@ -507,6 +617,8 @@ export function DashboardLiderCdp({ casaDePazId, esSublider = false }: Props) {
               onClick={() => irAPersonas({ tipo: 'MENOR' })}
             />
             <CardIndicadorPastel
+              indicadorMovil={movil}
+              indicadorEscritorio={escritorio}
               label="Evangelizados"
               icon={UserPlus}
               color={MORADO_INDICADOR}
@@ -515,21 +627,13 @@ export function DashboardLiderCdp({ casaDePazId, esSublider = false }: Props) {
               variacion={tasaEvangelismo?.meta != null ? { texto: `Meta: ${tasaEvangelismo.meta}`, tendencia: 'neutral' } : null}
               onClick={() => navigate(ROUTES.EVANGELISMO, { state: { casaDePazId, casaDePazEtiqueta: casa_de_paz.nombre } })}
             />
-            <CardIndicadorPastel
-              label="Última reunión"
-              icon={CalendarCheck2}
-              color={VERDE_INDICADOR}
-              valor={kpi.asistencia_ultima.valor ?? '—'}
-              descripcion={kpi.asistencia_ultima.fecha ? `Asistencia del ${fmt(kpi.asistencia_ultima.fecha)}` : 'Última reunión'}
-              variacion={variacionIndicador(kpi.asistencia_ultima.variacion_pct)}
-              onClick={() => navigate(ROUTES.HISTORIAL_REPORTES, { state: { casaDePazId, casaDePazEtiqueta: casa_de_paz.nombre } })}
-            />
+            {!movil && ultimaReunion}
           </div>
 
           {/* ── Gráficos exclusivos de Indicadores (2026-09-08, pedido del
                  owner: los que ya existían quedan solo acá, Personas y
                  Seguimiento tienen los suyos propios, sin repetir) ───────── */}
-          <div className="mt-5 flex flex-col gap-5">
+          <div className={movil ? "flex min-w-0 flex-col gap-3" : "mt-5 flex flex-col gap-5"}>
             <section className="overflow-hidden rounded-2xl border border-border/60 bg-card">
               <TarjetaHeader icon={Heart} color={MORADO} titulo="Índice de fidelidad" descripcion="Semáforo espiritual de los miembros" />
               <div className="p-5">
@@ -577,9 +681,11 @@ export function DashboardLiderCdp({ casaDePazId, esSublider = false }: Props) {
           </div>
         </TabsContent>
 
-        <TabsContent value="personas">
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <TabsContent value="personas" className={movil ? "gap-3" : undefined}>
+          <div className={movil ? "cdp-indicadores-cifras grid grid-cols-2 gap-px" : "grid grid-cols-2 gap-3 lg:grid-cols-4"}>
             <CardIndicadorPastel
+              indicadorMovil={movil}
+              indicadorEscritorio={escritorio}
               label="Discípulos"
               icon={BookOpen}
               color={AZUL}
@@ -588,6 +694,8 @@ export function DashboardLiderCdp({ casaDePazId, esSublider = false }: Props) {
               onClick={() => irAPersonas({ tipo: 'RANGO_MIEMBRO', valor: 'DISCIPULO' })}
             />
             <CardIndicadorPastel
+              indicadorMovil={movil}
+              indicadorEscritorio={escritorio}
               label="Creyentes"
               icon={UserCheck}
               color={MENTA}
@@ -596,6 +704,8 @@ export function DashboardLiderCdp({ casaDePazId, esSublider = false }: Props) {
               onClick={() => irAPersonas({ tipo: 'RANGO_MIEMBRO', valor: 'CREYENTE' })}
             />
             <CardIndicadorPastel
+              indicadorMovil={movil}
+              indicadorEscritorio={escritorio}
               label="Simpatizantes"
               icon={HeartHandshake}
               color={AMARILLO}
@@ -604,6 +714,8 @@ export function DashboardLiderCdp({ casaDePazId, esSublider = false }: Props) {
               onClick={() => irAPersonas({ tipo: 'ESTADO', siglas: ['SIM'] })}
             />
             <CardIndicadorPastel
+              indicadorMovil={movil}
+              indicadorEscritorio={escritorio}
               label="Bautizados"
               icon={Droplets}
               color={CIAN}
@@ -612,6 +724,8 @@ export function DashboardLiderCdp({ casaDePazId, esSublider = false }: Props) {
               onClick={() => irAPersonas({ tipo: 'BAUTIZADO' })}
             />
             <CardIndicadorPastel
+              indicadorMovil={movil}
+              indicadorEscritorio={escritorio}
               label="Afirmados"
               icon={BadgeCheck}
               color={INDIGO}
@@ -620,6 +734,8 @@ export function DashboardLiderCdp({ casaDePazId, esSublider = false }: Props) {
               onClick={() => irAPersonas({ tipo: 'RANGO_MIEMBRO', valor: 'AFIRMADO' })}
             />
             <CardIndicadorPastel
+              indicadorMovil={movil}
+              indicadorEscritorio={escritorio}
               label="Sublíderes"
               icon={UsersRound}
               color={MARINO}
@@ -628,6 +744,8 @@ export function DashboardLiderCdp({ casaDePazId, esSublider = false }: Props) {
               onClick={() => irAPersonas({ tipo: 'SUBLIDER' })}
             />
             <CardIndicadorPastel
+              indicadorMovil={movil}
+              indicadorEscritorio={escritorio}
               label="Ministerios por personas"
               icon={Layers}
               color={ROJO}
@@ -640,7 +758,7 @@ export function DashboardLiderCdp({ casaDePazId, esSublider = false }: Props) {
           {/* ── 4 gráficos nuevos y exclusivos de Personas (2026-09-08,
                  pedido del owner) -- ninguno repite lo que ya muestra
                  Indicadores (Estados SSVA/Índice de fidelidad) ──────────── */}
-          <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <div className={movil ? "grid min-w-0 gap-3" : "mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2"}>
             <section className="overflow-hidden rounded-2xl border border-border/60 bg-card">
               <TarjetaHeader
                 icon={Layers}
@@ -681,9 +799,11 @@ export function DashboardLiderCdp({ casaDePazId, esSublider = false }: Props) {
           </div>
         </TabsContent>
 
-        <TabsContent value="seguimiento">
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <TabsContent value="seguimiento" className={movil ? "gap-3" : undefined}>
+          <div className={movil ? "cdp-indicadores-cifras grid grid-cols-2 gap-px" : "grid grid-cols-2 gap-3 lg:grid-cols-4"}>
             <CardIndicadorPastel
+              indicadorMovil={movil}
+              indicadorEscritorio={escritorio}
               label="Testimonio"
               icon={MessageCircleHeart}
               color={ROSA}
@@ -691,12 +811,13 @@ export function DashboardLiderCdp({ casaDePazId, esSublider = false }: Props) {
               descripcion={`En ${etiquetaPeriodo}`}
               onClick={() => navigate(ROUTES.TESTIMONIOS_CDP, { state: { casaDePazId, casaDePazEtiqueta: casa_de_paz.nombre } })}
             />
-            <CardIndicadorPastel label="Boletas Entregadas" icon={Ticket} color={GRIS} valor="—" descripcion="Próximamente" />
+            {!movil && <CardIndicadorPastel label="Boletas Entregadas" icon={Ticket} color={GRIS} valor="—" descripcion="Próximamente" />}
           </div>
 
           {/* ── 4 gráficos nuevos y exclusivos de Seguimiento (2026-09-08,
                  pedido del owner) -- ninguno repite Personas ni Indicadores ── */}
-          <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <div className={movil ? "grid min-w-0 gap-3" : "mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2"}>
+            {movil && cumplimiento}
             <section className="overflow-hidden rounded-2xl border border-border/60 bg-card">
               <TarjetaHeader icon={HeartHandshake} color={MORADO} titulo="A quiénes seguir de cerca" descripcion="Quiénes necesitan una acción pastoral concreta" />
               <div className="p-5">
@@ -727,17 +848,7 @@ export function DashboardLiderCdp({ casaDePazId, esSublider = false }: Props) {
               </div>
             </section>
 
-            <section className="overflow-hidden rounded-2xl border border-border/60 bg-card">
-              <TarjetaHeader icon={Calendar} color={MORADO} titulo="Cumplimiento de reportes" descripcion={`Últimas ${VENTANA_SEMANAS_CUMPLIMIENTO} semanas`} />
-              <div className="p-5">
-                <CumplimientoReportesChart
-                  cumplimiento={cumplimientoReportes}
-                  racha={rachaReportes}
-                  ventanaSemanas={VENTANA_SEMANAS_CUMPLIMIENTO}
-                  detalleSemanas={detalleSemanasReportes}
-                />
-              </div>
-            </section>
+            {!movil && cumplimiento}
           </div>
         </TabsContent>
       </Tabs>

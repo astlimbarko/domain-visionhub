@@ -1,0 +1,72 @@
+[data-cdp-attendance="true"] { gap: 14px; }
+.cdp-attendance-title { font-size: 1.625rem; font-weight: 730; line-height: 1.15; }
+[data-cdp-attendance="true"] .cdp-attendance-month {
+  display: grid; grid-template-columns: 44px 1fr 44px; width: 100%; padding: 2px 6px;
+  text-align: center; background: var(--card); border-color: var(--border);
+}
+[data-cdp-attendance="true"] .cdp-attendance-month span { grid-column: 2; grid-row: 1; }
+[data-cdp-attendance="true"] .cdp-attendance-month button { grid-row: 1; min-height: 44px; min-width: 44px; }
+[data-cdp-attendance="true"] .cdp-attendance-month button:first-of-type { grid-column: 1; }
+[data-cdp-attendance="true"] .cdp-attendance-month button:last-of-type { grid-column: 3; }
+.cdp-attendance-summary, .cdp-attendance-members {
+  border: 1px solid var(--border); border-radius: 18px; background: var(--card);
+}
+.cdp-attendance-summary dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; }
+.cdp-attendance-summary dl div { display: flex; flex-direction: column-reverse; justify-content: start; gap: 4px; padding: 12px 8px; text-align: center; }
+.cdp-attendance-summary dl div + div { border-inline-start: 1px solid var(--border); }
+.cdp-attendance-summary dt { font-size: 0.75rem; color: var(--muted-foreground); line-height: 1.35; }
+.cdp-attendance-summary dd { margin: 0; font-size: 1.375rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cdp-attendance-summary [data-alerta="true"] dd, .cdp-attendance-person [data-alerta="true"] { color: var(--destructive); }
+.cdp-attendance-members { overflow: hidden; }
+.cdp-attendance-members > div:first-child { display: grid; padding: 12px; background: var(--card) !important; }
+.cdp-attendance-filters { display: grid; gap: 8px; min-width: 0; }
+.cdp-attendance-filters input { min-height: 44px; font-size: 16px; }
+.cdp-attendance-filters button { justify-self: start; min-height: 44px; white-space: normal; }
+.cdp-attendance-list > p, .cdp-attendance-empty, .cdp-attendance-list > [data-slot="skeleton"] { margin: 12px; }
+.cdp-attendance-empty button { margin-top: 8px; }
+.cdp-attendance-rows { display: grid; }
+.cdp-attendance-rows > button + button { border-top: 1px solid var(--border); }
+.cdp-attendance-row {
+  display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  padding: 10px 12px; min-height: 59px; text-align: start; cursor: pointer;
+}
+.cdp-attendance-row:active { background: var(--accent); }
+.cdp-attendance-row:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.cdp-attendance-row > svg { color: var(--muted-foreground); }
+.cdp-attendance-avatar {
+  display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
+  background: var(--muted); color: var(--foreground); font-size: 0.75rem; font-weight: 700;
+}
+.cdp-attendance-person { display: grid; gap: 2px; overflow-wrap: anywhere; }
+.cdp-attendance-person strong { font-size: 0.875rem; font-weight: 650; }
+.cdp-attendance-person > span { color: var(--muted-foreground); font-size: 0.75rem; }
+.cdp-attendance-rows > button:last-child:not(.cdp-attendance-row) { margin: 8px 12px 12px; min-height: 44px; }
+.cdp-attendance-sheet[data-slot="sheet-content"] {
+  z-index: 60; gap: 0; max-height: 85dvh; overflow: auto; overscroll-behavior: contain;
+  border-radius: 22px 22px 0 0; padding-bottom: env(safe-area-inset-bottom);
+}
+.cdp-attendance-sheet [data-slot="sheet-title"] { overflow-wrap: anywhere; }
+.cdp-attendance-sheet > button { min-height: 44px; margin: 0 16px 16px; }
+.cdp-attendance-members > div:first-child > div:first-child p:first-child { color: var(--foreground) !important; }
+
+.cdp-attendance-overlay[data-slot="sheet-overlay"] {
+  background: rgb(0 0 0 / 30%);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* La ficha se consulta repetidamente: abrir y cerrar sin esperar una transicion. */
+.cdp-attendance-overlay[data-slot="sheet-overlay"],
+.cdp-attendance-sheet[data-slot="sheet-content"] {
+  animation: none !important;
+  transition: none !important;
+}
+
+.cdp-attendance-identidad {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cdp-attendance-identidad img { flex-shrink: 0; }
+.cdp-attendance-identidad h1 { margin: 0; }

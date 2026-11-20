@@ -18,7 +18,7 @@ export function VolverAlDashboard() {
     <Button
       variant="ghost"
       size="sm"
-      className="w-fit gap-1.5 rounded-xl text-muted-foreground hover:text-foreground"
+      className="hidden w-fit gap-1.5 md:inline-flex rounded-xl text-muted-foreground hover:text-foreground"
       onClick={() => navigate(ROUTES.DASHBOARD)}
     >
       <ArrowLeft className="h-4 w-4" />

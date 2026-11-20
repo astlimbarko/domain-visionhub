@@ -1,3 +1,8 @@
+import { CargandoVistaCdp, useCargaInicialCdp } from '@/preview-ui/mobile-cdp/CargandoVistaCdp';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import { LEADER_MOBILE_QUERY } from '@/preview-ui/mobile-cdp/menu-context';
+import { withBasePath } from '@/utils/base-path';
+import '@/preview-ui/mobile-cdp/perfil-cdp.css';
 import { useState, type CSSProperties } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
@@ -19,7 +24,7 @@ import {
   Users,
   Video,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button, ButtonScope } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ConfirmarQuitarDialog } from '@/components/shared/ConfirmarQuitarDialog';
@@ -57,6 +62,8 @@ function fmtFecha(fecha: string) {
  * Supervisor. Un sublíder puede ver esta lista pero no designar/eliminar
  * (spec de roles, Rol 1).
  */
+const SUBLIDERES_POR_PAGINA = 3;
+
 export function GestionSubliderVista() {
   const personaId = useAuthStore((s) => s.personaId);
   const { contextoActivo, cargando: cargandoContexto } = useContextoActivo();
@@ -64,6 +71,8 @@ export function GestionSubliderVista() {
   const iglesiaActivaId = contextoCdp?.iglesiaId;
   const cdpActiva = contextoCdp?.cdpId;
   const esLider = contextoCdp?.rolUI === 'LIDER_CDP';
+  const anchoMovil = useMediaQuery(LEADER_MOBILE_QUERY);
+  const perfilMovil = anchoMovil && esLider;
 
   const [mostrarAsignar, setMostrarAsignar] = useState(false);
   const [mostrarAnfitrion, setMostrarAnfitrion] = useState(false);
@@ -86,6 +95,15 @@ export function GestionSubliderVista() {
   const colorRed = colorRedInfo && colorRedInfo.toUpperCase() !== '#FFFFFF' ? colorRedInfo : null;
   const { data: cargos = [] } = useCargos();
   const { data: sublideres = [], isLoading: cargandoSublideres } = useCargoVigenteCdp(cdpActiva, 'SUBLIDER_CDP');
+  const [alturaLista, setAlturaLista] = useState({ cdpId: cdpActiva, altura: 0 });
+  const [paginacionSublideres, setPaginacionSublideres] = useState({ cdpId: cdpActiva, pagina: 1 });
+  const totalPaginasSublideres = Math.max(1, Math.ceil(sublideres.length / SUBLIDERES_POR_PAGINA));
+  const paginaSublideres = paginacionSublideres.cdpId === cdpActiva
+    ? Math.min(paginacionSublideres.pagina, totalPaginasSublideres) : 1;
+  const inicioSublideres = perfilMovil ? (paginaSublideres - 1) * SUBLIDERES_POR_PAGINA : 0;
+  const sublideresVisibles = perfilMovil
+    ? sublideres.slice(inicioSublideres, inicioSublideres + SUBLIDERES_POR_PAGINA)
+    : sublideres;
   const { data: anfitrion = [], isLoading: cargandoAnfitrion } = useCargoVigenteCdp(cdpActiva, 'ANFITRION');
   const { data: domicilio } = useDomicilioCdp(cdpActiva);
   // El link de Maps manda: si existe, la vista previa nunca debe basarse en
@@ -193,6 +211,9 @@ export function GestionSubliderVista() {
     );
   }
 
+  const cargandoVista = useCargaInicialCdp(perfilMovil, cargandoContexto || cargandoRedes || cargandoSublideres || cargandoAnfitrion, '/mobile-cdp/icono-miembros.svg', '/mobile-cdp/network-emblem.png');
+  if (cargandoVista) return <CargandoVistaCdp />;
+
   if (cargandoContexto || cargandoRedes) return <Skeleton className="h-96 w-full rounded-2xl" />;
 
   if (!contextoCdp) {
@@ -209,9 +230,63 @@ export function GestionSubliderVista() {
   const embedMapa = embedMapaDirecto ?? embedMapaResuelto;
 
   return (
-    <div className="flex flex-col gap-6">
-
-      {/* ============ Encabezado ============ */}
+    <ButtonScope.Provider value={perfilMovil ? "perfil-cdp" : undefined}>
+    <div data-cdp-perfil={perfilMovil || undefined} className="flex flex-col gap-6">
+      {perfilMovil ? (
+        <>
+          <div className="cdp-perfil-hero" style={colorRed ? { "--cdp-perfil-red": colorRed } as CSSProperties : undefined}>
+            <div className="cdp-perfil-identidad">
+              <img src={withBasePath('/mobile-cdp/icono-miembros.svg')} alt="" width={52} height={52} />
+              <div>
+                <p>Perfil de Casa de Paz</p>
+                <h1>{nombreCdpActiva ?? 'Casa de Paz'}</h1>
+              </div>
+            </div>
+            <div className="cdp-perfil-contexto">
+              {perfil?.red_nombre && (
+                <div className="cdp-perfil-red">
+                  <img src={withBasePath("/mobile-cdp/network-emblem.png")} alt="" width={38} height={38} />
+                  <div>
+                    <small>Red</small>
+                    <strong>{perfil.red_nombre}</strong>
+                    <svg viewBox="0 0 120 16" preserveAspectRatio="none" aria-hidden="true">
+                      <path d="M2 8 Q12 -2 22 8 T42 8 T62 8 T82 8 T102 8 T118 8"
+                        fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+                    </svg>
+                  </div>
+                </div>
+              )}
+              {perfil && <span data-activa={perfil.activo}>{perfil.activo ? 'Activa' : 'Inactiva'}</span>}
+            </div>
+          </div>
+          <section className="cdp-perfil-reunion" aria-label="Datos de la reunión">
+            <div className="cdp-perfil-reunion-cabecera">
+              <h2>Reunión</h2>
+              {esLider && cdpActiva && (
+                <Button type="button" variant="outline" onClick={() => setMostrarReunion(true)}>
+                  <Pencil aria-hidden="true" /> Editar reunión
+                </Button>
+              )}
+            </div>
+            <dl>
+              <div>
+                <dt><CalendarDays size={16} aria-hidden="true" /> Día</dt>
+                <dd>{perfil?.dia_reunion != null ? DIAS_SEMANA[perfil.dia_reunion] : 'Sin definir'}</dd>
+              </div>
+              <div>
+                <dt><Clock size={16} aria-hidden="true" /> Hora</dt>
+                <dd>{perfil?.hora_reunion ? perfil.hora_reunion.slice(0, 5) : 'Sin definir'}</dd>
+              </div>
+              <div className="cdp-perfil-direccion">
+                <dt>{perfil?.modalidad === 'VIRTUAL' ? <Video size={16} aria-hidden="true" /> : <MapPin size={16} aria-hidden="true" />}
+                  {perfil?.modalidad === 'VIRTUAL' ? 'Modalidad' : 'Dirección'}
+                </dt>
+                <dd>{perfil?.modalidad === 'VIRTUAL' ? 'Reunión virtual' : direccion || 'Sin dirección registrada'}</dd>
+              </div>
+            </dl>
+          </section>
+        </>
+      ) : (
       <div
         className="relative overflow-hidden rounded-3xl p-6 text-white shadow-xl shadow-[var(--brand-navy)]/25 sm:p-8"
         style={{ background: colorRed ? gradienteHeroColor(colorRed) : GRADIENTE_HERO }}
@@ -283,16 +358,19 @@ export function GestionSubliderVista() {
         </div>
       </div>
 
+      )}
+
       {/* ============ Lugar de reunión ============ */}
       {/* Color de la sección: cambiar solo --acc (independiente del color de la Red). */}
-      <section className="overflow-hidden rounded-2xl border border-border/60 bg-card" style={{ '--acc': 'var(--teal)' } as CSSProperties}>
+      <section className="cdp-perfil-lugar overflow-hidden rounded-2xl border border-border/60 bg-card" style={{ '--acc': 'var(--teal)' } as CSSProperties}>
         <TarjetaHeader
           icon={Home}
+          emblema={perfilMovil ? withBasePath("/mobile-cdp/icono-miembros.svg") : undefined}
           color="var(--acc)"
           titulo="Lugar de reunión"
           descripcion="Información del lugar donde se realiza la Casa de Paz."
         />
-        <div className="grid grid-cols-1 gap-6 p-5 lg:grid-cols-3 lg:gap-0">
+        <div className="cdp-perfil-lugar-datos grid grid-cols-1 gap-6 p-5 lg:grid-cols-3 lg:gap-0">
           {/* Anfitrión */}
           <div className="flex flex-col gap-3 lg:pr-6">
             {cargandoAnfitrion ? (
@@ -395,7 +473,7 @@ export function GestionSubliderVista() {
                   <Link2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                   <span className="truncate text-foreground">{domicilio.url_gps}</span>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="cdp-perfil-maps-actions flex flex-wrap gap-2">
                   {esLider && (
                     <Button
                       variant="outline"
@@ -447,9 +525,10 @@ export function GestionSubliderVista() {
 
       {/* ============ Sublíderes ============ */}
       {/* Color de la sección: cambiar solo --acc (independiente del color de la Red). */}
-      <section className="overflow-hidden rounded-2xl border border-border/60 bg-card" style={{ '--acc': 'var(--chart-3)' } as CSSProperties}>
+      <section className="cdp-perfil-equipo overflow-hidden rounded-2xl border border-border/60 bg-card" style={{ '--acc': 'var(--chart-3)' } as CSSProperties}>
         <TarjetaHeader
           icon={Users}
+          emblema={perfilMovil ? withBasePath("/mobile-cdp/icono-personas.svg") : undefined}
           color="var(--acc)"
           titulo="Sublíderes"
           descripcion="Personas que apoyan al líder en la Casa de Paz."
@@ -485,20 +564,20 @@ export function GestionSubliderVista() {
               )}
             </div>
           ) : (
-            <div className="flex flex-col gap-2.5">
+            <div className="cdp-perfil-sublideres flex flex-col gap-2.5" style={{ minHeight: perfilMovil && alturaLista.cdpId === cdpActiva ? alturaLista.altura : undefined }}>
               <AnimatePresence initial={false}>
-                {sublideres.map((s, i) => (
+                {sublideresVisibles.map((s, i) => (
                   <motion.div
                     key={s.id}
-                    layout
-                    initial={{ opacity: 0, y: -6 }}
+                    layout={!perfilMovil}
+                    initial={perfilMovil ? false : { opacity: 0, y: -6 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -6 }}
+                    exit={perfilMovil ? undefined : { opacity: 0, y: -6 }}
                     transition={{ duration: 0.18 }}
                     className="flex flex-col gap-3 rounded-xl border border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      <AvatarPersona nombre={s.nombre_completo} color={COLORES_AVATAR[i % COLORES_AVATAR.length]} />
+                      <AvatarPersona nombre={s.nombre_completo} color={COLORES_AVATAR[(inicioSublideres + i) % COLORES_AVATAR.length]} />
                       <p className="truncate text-sm font-bold text-foreground">{s.nombre_completo}</p>
                       <Badge className="shrink-0 border-0 bg-[var(--chart-2)]/15 text-[var(--chart-2)]">Activo</Badge>
                     </div>
@@ -522,6 +601,23 @@ export function GestionSubliderVista() {
                   </motion.div>
                 ))}
               </AnimatePresence>
+              {perfilMovil && totalPaginasSublideres > 1 && (
+                <nav className="cdp-perfil-paginacion mt-auto" aria-label="Paginación de sublíderes">
+                  <Button type="button" variant="outline" disabled={paginaSublideres === 1}
+                    onClick={(event) => {
+                      const lista = event.currentTarget.closest(".cdp-perfil-sublideres");
+                      if (lista) setAlturaLista({ cdpId: cdpActiva, altura: lista.clientHeight });
+                      setPaginacionSublideres({ cdpId: cdpActiva, pagina: paginaSublideres - 1 });
+                    }}>Anterior</Button>
+                  <span aria-live="polite">Página {paginaSublideres} de {totalPaginasSublideres}</span>
+                  <Button type="button" variant="outline" disabled={paginaSublideres === totalPaginasSublideres}
+                    onClick={(event) => {
+                      const lista = event.currentTarget.closest(".cdp-perfil-sublideres");
+                      if (lista) setAlturaLista({ cdpId: cdpActiva, altura: lista.clientHeight });
+                      setPaginacionSublideres({ cdpId: cdpActiva, pagina: paginaSublideres + 1 });
+                    }}>Siguiente</Button>
+                </nav>
+              )}
             </div>
           )}
         </div>
@@ -592,5 +688,6 @@ export function GestionSubliderVista() {
         onConfirmar={confirmarQuitarSublider}
       />
     </div>
+    </ButtonScope.Provider>
   );
 }

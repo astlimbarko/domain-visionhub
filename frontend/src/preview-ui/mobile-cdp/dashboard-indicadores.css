@@ -1,0 +1,257 @@
+@media (max-width: 767px) {
+  [data-cdp-dashboard-movil] {
+    --cdp-indicadores-inset: 20px;
+    --indicadores-hero: #17325b;
+    --indicadores-hero-subtitulo: #dce8fa;
+    --indicadores-ink: #142951;
+    --indicadores-accent: #255a9c;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .dark [data-cdp-dashboard-movil] {
+    --indicadores-hero: #11264a;
+    --indicadores-hero-subtitulo: #d4ddeb;
+    --indicadores-ink: #eef4ff;
+    --indicadores-accent: #a8caff;
+  }
+
+  [data-cdp-dashboard-movil] .cdp-indicadores-hero {
+    margin-inline: calc(-1 * var(--cdp-indicadores-inset, 16px));
+    padding: 16px var(--cdp-indicadores-inset);
+    background: var(--indicadores-hero);
+    color: #fff;
+    border-block-end: 2px solid var(--cdp-indicadores-red, #8fb7ec);
+  }
+
+  [data-cdp-dashboard-movil] .cdp-indicadores-hero h1 {
+    margin: 0;
+    font-size: clamp(1.25rem, 6vw, 1.7rem);
+    line-height: 1.16;
+    font-weight: 740;
+    letter-spacing: -.025em;
+    overflow-wrap: anywhere;
+  }
+
+  [data-cdp-dashboard-movil] .cdp-indicadores-hero p {
+    margin: 0;
+    color: var(--indicadores-hero-subtitulo);
+    font-size: .875rem;
+  }
+
+  [data-cdp-dashboard-movil] .cdp-indicadores-filtros {
+    min-width: 0;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--card);
+  }
+
+  [data-cdp-dashboard-movil] .cdp-indicadores-filtros > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 6px;
+    padding: 0 8px 8px;
+  }
+
+  [data-cdp-dashboard-movil] .cdp-indicadores-filtros button {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding-inline: 8px;
+    color: var(--foreground);
+    background: var(--background);
+    border-color: var(--border);
+    font-size: .8125rem;
+    white-space: normal;
+    line-height: 1.2;
+  }
+
+  [data-cdp-dashboard-movil] .cdp-indicadores-filtros button svg { color: var(--muted-foreground); }
+  [data-cdp-dashboard-movil] [data-slot="tabs"] { gap: 12px; }
+  [data-cdp-dashboard-movil] [data-slot="tabs-list"] {
+    padding: 3px;
+    gap: 2px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--muted);
+    box-shadow: none;
+  }
+
+  [data-cdp-dashboard-movil] [data-slot="tabs-trigger"] {
+    min-height: 44px;
+    padding: 4px 2px;
+    gap: 4px;
+    border: 0;
+    border-radius: 9px;
+    font-size: .75rem;
+    color: var(--muted-foreground);
+  }
+
+  [data-cdp-dashboard-movil] [data-slot="tabs-trigger"][data-state="active"] {
+    color: var(--indicadores-accent);
+    background: var(--card);
+    box-shadow: inset 0 -2px var(--indicadores-accent);
+  }
+
+  [data-cdp-dashboard-movil] [data-slot="tabs-content"],
+  [data-cdp-dashboard-movil] [data-slot="tabs-content"] section { min-width: 0; }
+
+  [data-cdp-dashboard-movil] [data-slot="tabs-content"] > .cdp-indicadores-cifras {
+    gap: 1px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--border);
+  }
+
+  [data-cdp-dashboard-movil] .cdp-indicadores-cifras > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+  [data-cdp-dashboard-movil] .cdp-indicadores-cifra {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+    min-width: 0;
+    padding: 12px 10px;
+    text-align: start;
+    color: var(--indicadores-ink);
+    background: var(--card);
+    overflow-wrap: anywhere;
+  }
+
+  [data-cdp-dashboard-movil] .cdp-indicadores-cifra:active { background: var(--muted); }
+  [data-cdp-dashboard-movil] :is(.cdp-indicadores-cifra, [data-slot="tabs-trigger"]):focus-visible {
+    outline: 2px solid var(--indicadores-accent);
+    outline-offset: -3px;
+  }
+
+  [data-cdp-dashboard-movil] .cdp-indicadores-cifra-iconos {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--indicadores-accent);
+  }
+
+  [data-cdp-dashboard-movil] .cdp-indicadores-cifra strong {
+    font-size: 1.75rem;
+    line-height: 1;
+    letter-spacing: -.03em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-cdp-dashboard-movil] .cdp-indicadores-cifra-label {
+    font-size: .875rem;
+    font-weight: 660;
+    line-height: 1.2;
+  }
+
+  [data-cdp-dashboard-movil] .cdp-indicadores-cifra-nota {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--muted-foreground);
+    font-size: .75rem;
+    line-height: 1.25;
+  }
+
+  [data-cdp-dashboard-movil] .cdp-indicadores-cifra-nota svg { flex-shrink: 0; }
+
+  [data-cdp-dashboard-movil] [data-slot="tabs-content"] > :not(.cdp-indicadores-cifras) {
+    gap: 12px;
+    margin-top: 0;
+  }
+
+  [data-cdp-dashboard-movil] [data-slot="tabs-content"] section {
+    border-radius: 14px;
+  }
+
+  [data-cdp-dashboard-movil] [data-slot="tabs-content"] section > div:first-child {
+    padding: 9px 12px;
+    background: transparent !important;
+  }
+
+  [data-cdp-dashboard-movil] [data-slot="tabs-content"] section > div:first-child > div > div:first-child {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    color: var(--indicadores-accent);
+    background: var(--muted) !important;
+    box-shadow: none !important;
+  }
+
+  [data-cdp-dashboard-movil] [data-slot="tabs-content"] section > div:first-child svg { color: var(--indicadores-accent); }
+
+  [data-cdp-dashboard-movil] [data-slot="tabs-content"] section > div:first-child p:first-child {
+    color: var(--indicadores-ink) !important;
+    font-size: .9375rem;
+    line-height: 1.2;
+  }
+
+  [data-cdp-dashboard-movil] [data-slot="tabs-content"] section > div:last-child { padding: 12px; }
+  [data-cdp-dashboard-movil] .cdp-indicadores-filtros summary {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 9px;
+    min-height: 44px;
+    padding: 0 11px;
+    border-radius: inherit;
+    color: var(--foreground);
+    font-size: .8125rem;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  [data-cdp-dashboard-movil] .cdp-indicadores-filtros summary::-webkit-details-marker { display: none; }
+  [data-cdp-dashboard-movil] .cdp-indicadores-filtros summary:focus-visible {
+    outline: 2px solid var(--indicadores-accent);
+    outline-offset: -2px;
+  }
+  [data-cdp-dashboard-movil] .cdp-indicadores-filtros summary > svg,
+  [data-cdp-dashboard-movil] .cdp-indicadores-cambiar { color: var(--indicadores-accent); }
+  [data-cdp-dashboard-movil] .cdp-indicadores-cambiar { display: flex; align-items: center; gap: 3px; font-weight: 650; }
+  [data-cdp-dashboard-movil] .cdp-indicadores-filtros[open] .cdp-indicadores-cambiar svg { transform: rotate(180deg); }
+
+  [data-cdp-dashboard-movil] .cdp-indicadores-ultima { margin: 0; }
+  [data-cdp-dashboard-movil] .cdp-indicadores-ultima .cdp-indicadores-cifra {
+    display: grid;
+    width: 100%;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "label icons" "value note" "value trend";
+    align-items: center;
+    justify-items: start;
+    column-gap: 16px;
+    padding: 13px 14px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: color-mix(in oklab, var(--indicadores-accent) 6%, var(--card));
+  }
+
+  [data-cdp-dashboard-movil] .cdp-indicadores-ultima .cdp-indicadores-cifra-iconos {
+    grid-area: icons;
+    justify-self: end;
+    gap: 7px;
+  }
+  [data-cdp-dashboard-movil] .cdp-indicadores-ultima strong {
+    grid-area: value;
+    font-size: 2.5rem;
+  }
+  [data-cdp-dashboard-movil] .cdp-indicadores-ultima .cdp-indicadores-cifra-label {
+    grid-area: label;
+    font-size: .9375rem;
+  }
+  [data-cdp-dashboard-movil] .cdp-indicadores-ultima .cdp-indicadores-cifra-nota:nth-child(4) { grid-area: note; }
+  [data-cdp-dashboard-movil] .cdp-indicadores-ultima .cdp-indicadores-cifra-nota:nth-child(5) { grid-area: trend; }
+
+  [data-cdp-dashboard-movil] [data-state="active"][data-slot="tabs-content"] > .cdp-indicadores-cifras--resumen {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  [data-cdp-dashboard-movil] .cdp-indicadores-cifras--resumen > :last-child:nth-child(odd) { grid-column: auto; }
+  [data-cdp-dashboard-movil] .cdp-indicadores-cifras--resumen .cdp-indicadores-cifra { padding-inline: 8px; }
+  [data-cdp-dashboard-movil] .cdp-indicadores-cifras--resumen .cdp-indicadores-cifra-label { font-size: .75rem; }
+
+}
+
+@media (max-width: 480px) {
+  [data-cdp-dashboard-movil] { --cdp-indicadores-inset: 12px; }
+}

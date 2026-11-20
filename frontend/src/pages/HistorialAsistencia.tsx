@@ -1,3 +1,9 @@
+import { CargandoVistaCdp, useCargaInicialCdp } from '@/preview-ui/mobile-cdp/CargandoVistaCdp';
+import { EMBLEMAS_CDP } from '@/preview-ui/mobile-cdp/emblemas';
+import { withBasePath } from '@/utils/base-path';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import { LEADER_MOBILE_QUERY } from '@/preview-ui/mobile-cdp/menu-context';
+import '@/preview-ui/mobile-cdp/attendance.css';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { AlertTriangle, ChevronLeft, ChevronRight, Users, type LucideIcon } from 'lucide-react';
@@ -70,6 +76,8 @@ function StatMini({
 export function HistorialAsistencia() {
   const { contextoActivo } = useContextoActivo();
   const rolUI = contextoActivo?.rolUI;
+  const anchoMovil = useMediaQuery(LEADER_MOBILE_QUERY);
+  const movil = anchoMovil && rolUI === 'LIDER_CDP';
   const cdpActiva = contextoActivo?.alcance === 'CDP' ? contextoActivo.cdpId : undefined;
 
   const hoy = new Date();
@@ -81,7 +89,8 @@ export function HistorialAsistencia() {
 
   // Misma queryKey que usa el componente de abajo -- React Query comparte el
   // cache, así que esto no dispara una segunda consulta a la red.
-  const { data } = useHistorialAsistencia(cdpActiva, anio, mes, diaReunion);
+  const { data, isLoading } = useHistorialAsistencia(cdpActiva, anio, mes, diaReunion);
+  const cargandoVista = useCargaInicialCdp(movil, isLoading, EMBLEMAS_CDP.asistencia);
   const totalMiembros = data?.miembros.length ?? 0;
   const totalUrgentes = data ? data.miembros.filter((m) => faltasConsecutivas(m.estados) >= UMBRAL_URGENCIA).length : 0;
   const totalAsistencias = data
@@ -108,6 +117,8 @@ export function HistorialAsistencia() {
 
   // El Supervisor no lidera/sublidera ninguna Casa de Paz propia -- ve el
   // historial agrupado por Red de toda la iglesia, no el de una sola CdP.
+  if (cargandoVista) return <CargandoVistaCdp />;
+
   if (rolUI === 'SUPERVISOR') return <HistorialAsistenciaSupervisorVista />;
 
   if (!cdpActiva) {
@@ -120,10 +131,16 @@ export function HistorialAsistencia() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6" data-cdp-attendance={movil || undefined}>
+      {movil && (
+        <div className="cdp-attendance-identidad">
+          <img src={withBasePath(EMBLEMAS_CDP.asistencia)} width={44} height={44} alt="" />
+          <h1 className="cdp-attendance-title">Asistencia</h1>
+        </div>
+      )}
       {/* ── Navegación de mes ──────────────────────────────────────────────── */}
-      <div className="flex items-center gap-2 self-start rounded-2xl border border-border/60 bg-muted/20 p-2 pl-4">
-        <span className="text-sm font-semibold tracking-tight capitalize">{nombreMes(anio, mes)}</span>
+      <div className="cdp-attendance-month flex items-center gap-2 self-start rounded-2xl border border-border/60 bg-muted/20 p-2 pl-4">
+        <span aria-live={movil ? "polite" : undefined} className="text-sm font-semibold tracking-tight capitalize">{nombreMes(anio, mes)}</span>
         <Button variant="ghost" size="icon" className="rounded-xl" onClick={irMesAnterior} aria-label="Mes anterior">
           <ChevronLeft className="h-4 w-4" />
         </Button>
@@ -139,7 +156,17 @@ export function HistorialAsistencia() {
         />
       ) : (
         <>
-          {data && totalMiembros > 0 && (
+          {data && totalMiembros > 0 && movil && (
+            <section className="cdp-attendance-summary" aria-label="Resumen mensual">
+              <dl>
+                <div><dt>Miembros</dt><dd>{totalMiembros}</dd></div>
+                <div><dt>Participación</dt><dd>{participacion != null ? participacion + '%' : '—'}</dd></div>
+                <div data-alerta={totalUrgentes > 0}><dt>Con 2+ faltas seguidas</dt><dd>{totalUrgentes}</dd></div>
+              </dl>
+            </section>
+          )}
+
+          {data && totalMiembros > 0 && !movil && (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <StatMini color={AZUL} icon={Users} valor={totalMiembros} label="Miembros" />
               {/* Rojo reservado para esto -- es la única señal realmente urgente de la página. */}
@@ -162,7 +189,7 @@ export function HistorialAsistencia() {
             </div>
           )}
 
-          <HistorialAsistenciaSeccion casaDePazId={cdpActiva} anio={anio} mes={mes} diaReunion={diaReunion ?? null} />
+          <HistorialAsistenciaSeccion movil={movil} casaDePazId={cdpActiva} anio={anio} mes={mes} diaReunion={diaReunion ?? null} />
         </>
       )}
     </div>

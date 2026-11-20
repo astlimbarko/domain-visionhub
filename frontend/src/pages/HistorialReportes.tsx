@@ -1,8 +1,16 @@
-import { CalendarCheck2, Flame, History, Sparkles } from 'lucide-react';
-import { useRef } from 'react';
+import { CargandoVistaCdp, useCargaInicialCdp } from '@/preview-ui/mobile-cdp/CargandoVistaCdp';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import { LEADER_MOBILE_QUERY } from '@/preview-ui/mobile-cdp/menu-context';
+import { EMBLEMAS_CDP } from '@/preview-ui/mobile-cdp/emblemas';
+import { withBasePath } from '@/utils/base-path';
+import '@/preview-ui/mobile-cdp/historial-reportes.css';
+import { CalendarCheck2, ChevronRight, Flame, History, Sparkles } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { TarjetaHeader } from '@/components/shared/SeccionPerfil';
 import { DescargarPdfButton } from '@/components/shared/DescargarPdfButton';
@@ -25,6 +33,7 @@ import { aISO, diasDeAtraso, fechaLegible, finSemanaISO, inicioSemanaISO, numero
 import { rutaReporteEditar } from '@/utils/constants';
 
 const VENTANA_SEMANAS = 8;
+const REPORTES_POR_PAGINA = 5;
 
 /** Ultimas `n` semanas ISO (lunes a domingo), de la mas reciente a la mas vieja. */
 function semanasVentana(hoy: Date, n: number): { inicio: string; fin: string }[] {
@@ -42,6 +51,9 @@ function semanasVentana(hoy: Date, n: number): { inicio: string; fin: string }[]
 export function HistorialReportes() {
   const { contextoActivo } = useContextoActivo();
   const rolUI = contextoActivo?.rolUI;
+  const anchoMovil = useMediaQuery(LEADER_MOBILE_QUERY);
+  const historialMovil = anchoMovil && rolUI === 'LIDER_CDP';
+  const [pestana, setPestana] = useState('recientes');
   const location = useLocation();
   const navigate = useNavigate();
   // Acceso directo desde el Dashboard de un Líder/Supervisor de Red (o
@@ -51,6 +63,7 @@ export function HistorialReportes() {
   // agrupado por Red en vez de la CdP puntual que se estaba inspeccionando.
   const cdpInspeccionada = (location.state as { casaDePazId?: string } | null)?.casaDePazId;
   const cdpActiva = cdpInspeccionada ?? (contextoActivo?.alcance === 'CDP' ? contextoActivo.cdpId : undefined);
+  const [paginacion, setPaginacion] = useState({ cdpId: cdpActiva, pagina: 1 });
   const contenedorRef = useRef<HTMLDivElement>(null);
   const iglesiaActivaId = useAuthStore((s) => s.iglesiaActivaId) ?? undefined;
   const nombreLider = useAuthStore((s) => s.nombreCompleto);
@@ -114,6 +127,9 @@ export function HistorialReportes() {
   // roles) -- ve el Control de Reportes agrupado por Red de toda la iglesia,
   // no el historial de una sola CdP. Salvo que esté inspeccionando una CdP
   // puntual (cdpInspeccionada) -- ahí sí corresponde el historial de esa CdP.
+  const cargandoVista = useCargaInicialCdp(historialMovil, cargandoVentana, EMBLEMAS_CDP.historialReportes);
+  if (cargandoVista) return <CargandoVistaCdp />;
+
   if (rolUI === 'SUPERVISOR' && !cdpInspeccionada) return <HistorialReportesSupervisorVista />;
 
   if (!cdpActiva) {
@@ -125,10 +141,103 @@ export function HistorialReportes() {
     );
   }
 
+  const totalPaginas = Math.max(1, Math.ceil(recientes.length / REPORTES_POR_PAGINA));
+  const pagina = paginacion.cdpId === cdpActiva ? Math.min(paginacion.pagina, totalPaginas) : 1;
+
+  const reportesRecientes = (
+    <section className="cdp-historial-recientes overflow-hidden rounded-2xl border border-border/60 bg-card">
+      <TarjetaHeader icon={History} color={historialMovil ? "#a84465" : AZUL} titulo="Reportes recientes" descripcion="Últimos envíos de esta Casa de Paz" />
+      <div className="flex flex-col gap-1.5 p-5">
+        {recientes.length === 0 && <p className="text-sm text-muted-foreground">Todavía no hay reportes.</p>}
+        {recientes.map((r, indice) => {
+          const atraso = diasDeAtraso(r.fecha_reunion, r.fecha_creacion);
+          // KAN-471 (pedido explícito del owner, 2026-09-26): toda la
+          // fila pasa a ser clickeable para editar ese reporte -- pero
+          // solo si sigue dentro de la ventana de edición (mismo
+          // criterio que ya usan los círculos verdes del calendario).
+          // Si ya venció, queda igual que antes: informativa, sin click.
+          const editable = dentroDeVentanaEdicionReporte(r.fecha_creacion, diasLimiteEdicion);
+          const fila = (
+            <button
+              key={r.id}
+              type="button"
+              disabled={!editable}
+              onClick={editable ? () => navigate(rutaReporteEditar(r.id)) : undefined}
+              className={cn(
+                'flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-sm transition-colors',
+                editable && 'cursor-pointer',
+                historialMovil && 'cdp-historial-reporte',
+                !editable && 'cursor-default',
+                atraso >= 1 ? 'hover:brightness-95' : editable && 'hover:bg-muted/50'
+              )}
+              // Pedido explícito del owner (2026-09-26): fondo "hueso
+              // rojizo" suave en los reportes con atraso, para que se
+              // distingan de un vistazo sin depender solo del badge.
+              style={atraso >= 1 ? { backgroundColor: 'color-mix(in oklab, var(--destructive) 8%, transparent)' } : undefined}
+            >
+              {atraso >= 1 ? (
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-destructive/10">
+                  <CalendarCheck2 className="h-4 w-4 text-destructive" />
+                </div>
+              ) : (
+                <div
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
+                  style={{ backgroundColor: `color-mix(in oklab, ${AZUL} 12%, transparent)` }}
+                >
+                  <CalendarCheck2 className="h-4 w-4" style={{ color: AZUL }} />
+                </div>
+              )}
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <p className="truncate font-medium">{fechaLegible(r.fecha_reunion)}</p>
+                  <span className="shrink-0 text-[11px] font-normal text-muted-foreground">Semana {numeroSemanaISO(r.fecha_reunion)}</span>
+                </div>
+                <p className="truncate text-[11px] text-muted-foreground">
+                  {r.total_asistentes} asistente{r.total_asistentes === 1 ? '' : 's'} · {r.total_menores} niño
+                  {r.total_menores === 1 ? '' : 's'} / {r.total_mayores} adulto{r.total_mayores === 1 ? '' : 's'}
+                </p>
+                {/* Pedido explícito del owner (2026-09-26): la etiqueta de
+                    atraso pasa a ir debajo del resumen de asistencia, no
+                    pegada a la fecha. */}
+                {atraso >= 1 && (
+                  <Badge variant="destructive" className="mt-1">
+                    {atraso} día{atraso === 1 ? '' : 's'} de atraso
+                  </Badge>
+                )}
+              </div>
+              {historialMovil && editable && <ChevronRight size={18} aria-hidden="true" />}
+            </button>
+          );
+          if (!historialMovil) return fila;
+          const mostrar = Math.floor(indice / REPORTES_POR_PAGINA) + 1 === pagina;
+          return (
+            <div key={r.id} className="cdp-historial-fila-paginada"
+              style={mostrar ? undefined : { display: "none" }} data-pdf-solo={!mostrar || undefined}>
+              {fila}
+            </div>
+          );
+        })}
+        {historialMovil && totalPaginas > 1 && (
+          <nav className="cdp-historial-paginacion" aria-label="Paginación de reportes recientes" data-pdf-excluir="true">
+            <Button type="button" variant="outline" disabled={pagina === 1}
+              onClick={() => setPaginacion({ cdpId: cdpActiva, pagina: pagina - 1 })}>Anterior</Button>
+            <span aria-live="polite">Página {pagina} de {totalPaginas}</span>
+            <Button type="button" variant="outline" disabled={pagina === totalPaginas}
+              onClick={() => setPaginacion({ cdpId: cdpActiva, pagina: pagina + 1 })}>Siguiente</Button>
+          </nav>
+        )}
+      </div>
+    </section>
+  );
+
   return (
-    <div ref={contenedorRef} className="flex flex-col gap-6">
+    <div ref={contenedorRef} data-cdp-historial={historialMovil || undefined} className="flex flex-col gap-6">
       <VolverAlDashboard />
-      <div className="flex justify-end">
+      <div className="cdp-historial-cabecera flex justify-end">
+        {historialMovil && <div className="cdp-historial-identidad">
+          <img src={withBasePath(EMBLEMAS_CDP.historialReportes)} alt="" width={46} height={46} />
+          <h1>Historial de reportes</h1>
+        </div>}
         <DescargarPdfButton contenedorRef={contenedorRef} nombreArchivo="historial-reportes" />
       </div>
 
@@ -154,7 +263,18 @@ export function HistorialReportes() {
         </div>
       )}
 
-      {cargandoVentana ? (
+      {historialMovil ? (
+        <section className="cdp-historial-resumen" aria-label="Resumen de reportes">
+          <h2>{'Últimas'} {VENTANA_SEMANAS} semanas</h2>
+          {cargandoVentana ? <Skeleton className="h-20 w-full" /> : (
+            <dl>
+              <div><dt>Con reporte</dt><dd>{semanasReportadas}/{semanasJuzgables.length}</dd></div>
+              <div><dt>Semanas seguidas</dt><dd>{racha}</dd></div>
+              <div><dt>A tiempo</dt><dd>{cumplimiento != null ? cumplimiento + '%' : '—'}</dd></div>
+            </dl>
+          )}
+        </section>
+      ) : cargandoVentana ? (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {Array.from({ length: 3 }).map((_, i) => (
             <Skeleton key={i} className="h-[72px] w-full rounded-2xl" />
@@ -203,76 +323,29 @@ export function HistorialReportes() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <HistorialReportesCalendario casaDePazId={cdpActiva} iglesiaId={iglesiaActivaId} />
-        </div>
-
-        <section className="overflow-hidden rounded-2xl border border-border/60 bg-card">
-          <TarjetaHeader icon={History} color={AZUL} titulo="Reportes recientes" descripcion="Últimos envíos de esta Casa de Paz" />
-          <div className="flex flex-col gap-1.5 p-5">
-            {recientes.length === 0 && <p className="text-sm text-muted-foreground">Todavía no hay reportes.</p>}
-            {recientes.map((r) => {
-              const atraso = diasDeAtraso(r.fecha_reunion, r.fecha_creacion);
-              // KAN-471 (pedido explícito del owner, 2026-09-26): toda la
-              // fila pasa a ser clickeable para editar ese reporte -- pero
-              // solo si sigue dentro de la ventana de edición (mismo
-              // criterio que ya usan los círculos verdes del calendario).
-              // Si ya venció, queda igual que antes: informativa, sin click.
-              const editable = dentroDeVentanaEdicionReporte(r.fecha_creacion, diasLimiteEdicion);
-              return (
-                <button
-                  key={r.id}
-                  type="button"
-                  disabled={!editable}
-                  onClick={editable ? () => navigate(rutaReporteEditar(r.id)) : undefined}
-                  className={cn(
-                    'flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-sm transition-colors',
-                    editable && 'cursor-pointer',
-                    !editable && 'cursor-default',
-                    atraso >= 1 ? 'hover:brightness-95' : editable && 'hover:bg-muted/50'
-                  )}
-                  // Pedido explícito del owner (2026-09-26): fondo "hueso
-                  // rojizo" suave en los reportes con atraso, para que se
-                  // distingan de un vistazo sin depender solo del badge.
-                  style={atraso >= 1 ? { backgroundColor: 'color-mix(in oklab, var(--destructive) 8%, transparent)' } : undefined}
-                >
-                  {atraso >= 1 ? (
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-destructive/10">
-                      <CalendarCheck2 className="h-4 w-4 text-destructive" />
-                    </div>
-                  ) : (
-                    <div
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
-                      style={{ backgroundColor: `color-mix(in oklab, ${AZUL} 12%, transparent)` }}
-                    >
-                      <CalendarCheck2 className="h-4 w-4" style={{ color: AZUL }} />
-                    </div>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <p className="truncate font-medium">{fechaLegible(r.fecha_reunion)}</p>
-                      <span className="shrink-0 text-[11px] font-normal text-muted-foreground">Semana {numeroSemanaISO(r.fecha_reunion)}</span>
-                    </div>
-                    <p className="truncate text-[11px] text-muted-foreground">
-                      {r.total_asistentes} asistente{r.total_asistentes === 1 ? '' : 's'} · {r.total_menores} niño
-                      {r.total_menores === 1 ? '' : 's'} / {r.total_mayores} adulto{r.total_mayores === 1 ? '' : 's'}
-                    </p>
-                    {/* Pedido explícito del owner (2026-09-26): la etiqueta de
-                        atraso pasa a ir debajo del resumen de asistencia, no
-                        pegada a la fecha. */}
-                    {atraso >= 1 && (
-                      <Badge variant="destructive" className="mt-1">
-                        {atraso} día{atraso === 1 ? '' : 's'} de atraso
-                      </Badge>
-                    )}
-                  </div>
-                </button>
-              );
-            })}
+      {historialMovil ? (
+        <Tabs className="cdp-historial-tabs" value={pestana} onValueChange={setPestana}>
+          <TabsList aria-label="Vistas del historial" data-pdf-excluir="true" className="grid grid-cols-2 gap-1 p-1">
+            <TabsTrigger value="recientes">Reportes recientes</TabsTrigger>
+            <TabsTrigger value="calendario">Calendario anual</TabsTrigger>
+          </TabsList>
+          <TabsContent value="recientes" forceMount data-pdf-solo={pestana !== "recientes" || undefined}>
+            {reportesRecientes}
+          </TabsContent>
+          <TabsContent value="calendario" forceMount data-pdf-solo={pestana !== "calendario" || undefined}>
+            <div className="cdp-historial-calendario">
+              <HistorialReportesCalendario compacto casaDePazId={cdpActiva} iglesiaId={iglesiaActivaId} />
+            </div>
+          </TabsContent>
+        </Tabs>
+      ) : (
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+          <div className="lg:col-span-2">
+            <HistorialReportesCalendario casaDePazId={cdpActiva} iglesiaId={iglesiaActivaId} />
           </div>
-        </section>
-      </div>
+          {reportesRecientes}
+        </div>
+      )}
     </div>
   );
 }

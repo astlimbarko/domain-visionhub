@@ -1,14 +1,30 @@
+import { CargandoVistaCdp } from '@/preview-ui/mobile-cdp/CargandoVistaCdp';
+import '@/preview-ui/mobile-cdp/report-hero.css';
+import '@/preview-ui/mobile-cdp/report-steps.css';
+import '@/preview-ui/mobile-cdp/attendance.css';
+import '@/preview-ui/mobile-cdp/calendario-cdp.css';
+import '@/preview-ui/mobile-cdp/evangelismo-banner.css';
+import '@/preview-ui/mobile-cdp/evangelismo-mobile.css';
+import '@/preview-ui/mobile-cdp/historial-reportes.css';
+import '@/preview-ui/mobile-cdp/personas-cdp.css';
+import '@/preview-ui/mobile-cdp/perfil-cdp.css';
+import '@/preview-ui/mobile-cdp/dashboard-indicadores.css';
+import { EMBLEMAS_CDP } from '@/preview-ui/mobile-cdp/emblemas';
+import { AppearanceContext } from '@/preview-ui/appearance-context';
+import '@/preview-ui/mobile-cdp/mobile-nav.css';
+import { CasasDePazLogo } from '@/preview-ui/mobile-cdp/CasasDePazLogo';
 import { withBasePath } from '@/utils/base-path';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { LeaderMobileMenuContext, LEADER_MOBILE_QUERY } from '@/preview-ui/mobile-cdp/menu-context';
 import '@/preview-ui/mobile-cdp/mobile-shell.css';
+import '@/preview-ui/mobile-cdp/adminlte-mobile.css';
 import { AppearanceToggle } from '@/preview-ui/AppearanceProvider';
-import { type ReactNode, memo, useCallback, useMemo, useRef, useState } from 'react';
+import { useEffect, useContext, type ReactNode, memo, useCallback, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { LogOut, X, Home, CalendarDays, LayoutGrid, Menu, ChevronDown, UserCog, Repeat, LifeBuoy, Search, ArrowLeft, Handshake } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { precargarRuta } from '@/utils/precarga-rutas';
+import { precargarPanelCdp, precargarRuta } from '@/utils/precarga-rutas';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import {
@@ -243,7 +259,22 @@ function GrupoNavAcordeon({
   );
 }
 
-const NavLinks = memo(function NavLinks({ onNavigate, navItems, sombreros, oscuro }: { onNavigate?: () => void; navItems: NavItem[]; sombreros: Sombrero[]; oscuro?: boolean }) {
+const EMBLEMAS_MENU_CDP: Partial<Record<string, string>> = {
+  [ROUTES.REPORTES]: EMBLEMAS_CDP.reporte,
+  [ROUTES.HISTORIAL_REPORTES]: EMBLEMAS_CDP.historialReportes,
+  [ROUTES.HISTORIAL_ASISTENCIA]: EMBLEMAS_CDP.asistencia,
+  [ROUTES.CALENDARIO]: EMBLEMAS_CDP.calendario,
+  [ROUTES.PERSONAS]: EMBLEMAS_CDP.personas,
+  [ROUTES.EVANGELISMO]: EMBLEMAS_CDP.evangelismo,
+};
+
+const NavLinks = memo(function NavLinks({ onNavigate, navItems, sombreros, oscuro, emblemasCdp = false }: {
+  onNavigate?: () => void;
+  navItems: NavItem[];
+  sombreros: Sombrero[];
+  oscuro?: boolean;
+  emblemasCdp?: boolean;
+}) {
   const location = useLocation();
   const queryClient = useQueryClient();
   const personaId = useAuthStore((s) => s.personaId);
@@ -260,12 +291,23 @@ const NavLinks = memo(function NavLinks({ onNavigate, navItems, sombreros, oscur
 
   function renderItem({ icon: Icon, label, path, color }: NavItem) {
     const [pathname, query] = path.split('?');
-    const inicioLider = contextoActivo?.rolUI === 'LIDER_CDP' && path === ROUTES.DASHBOARD;
+    const inicioLider = emblemasCdp && contextoActivo?.rolUI === 'LIDER_CDP' && path === ROUTES.DASHBOARD;
     const activo = (location.pathname === pathname || location.pathname.startsWith(`${pathname}/`)) && (query ? location.search === `?${query}` : !inicioLider || !location.search.includes('vista=indicadores'));
 
     // Chip de color vivo por sección: el ícono en su color sobre una pastilla
     // teñida. Se satura un poco más cuando la sección está activa.
-    const iconoChip = (
+    const emblema = emblemasCdp ? EMBLEMAS_MENU_CDP[pathname] : undefined;
+    const iconoChip = emblemasCdp ? (
+      <span className="cdp-drawer-emblem" aria-hidden="true">
+        {emblema ? (
+          <img src={withBasePath(emblema)} alt="" width={46} height={46} />
+        ) : (
+          <span className="cdp-drawer-emblem-art" style={{
+            backgroundColor: color,
+          }}><Icon size={22} strokeWidth={1.8} /></span>
+        )}
+      </span>
+    ) : (
       <span
         className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors"
         style={{ backgroundColor: `color-mix(in oklab, ${color} ${activo ? 22 : 13}%, transparent)` }}
@@ -342,6 +384,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const setContextoActivo = useAuthStore((s) => s.setContextoActivo);
   const logout = useAuthStore((s) => s.logout);
   const [menuAbierto, setMenuAbierto] = useState(false);
+  const navegandoDesdeMenu = useRef(false);
+  const [cambiandoSeccion, setCambiandoSeccion] = useState(false);
   const openIsolatedMenu = useCallback((trigger: HTMLButtonElement | null) => {
     isolatedMenuTrigger.current = trigger;
     setMenuAbierto(true);
@@ -405,11 +449,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   // El sidebar se obtiene exclusivamente del contexto elegido. Las demás
   // capacidades permanecen en el selector y nunca se suman a este menú.
   const officialNav = panelContexto?.navItems ?? EMPTY_NAV;
-  const navItems = useMemo(() => rolUI === 'LIDER_CDP' ? [
+  const escritorioCdp = useMediaQuery('(min-width: 1024px)') && rolUI === 'LIDER_CDP';
+  const navItems = useMemo(() => rolUI === 'LIDER_CDP' && !escritorioCdp ? [
     {icon:Home,label:'Inicio',path:ROUTES.DASHBOARD,color:'#2459c4'},
     ...officialNav.map(item=>item.path === ROUTES.DASHBOARD ? {...item,path:`${ROUTES.DASHBOARD}?vista=indicadores`} : item),
     {icon:Handshake,label:'Colaborar',path:ROUTES.COLABORAR,color:'#526176'},
-  ] : officialNav, [rolUI, officialNav]);
+  ] : officialNav, [rolUI, officialNav, escritorioCdp]);
 
   // Correo de soporte con contexto prellenado (rol, iglesia, sección) --
   // decisión del owner (15-gestion-administrativa, OQ-SOPORTE): facilita que
@@ -417,7 +462,41 @@ export function AppShell({ children }: { children: ReactNode }) {
   // a mano.
   const location = useLocation();
   const mobileViewport = useMediaQuery(LEADER_MOBILE_QUERY);
-  const mobileLeaderHome = mobileViewport && rolUI === 'LIDER_CDP' && location.pathname === ROUTES.DASHBOARD && new URLSearchParams(location.search).get('vista') !== 'indicadores';
+  const temaNavegacion = useContext(AppearanceContext)?.mode;
+  const mobileLeader = mobileViewport && rolUI === 'LIDER_CDP';
+  useEffect(() => {
+    if (!cambiandoSeccion) return;
+    const main = document.querySelector('[data-mobile-leader="true"] main.cdp-content');
+    if (!main) { setCambiandoSeccion(false); return; }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const limite = setTimeout(() => setCambiandoSeccion(false), 8000);
+    const comprobar = () => {
+      clearTimeout(timer);
+      if (main.querySelector('.cdp-cargando, .cargando-ruta')) return;
+      timer = setTimeout(() => setCambiandoSeccion(false), 180);
+    };
+    const observer = new MutationObserver(comprobar);
+    observer.observe(main, { childList: true, subtree: true });
+    comprobar();
+    return () => { clearTimeout(limite); clearTimeout(timer); observer.disconnect(); };
+  }, [cambiandoSeccion, location.pathname, location.search]);
+
+  useEffect(() => {
+    if (!mobileLeader) return;
+    let vigente = true;
+    const timer = window.setTimeout(() => {
+      void precargarPanelCdp(() => vigente);
+      for (const ruta of [...Object.values(EMBLEMAS_CDP), '/mobile-cdp/hero-ribbon-v3.png',
+        '/mobile-cdp/network-emblem.png', '/mobile-cdp/casas-paz-logo-light.png', '/evangelismo-banner.png']) {
+        const imagen = new Image();
+        imagen.src = withBasePath(ruta);
+        void imagen.decode().catch(() => {});
+      }
+    }, 200);
+    return () => { vigente = false; window.clearTimeout(timer); };
+  }, [mobileLeader]);
+
+  const mobileLeaderHome = mobileLeader && location.pathname === ROUTES.DASHBOARD && new URLSearchParams(location.search).get('vista') !== 'indicadores';
   // El cuerpo (no solo la barra/sidebar) también se oscurece, pero solo en
   // /administracion (y sus subpáginas, ej. /administracion/cuentas-huerfanas
   // -- KAN-424) -- otras páginas (Afirmación, etc.) siguen viviendo con el
@@ -499,7 +578,12 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <LeaderMobileMenuContext.Provider value={openIsolatedMenu}>
-    <div data-mobile-leader-home={mobileLeaderHome || undefined} data-preview-panel={rolUI === 'LIDER_CDP' ? 'lider-cdp' : undefined} className="flex min-h-svh flex-col bg-background">
+    <div data-mobile-leader={mobileLeader || undefined} data-mobile-leader-home={mobileLeaderHome || undefined} data-preview-panel={rolUI === 'LIDER_CDP' ? 'lider-cdp' : undefined} className="flex min-h-svh flex-col bg-background">
+      {mobileLeader && cambiandoSeccion && (
+        <div data-cdp-navigation-loading style={{ position: "fixed", inset: 0, zIndex: 1600, display: "grid", alignItems: "center", background: "var(--background)" }}>
+          <CargandoVistaCdp />
+        </div>
+      )}
       {/* KAN-405: visible en TODA la app mientras el permiso de Colaborador
           esté por vencer -- no solo en /colaborar (ver ese componente). */}
       <ColaboradorAvisoVencimiento />
@@ -535,10 +619,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         ) : (
           <div className="mb-6 flex items-center gap-3 px-3 pt-1">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--brand-navy)]">
-              <img src={withBasePath("/logo.png")} alt={nombreMarca} className="h-5 w-5 object-contain brightness-0 invert" />
-            </div>
-            <span className={cn('text-[15px] font-bold tracking-tight', esOscuro ? 'text-white' : 'text-sidebar-foreground')}>{nombreMarca}</span>
+            {rolUI === 'LIDER_CDP' ? <CasasDePazLogo compact /> : (
+              <>
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--brand-navy)]">
+                  <img src={withBasePath("/logo.png")} alt={nombreMarca} className="h-5 w-5 object-contain brightness-0 invert" />
+                </div>
+                <span className={cn('text-[15px] font-bold tracking-tight', esOscuro ? 'text-white' : 'text-sidebar-foreground')}>{nombreMarca}</span>
+              </>
+            )}
           </div>
         )}
         <div className={cn('flex flex-1 flex-col', colorNavbarRol && 'p-4')} style={colorNavbarRol ? estiloSidebarColor : undefined}>
@@ -571,15 +659,19 @@ export function AppShell({ children }: { children: ReactNode }) {
           >
             <Menu className="h-5 w-5" />
           </Button>
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--brand-navy)]">
-            <img src={withBasePath("/logo.png")} alt={nombreMarca} className="h-4.5 w-4.5 object-contain brightness-0 invert" />
-          </div>
-          {/* Con navbar de color propio (hoy Lider de Red), el header movil
-              dice el cargo -- no el nombre de la iglesia (pedido del owner,
-              2026-08-04, mismo criterio que la barra de escritorio). Se
-              queda visible aunque se abra el buscador -- si no entra,
-              trunca detrás del campo en vez de desaparecer del todo. */}
-          <span className={cn('min-w-0 truncate text-[15px] font-bold', navbarClaro ? 'text-white' : 'text-sidebar-foreground')}>{colorNavbarRol ? cargoLabel : nombreMarca}</span>
+          {rolUI === 'LIDER_CDP' ? <CasasDePazLogo compact /> : (
+            <>
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--brand-navy)]">
+                <img src={withBasePath("/logo.png")} alt={nombreMarca} className="h-4.5 w-4.5 object-contain brightness-0 invert" />
+              </div>
+              {/* Con navbar de color propio (hoy Lider de Red), el header movil
+                  dice el cargo -- no el nombre de la iglesia (pedido del owner,
+                  2026-08-04, mismo criterio que la barra de escritorio). Se
+                  queda visible aunque se abra el buscador -- si no entra,
+                  trunca detrás del campo en vez de desaparecer del todo. */}
+              <span className={cn('min-w-0 truncate text-[15px] font-bold', navbarClaro ? 'text-white' : 'text-sidebar-foreground')}>{colorNavbarRol ? cargoLabel : nombreMarca}</span>
+            </>
+          )}
         </div>
         <div className={cn('flex shrink-0 items-center gap-1', navbarClaro && 'text-white/70')}>
           {volverAlConstructor && (
@@ -630,7 +722,17 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Drawer mobile */}
       <Sheet open={menuAbierto} onOpenChange={(open)=>{setMenuAbierto(open);setMenuDragY(0);menuDragStart.current=null;}}>
-        <SheetContent overlayClassName={rolUI === 'LIDER_CDP' ? 'cdp-menu-overlay' : undefined} onCloseAutoFocus={event => { if (isolatedMenuTrigger.current?.isConnected) { event.preventDefault(); isolatedMenuTrigger.current.focus(); } }} showCloseButton={rolUI !== 'LIDER_CDP'} data-preview-panel={rolUI === 'LIDER_CDP' ? 'lider-cdp-drawer' : undefined}
+        <SheetContent overlayClassName={rolUI === 'LIDER_CDP' ? 'cdp-menu-overlay' : undefined} onCloseAutoFocus={event => {
+            if (navegandoDesdeMenu.current) {
+              event.preventDefault();
+              navegandoDesdeMenu.current = false;
+              return;
+            }
+            if (isolatedMenuTrigger.current?.isConnected) {
+              event.preventDefault();
+              isolatedMenuTrigger.current.focus({ preventScroll: true });
+            }
+          }} showCloseButton={rolUI !== 'LIDER_CDP'} data-preview-panel={rolUI === 'LIDER_CDP' ? 'lider-cdp-drawer' : undefined}
           side={rolUI === 'LIDER_CDP' ? 'bottom' : 'left'}
           className={cn('flex w-[270px] flex-col border-none p-0', esOscuro ? 'bg-[#0a0e1a]' : !colorNavbarRol && 'bg-sidebar', rolUI === 'LIDER_CDP' && 'gap-0')}
           // KAN-377: para Super Admin colorNavbarRol siempre existe ('#0A0E1A'),
@@ -648,15 +750,19 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className={rolUI === 'LIDER_CDP' ? 'cdp-menu-scroll' : 'contents'}>
           <SheetHeader className={cn(rolUI === 'LIDER_CDP' ? 'cdp-menu-header border-b p-0' : 'border-b px-5 py-4', esOscuro ? 'border-white/10' : 'border-sidebar-border')}>
             <SheetTitle className={cn('flex items-center gap-3', esOscuro ? 'text-white' : 'text-sidebar-foreground')}>
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--brand-navy)]">
-                <img src={withBasePath("/logo.png")} alt={nombreMarca} className="h-4.5 w-4.5 object-contain brightness-0 invert" />
-              </div>
-                            <span className="text-[15px] font-bold">{nombreMarca}</span>
+              {rolUI === 'LIDER_CDP' ? <CasasDePazLogo compact /> : (
+                <>
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--brand-navy)]">
+                    <img src={withBasePath("/logo.png")} alt={nombreMarca} className="h-4.5 w-4.5 object-contain brightness-0 invert" />
+                  </div>
+                  <span className="text-[15px] font-bold">{nombreMarca}</span>
+                </>
+              )}
               {rolUI === 'LIDER_CDP' && <button type="button" className="cdp-menu-close" aria-label="Cerrar menú" onClick={()=>{setMenuAbierto(false);setMenuDragY(0);menuDragStart.current=null;}}><X size={20}/></button>}
             </SheetTitle>
           </SheetHeader>
           <div className="flex flex-1 flex-col overflow-y-auto p-4">
-            <NavLinks onNavigate={() => setMenuAbierto(false)} navItems={rolUI === 'LIDER_CDP' ? navItems.filter(item => item.path !== ROUTES.DASHBOARD) : navItems} sombreros={rolUI === 'LIDER_CDP' ? EMPTY_SOMBREROS : sombreros} oscuro={esOscuro} />
+            <NavLinks emblemasCdp={mobileViewport && rolUI === 'LIDER_CDP'} onNavigate={() => { navegandoDesdeMenu.current = true; if (mobileLeader) setCambiandoSeccion(true); setMenuAbierto(false); }} navItems={rolUI === 'LIDER_CDP' ? navItems.filter(item => item.path !== ROUTES.DASHBOARD && (!mobileViewport || item.path !== ROUTES.MEMBRESIA_CDP)) : navItems} sombreros={rolUI === 'LIDER_CDP' ? EMPTY_SOMBREROS : sombreros} oscuro={esOscuro} />
           </div>
           <div className={cn('flex flex-col gap-0.5 border-t px-3 pt-3', esOscuro ? 'border-white/10' : 'border-sidebar-border')}>
             {rolUI !== 'LIDER_CDP' && <ColaborarFooter onClick={() => setMenuAbierto(false)} oscuro={esOscuro} />}
@@ -694,7 +800,18 @@ export function AppShell({ children }: { children: ReactNode }) {
         </SheetContent>
       </Sheet>
 
-      {rolUI === 'LIDER_CDP' && <nav className="cdp-bottom-nav" aria-label="Navegación del líder">
+      {rolUI === 'LIDER_CDP' && mobileViewport && !mobileLeaderHome && (
+        <nav className="cdp-mobile-nav" data-theme={temaNavegacion} aria-label="Navegación principal">
+          <Link className="cdp-mobile-nav-item" to={ROUTES.DASHBOARD}><Home aria-hidden="true" /><span>Inicio</span></Link>
+          <button type="button" className="cdp-mobile-nav-item cdp-mobile-nav-menu" aria-expanded={menuAbierto} onClick={() => setMenuAbierto(true)}>
+            <LayoutGrid aria-hidden="true" /><span>Menú</span>
+          </button>
+          <Link className="cdp-mobile-nav-item" to={ROUTES.CALENDARIO} aria-current={location.pathname.startsWith(ROUTES.CALENDARIO) ? 'page' : undefined}>
+            <CalendarDays aria-hidden="true" /><span>Calendario</span>
+          </Link>
+        </nav>
+      )}
+      {rolUI === 'LIDER_CDP' && !mobileViewport && <nav className="cdp-bottom-nav" aria-label="Navegación del líder">
       <Link to={ROUTES.DASHBOARD} aria-current={location.pathname === ROUTES.DASHBOARD && !location.search.includes('vista=indicadores') ? 'page' : undefined}><Home size={23}/><span>Inicio</span></Link>
       <button type="button" className="cdp-menu-launch" aria-expanded={menuAbierto} aria-label="Abrir menú del líder" onClick={()=>setMenuAbierto(true)}><span><LayoutGrid size={25}/><strong>Menú</strong></span><span className="cdp-menu-small-label">Menú</span></button>
       <Link to={ROUTES.CALENDARIO} aria-current={location.pathname.startsWith(ROUTES.CALENDARIO) ? 'page' : undefined}><CalendarDays size={23}/><span>Calendario</span></Link></nav>}
@@ -716,6 +833,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           )}
           style={estiloNavbarColor}
         >
+          {rolUI === 'LIDER_CDP' && <CasasDePazLogo compact />}
           <div className="min-w-0 shrink-0">
             {esOscuro ? (
               // El panel de Super Admin es global (gestiona todas las iglesias a

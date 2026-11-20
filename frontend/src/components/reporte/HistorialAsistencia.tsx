@@ -1,5 +1,8 @@
-import { useMemo, useState } from 'react';
-import { AlertTriangle, Cake, Check, ChevronDown, MessageCircle, Minus, Search, User, UserRound, Users, X } from 'lucide-react';
+import { withBasePath } from '@/utils/base-path';
+import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Button } from '@/components/ui/button';
+import { useMemo, useRef, useState } from 'react';
+import { AlertTriangle, Cake, Check, ChevronDown, ChevronRight, MessageCircle, Minus, Search, User, UserRound, Users, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TarjetaHeader } from '@/components/shared/SeccionPerfil';
@@ -14,6 +17,7 @@ interface Props {
   anio: number;
   mes: number;
   diaReunion: number | null;
+  movil?: boolean;
 }
 
 const UMBRAL_URGENCIA = 2;
@@ -65,11 +69,12 @@ function numeroWhatsapp(numero: string) {
   return digitos.startsWith('591') || digitos.length > 8 ? digitos : `591${digitos}`;
 }
 
-export function HistorialAsistencia({ casaDePazId, anio, mes, diaReunion }: Props) {
-  const { data, isLoading } = useHistorialAsistencia(casaDePazId, anio, mes, diaReunion);
+export function HistorialAsistencia({ casaDePazId, anio, mes, diaReunion, movil = false }: Props) {
+  const { data, isLoading, isError, refetch } = useHistorialAsistencia(casaDePazId, anio, mes, diaReunion);
   const [busqueda, setBusqueda] = useState('');
   const [soloUrgentes, setSoloUrgentes] = useState(false);
   const [mostrarTodos, setMostrarTodos] = useState(false);
+  const [paginacion, setPaginacion] = useState({ clave: '', pagina: 1 });
 
   const miembrosOrdenados = useMemo(() => {
     const miembros = data?.miembros ?? [];
@@ -92,30 +97,39 @@ export function HistorialAsistencia({ casaDePazId, anio, mes, diaReunion }: Prop
   // Buscar por nombre o filtrar "solo urgentes" ya achica la lista por su cuenta,
   // así que el límite solo aplica a la vista por defecto (sin filtro activo).
   const hayFiltroActivo = busqueda.trim() !== '' || soloUrgentes;
-  const miembrosVisibles = hayFiltroActivo || mostrarTodos ? miembrosFiltrados : miembrosFiltrados.slice(0, LIMITE_INICIAL);
+  const clavePagina = JSON.stringify([casaDePazId, anio, mes, busqueda, soloUrgentes]);
+  const porPagina = 5;
+  const totalPaginas = Math.max(1, Math.ceil(miembrosFiltrados.length / porPagina));
+  const pagina = paginacion.clave === clavePagina ? Math.min(paginacion.pagina, totalPaginas) : 1;
+  const inicio = (pagina - 1) * porPagina;
+  const miembrosVisibles = movil
+    ? miembrosFiltrados.slice(inicio, inicio + porPagina)
+    : hayFiltroActivo || mostrarTodos ? miembrosFiltrados : miembrosFiltrados.slice(0, LIMITE_INICIAL);
   const restantes = miembrosFiltrados.length - miembrosVisibles.length;
 
   const reuniones = data?.reuniones ?? [];
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-border/60 bg-card">
+    <section className={movil ? "cdp-attendance-members" : "overflow-hidden rounded-2xl border border-border/60 bg-card"}>
       <TarjetaHeader
         icon={Users}
+        emblema={movil ? withBasePath("/mobile-cdp/icono-miembros.svg") : undefined}
         color={AZUL}
         titulo="Miembros"
         descripcion={
           totalUrgentes > 0
             ? `${totalUrgentes} miembro${totalUrgentes === 1 ? '' : 's'} con 2+ faltas seguidas`
-            : 'Tocá un miembro para ver su ficha completa'
+            : movil ? 'Tocá un miembro para ver su asistencia' : 'Tocá un miembro para ver su ficha completa'
         }
         accion={
           data && data.miembros.length > 0 ? (
-            <div className="flex items-center gap-2 self-stretch sm:self-auto">
+            <div className={movil ? "cdp-attendance-filters" : "flex items-center gap-2 self-stretch sm:self-auto"}>
               <div className="relative flex-1 sm:w-48 sm:flex-none">
                 <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   value={busqueda}
                   onChange={(e) => setBusqueda(e.target.value)}
+                  aria-label="Buscar miembro"
                   placeholder="Buscar miembro..."
                   className="h-9 rounded-xl border-border/60 bg-background pl-8 text-sm"
                 />
@@ -123,6 +137,7 @@ export function HistorialAsistencia({ casaDePazId, anio, mes, diaReunion }: Prop
               <button
                 type="button"
                 onClick={() => setSoloUrgentes((v) => !v)}
+                aria-pressed={soloUrgentes}
                 className={cn(
                   'shrink-0 rounded-xl border px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-all',
                   soloUrgentes
@@ -130,16 +145,21 @@ export function HistorialAsistencia({ casaDePazId, anio, mes, diaReunion }: Prop
                     : 'border-border/70 bg-background text-muted-foreground hover:border-border hover:text-foreground'
                 )}
               >
-                Solo urgentes
+                {movil ? 'Necesitan seguimiento' : 'Solo urgentes'}
               </button>
             </div>
           ) : undefined
         }
       />
 
-      <div className="p-5">
+      <div className={movil ? "cdp-attendance-list" : "p-5"}>
         {isLoading ? (
           <Skeleton className="h-64 w-full rounded-2xl" />
+        ) : movil && isError ? (
+          <div role="alert" className="cdp-attendance-empty">
+            <p>No se pudo cargar la asistencia.</p>
+            <Button type="button" variant="outline" onClick={() => refetch()}>Reintentar</Button>
+          </div>
         ) : !data || data.miembros.length === 0 ? (
           <p className="text-sm text-muted-foreground">Esta Casa de Paz todavía no tiene miembros registrados.</p>
         ) : reuniones.length === 0 ? (
@@ -147,11 +167,23 @@ export function HistorialAsistencia({ casaDePazId, anio, mes, diaReunion }: Prop
         ) : miembrosFiltrados.length === 0 ? (
           <p className="text-sm text-muted-foreground">Ningún miembro coincide con ese filtro.</p>
         ) : (
-          <div className="flex flex-col gap-2">
+          <div className={movil ? "cdp-attendance-rows" : "flex flex-col gap-2"}>
             {miembrosVisibles.map((m) => (
-              <FilaMiembro key={m.persona_id} miembro={m} reuniones={reuniones} />
+              <FilaMiembro key={anio + "-" + mes + "-" + m.persona_id} movil={movil} miembro={m} reuniones={reuniones} />
             ))}
-            {restantes > 0 && (
+            {movil && totalPaginas > 1 && (
+              <nav aria-label="Paginación de miembros" className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+                <span className="w-full text-center text-xs text-muted-foreground" aria-live="polite">
+                  {inicio + 1}–{Math.min(inicio + porPagina, miembrosFiltrados.length)} de {miembrosFiltrados.length} miembros
+                </span>
+                <Button type="button" variant="outline" disabled={pagina === 1}
+                  onClick={() => setPaginacion({ clave: clavePagina, pagina: pagina - 1 })}>Anterior</Button>
+                <span className="text-xs text-muted-foreground">{pagina} de {totalPaginas}</span>
+                <Button type="button" variant="outline" disabled={pagina === totalPaginas}
+                  onClick={() => setPaginacion({ clave: clavePagina, pagina: pagina + 1 })}>Siguiente</Button>
+              </nav>
+            )}
+            {!movil && restantes > 0 && (
               <button
                 type="button"
                 onClick={() => setMostrarTodos(true)}
@@ -188,7 +220,9 @@ function clasesEstado(estado: EstadoAsistenciaReunion) {
 function FilaMiembro({
   miembro,
   reuniones,
+  movil,
 }: {
+  movil: boolean;
   miembro: MiembroAsistencia & { faltas: number };
   reuniones: { fecha_reunion: string; reporte_id: string | null }[];
 }) {
@@ -197,6 +231,84 @@ function FilaMiembro({
   const whatsapp = miembro.telefono ? numeroWhatsapp(miembro.telefono) : null;
   const colorPersona = colorAvatar(miembro.persona_id);
 
+  const botonFila = useRef<HTMLButtonElement>(null);
+  const detalle = (
+        <div className="flex flex-col gap-4 border-t border-border/60 bg-background/40 p-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background px-3 py-1 text-xs font-medium">
+              <User className="h-3.5 w-3.5 text-muted-foreground" />
+              {miembro.sexo === 'M' ? 'Masculino' : 'Femenino'}
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background px-3 py-1 text-xs font-medium">
+              <Cake className="h-3.5 w-3.5 text-muted-foreground" />
+              {miembro.edad != null ? `${miembro.edad} años` : 'Edad no registrada'}
+            </span>
+          </div>
+
+          {whatsapp ? (
+            <a
+              href={`https://wa.me/${whatsapp}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[#25D366]/30 transition-transform hover:scale-[1.01] active:scale-[0.99]"
+            >
+              <MessageCircle className="h-4 w-4" />
+              Enviar mensaje por WhatsApp
+            </a>
+          ) : (
+            <p className="text-xs text-muted-foreground">Esta persona no tiene un teléfono principal registrado.</p>
+          )}
+
+          <div>
+            <p className="mb-2 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">Reuniones del mes</p>
+            <div className="flex flex-col gap-1">
+              {reuniones.map((r, i) => {
+                const estado = miembro.estados[i];
+                return (
+                  <div key={r.fecha_reunion} className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-sm even:bg-muted/30">
+                    <span className="truncate">{fechaLegible(r.fecha_reunion)}</span>
+                    <span className={cn('inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold', clasesEstado(estado))}>
+                      {iconoEstado(estado)}
+                      {etiquetaEstado(estado)}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+  );
+
+  if (movil) {
+    const presentes = miembro.estados.filter((estado) => estado === 'ASISTIO').length;
+    const reportadas = miembro.estados.filter((estado) => estado !== 'SIN_REPORTE').length;
+    return (
+      <>
+        <button type="button" ref={botonFila} className="cdp-attendance-row" aria-haspopup="dialog"
+          onClick={() => setAbierto(true)}>
+          <span className="cdp-attendance-avatar" aria-hidden="true">{iniciales(miembro.nombre_completo) || <UserRound size={18} />}</span>
+          <span className="cdp-attendance-person">
+            <strong>{miembro.nombre_completo}</strong>
+            <span data-alerta={urgente}>
+              {urgente ? miembro.faltas + ' faltas seguidas' : reportadas > 0 ? presentes + ' de ' + reportadas + ' reuniones reportadas' : 'Sin reuniones reportadas'}
+            </span>
+          </span>
+          <ChevronRight size={18} aria-hidden="true" />
+        </button>
+        <Sheet open={abierto} onOpenChange={setAbierto}>
+          <SheetContent side="bottom" className="cdp-attendance-sheet" overlayClassName="cdp-attendance-overlay" showCloseButton={false}
+            onCloseAutoFocus={(event) => { event.preventDefault(); botonFila.current?.focus(); }}>
+            <SheetHeader>
+              <SheetTitle>{miembro.nombre_completo}</SheetTitle>
+              <SheetDescription>Asistencia del mes</SheetDescription>
+            </SheetHeader>
+            {detalle}
+            <SheetClose asChild><Button type="button" variant="outline">Cerrar</Button></SheetClose>
+          </SheetContent>
+        </Sheet>
+      </>
+    );
+  }
   return (
     <div
       className={cn(
@@ -266,52 +378,7 @@ function FilaMiembro({
         </div>
       </button>
 
-      {abierto && (
-        <div className="flex flex-col gap-4 border-t border-border/60 bg-background/40 p-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background px-3 py-1 text-xs font-medium">
-              <User className="h-3.5 w-3.5 text-muted-foreground" />
-              {miembro.sexo === 'M' ? 'Masculino' : 'Femenino'}
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background px-3 py-1 text-xs font-medium">
-              <Cake className="h-3.5 w-3.5 text-muted-foreground" />
-              {miembro.edad != null ? `${miembro.edad} años` : 'Edad no registrada'}
-            </span>
-          </div>
-
-          {whatsapp ? (
-            <a
-              href={`https://wa.me/${whatsapp}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[#25D366]/30 transition-transform hover:scale-[1.01] active:scale-[0.99]"
-            >
-              <MessageCircle className="h-4 w-4" />
-              Enviar mensaje por WhatsApp
-            </a>
-          ) : (
-            <p className="text-xs text-muted-foreground">Esta persona no tiene un teléfono principal registrado.</p>
-          )}
-
-          <div>
-            <p className="mb-2 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">Reuniones del mes</p>
-            <div className="flex flex-col gap-1">
-              {reuniones.map((r, i) => {
-                const estado = miembro.estados[i];
-                return (
-                  <div key={r.fecha_reunion} className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-sm even:bg-muted/30">
-                    <span className="truncate">{fechaLegible(r.fecha_reunion)}</span>
-                    <span className={cn('inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold', clasesEstado(estado))}>
-                      {iconoEstado(estado)}
-                      {etiquetaEstado(estado)}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
+      {abierto && detalle}
     </div>
   );
 }

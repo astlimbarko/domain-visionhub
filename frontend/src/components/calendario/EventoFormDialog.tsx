@@ -88,7 +88,7 @@ export function EventoFormDialog({ open, onOpenChange, tipos, fechaInicial, onCr
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="cdp-evento-dialog max-w-md">
         <DialogHeader>
           <DialogTitle>Nuevo evento</DialogTitle>
         </DialogHeader>

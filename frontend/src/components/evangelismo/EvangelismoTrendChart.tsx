@@ -4,6 +4,7 @@ import type { Evangelizado } from '@/types/evangelismo.types';
 interface Props {
   anio: number;
   mes: number;
+  ondas?: boolean;
   evangelizados: Evangelizado[];
 }
 
@@ -16,7 +17,7 @@ interface PuntoDia {
 
 function DotDia({ cx, cy, payload }: { cx?: number; cy?: number; payload?: PuntoDia }) {
   if (cx == null || cy == null || !payload || payload.cantidad === 0) return null;
-  return <circle cx={cx} cy={cy} r={3.5} fill="var(--chart-3)" stroke="var(--background)" strokeWidth={1.5} />;
+  return <circle cx={cx} cy={cy} r={3.5} fill="var(--evangelismo-chart-activity, var(--chart-3))" stroke="var(--background)" strokeWidth={1.5} />;
 }
 
 function TooltipDia({ active, payload }: { active?: boolean; payload?: { payload: PuntoDia }[] }) {
@@ -46,7 +47,7 @@ function TooltipDia({ active, payload }: { active?: boolean; payload?: { payload
  * el área marca la cantidad de ese día y la línea punteada el acumulado, con
  * tooltip que lista los nombres. Se oculta si no hubo nadie en el mes.
  */
-export function EvangelismoTrendChart({ anio, mes, evangelizados }: Props) {
+export function EvangelismoTrendChart({ anio, mes, evangelizados, ondas = false }: Props) {
   if (evangelizados.length === 0) return null;
 
   const ultimoDia = new Date(anio, mes + 1, 0).getDate();
@@ -72,11 +73,11 @@ export function EvangelismoTrendChart({ anio, mes, evangelizados }: Props) {
         <ComposedChart data={datos} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
           <defs>
             <linearGradient id="evangelismoArea" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--chart-3)" stopOpacity={0.35} />
-              <stop offset="100%" stopColor="var(--chart-3)" stopOpacity={0} />
+              <stop offset="0%" stopColor="var(--evangelismo-chart-activity, var(--chart-3))" stopOpacity={0.35} />
+              <stop offset="100%" stopColor="var(--evangelismo-chart-activity, var(--chart-3))" stopOpacity={0} />
             </linearGradient>
           </defs>
-          <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+          {!ondas && <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />}
           <XAxis
             dataKey="dia"
             stroke="var(--muted-foreground)"
@@ -90,17 +91,17 @@ export function EvangelismoTrendChart({ anio, mes, evangelizados }: Props) {
           <Tooltip content={<TooltipDia />} cursor={{ stroke: 'var(--border)', strokeDasharray: '3 3' }} />
           <Area
             yAxisId="dia"
-            type="monotone"
+            type={ondas ? "bumpX" : "monotone"}
             dataKey="cantidad"
             name="Ese día"
-            stroke="var(--chart-3)"
-            strokeWidth={2}
+            stroke="var(--evangelismo-chart-activity, var(--chart-3))"
+            strokeWidth={ondas ? 3 : 2}
             fill="url(#evangelismoArea)"
             dot={<DotDia />}
             activeDot={{ r: 5 }}
             isAnimationActive={false}
           />
-          <Line
+          {!ondas && <Line
             yAxisId="acumulado"
             type="monotone"
             dataKey="acumulado"
@@ -110,7 +111,7 @@ export function EvangelismoTrendChart({ anio, mes, evangelizados }: Props) {
             strokeDasharray="4 3"
             dot={false}
             isAnimationActive={false}
-          />
+          />}
         </ComposedChart>
       </ResponsiveContainer>
     </div>

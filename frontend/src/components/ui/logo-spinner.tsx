@@ -69,7 +69,7 @@ export function AppLoadingScreen() {
 /** Versión contenida, para usar dentro de un layout ya montado (ej. Suspense de rutas con lazy loading). */
 export function ContenidoCargando() {
   return (
-    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4">
+    <div className="cdp-cargando flex min-h-[50dvh] items-center justify-center">
       <LogoSpinner size={56} />
     </div>
   );

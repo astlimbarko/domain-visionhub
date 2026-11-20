@@ -1,6 +1,7 @@
+import { Box, Card, CardActionArea, CardContent, Typography } from '@mui/material';
 import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { ArrowDown, ArrowUp, Minus, MoreVertical } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronRight, Minus, MoreVertical } from 'lucide-react';
 
 export type TendenciaIndicador = 'positiva' | 'negativa' | 'neutral';
 
@@ -12,6 +13,9 @@ interface Props {
   descripcion: string;
   variacion?: { texto: string; tendencia: TendenciaIndicador } | null;
   onClick?: () => void;
+  compacto?: boolean;
+  indicadorMovil?: boolean;
+  indicadorEscritorio?: boolean;
 }
 
 const ICONO_TENDENCIA: Record<TendenciaIndicador, LucideIcon> = {
@@ -43,10 +47,74 @@ const COLOR_TENDENCIA: Record<TendenciaIndicador, string> = {
  * matriz") y el ícono resaltaba de más -- se achicó todo (caja de ícono,
  * ícono, número, padding, alto) para que entren 4 por fila como antes.
  */
-export function CardIndicadorPastel({ icon: Icon, label, color, valor, descripcion, variacion, onClick }: Props) {
+export function CardIndicadorPastel({ icon: Icon, label, color, valor, descripcion, variacion, onClick, compacto = false, indicadorMovil = false, indicadorEscritorio = false }: Props) {
   const fondo = `color-mix(in oklab, ${color} 8%, white)`;
   const borde = `color-mix(in oklab, ${color} 14%, white)`;
   const IconoTendencia = variacion ? ICONO_TENDENCIA[variacion.tendencia] : null;
+
+  if (indicadorEscritorio) {
+    const contenidoEscritorio = (
+      <CardContent sx={{ p: 2.5, '&:last-child': { pb: 2.5 } }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2 }}>
+          <Box sx={{ display: 'grid', placeItems: 'center', width: 36, height: 36, borderRadius: 1.5,
+            color, bgcolor: `color-mix(in srgb, ${color} 12%, var(--card))` }}>
+            <Icon size={19} aria-hidden="true" />
+          </Box>
+          <Typography component="h3" variant="body2" sx={{ fontWeight: 600, color: 'var(--foreground)' }}>{label}</Typography>
+        </Box>
+        <Typography component="p" sx={{ fontSize: 30, fontWeight: 650, lineHeight: 1.1, fontVariantNumeric: 'tabular-nums', color: 'var(--foreground)' }}>{valor}</Typography>
+        <Typography component="p" variant="body2" sx={{ mt: .75, color: 'var(--muted-foreground)' }}>{descripcion}</Typography>
+        {variacion && <Typography component="p" variant="caption" sx={{ display: 'block', mt: 1, color: 'var(--muted-foreground)' }}>{variacion.texto}</Typography>}
+      </CardContent>
+    );
+    return (
+      <Card variant="outlined" className="cdp-desktop-indicador"
+        sx={{ height: '100%', bgcolor: 'var(--card)', borderColor: 'var(--border)', borderRadius: 2, boxShadow: 'none' }}>
+        {onClick
+          ? <CardActionArea onClick={onClick} sx={{ height: '100%', display: 'block', textAlign: 'start' }}>{contenidoEscritorio}</CardActionArea>
+          : contenidoEscritorio}
+      </Card>
+    );
+  }
+
+  if (indicadorMovil) {
+    const contenidoMovil = (
+      <>
+        <span className="cdp-indicadores-cifra-iconos" aria-hidden="true">
+          <Icon size={18} />
+          {onClick && <ChevronRight size={16} />}
+        </span>
+        <strong>{valor}</strong>
+        <span className="cdp-indicadores-cifra-label">{label}</span>
+        <span className="cdp-indicadores-cifra-nota">{descripcion}</span>
+        {variacion && IconoTendencia && (
+          <span className="cdp-indicadores-cifra-nota">
+            <IconoTendencia size={13} aria-label={variacion.tendencia} />
+            {variacion.texto}
+          </span>
+        )}
+      </>
+    );
+    return onClick
+      ? <button type="button" className="cdp-indicadores-cifra" onClick={onClick}>{contenidoMovil}</button>
+      : <div className="cdp-indicadores-cifra">{contenidoMovil}</div>;
+  }
+
+  if (compacto && !onClick) {
+    return (
+      <div className="cdp-evangelismo-metric">
+        <span aria-hidden="true" className="cdp-evangelismo-metric-icon"><Icon size={18} /></span>
+        <div>
+          <p className="cdp-evangelismo-metric-label">{label}</p>
+          <p className="cdp-evangelismo-metric-note">{descripcion}</p>
+          {variacion && IconoTendencia && (
+            <p className="cdp-evangelismo-metric-note"><IconoTendencia size={12} aria-hidden="true" />{variacion.texto}</p>
+          )}
+        </div>
+        <strong>{valor}</strong>
+      </div>
+    );
+  }
 
   const contenido = (
     <>

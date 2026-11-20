@@ -1,9 +1,11 @@
+import { EMBLEMAS_CDP } from '@/preview-ui/mobile-cdp/emblemas';
+import { withBasePath } from '@/utils/base-path';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { CalendarCheck2, Check, ChevronLeft, ChevronRight, Flame, History, Pencil, PartyPopper, Sparkles } from 'lucide-react';
+import { CalendarCheck2, Check, ChevronLeft, ChevronRight, Flame, History, Info, Pencil, PartyPopper, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -38,6 +40,7 @@ import { cn } from '@/lib/utils';
 const NO_REALIZADA_COLOR = '#52525b';
 
 interface Props {
+  compacto?: boolean;
   casaDePazId: string | undefined;
   /** KAN-367: hace falta para resolver la ventana de edición configurable por iglesia. */
   iglesiaId: string | undefined;
@@ -115,7 +118,7 @@ function semanasDelAnioPorMes(anio: number) {
  * semana; rojo = la semana ya cerró sin reporte; gris = semana actual o
  * futura, todavía no corresponde.
  */
-export function HistorialReportesCalendario({ casaDePazId, iglesiaId }: Props) {
+export function HistorialReportesCalendario({ casaDePazId, iglesiaId, compacto = false }: Props) {
   const navigate = useNavigate();
   const hoy = new Date();
   const [anio, setAnio] = useState(hoy.getFullYear());
@@ -306,13 +309,14 @@ export function HistorialReportesCalendario({ casaDePazId, iglesiaId }: Props) {
     <section className="overflow-hidden rounded-2xl border border-border/60 bg-card">
       <TarjetaHeader
         icon={History}
-        color={VERDE}
-        titulo="Calendario"
+        emblema={compacto ? withBasePath(EMBLEMAS_CDP.calendario) : undefined}
+        color={compacto ? "#66778e" : VERDE}
+        titulo={compacto ? "Calendario anual" : "Calendario"}
         descripcion="Qué semanas mandó reporte esta Casa de Paz"
         accion={
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="cdp-historial-anual-controles flex flex-wrap items-center gap-3">
             {/* Resumen compacto en una sola línea -- sin tarjetas que empujen el calendario hacia abajo */}
-            <div className="flex items-center gap-3 text-[11px] font-semibold">
+            <div className="cdp-historial-anual-metricas flex items-center gap-3 text-[11px] font-semibold">
               <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
                 <Check className="h-3.5 w-3.5" />
                 {enviadas}/{vencidas}
@@ -326,7 +330,7 @@ export function HistorialReportesCalendario({ casaDePazId, iglesiaId }: Props) {
                 {rachaActual}
               </span>
             </div>
-            <div className="flex items-center gap-1">
+            <div className="cdp-historial-anual-selector flex items-center gap-1">
               <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg" onClick={() => setAnio((a) => a - 1)} aria-label="Año anterior">
                 <ChevronLeft className="h-4 w-4" />
               </Button>
@@ -345,7 +349,8 @@ export function HistorialReportesCalendario({ casaDePazId, iglesiaId }: Props) {
         ) : (
           <>
             {/* Leyenda */}
-            <div className="mb-4 flex flex-wrap items-center gap-4 text-[12px] font-medium text-muted-foreground">
+            <div className={compacto ? "cdp-historial-leyenda-con-ayuda" : undefined}>
+            <div className="cdp-historial-anual-leyenda mb-4 flex flex-wrap items-center gap-4 text-[12px] font-medium text-muted-foreground">
               <span className="flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: VERDE }} />
                 Entregado
@@ -370,6 +375,30 @@ export function HistorialReportesCalendario({ casaDePazId, iglesiaId }: Props) {
                 Próxima semana
               </span>
             </div>
+              {compacto && (
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <Button type="button" variant="ghost" size="icon" aria-label="Información del calendario anual" data-pdf-excluir="true">
+                      <Info size={19} aria-hidden="true" />
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="sm:max-w-sm" showCloseButton={false}>
+                    <DialogHeader>
+                      <DialogTitle>Calendario anual</DialogTitle>
+                      <DialogDescription asChild>
+                        <div className="space-y-2 text-left">
+                          <p>El número de cada círculo es la semana del año. Tocalo para cargar o modificar el reporte de esa semana.</p>
+                          <p>Tenés {diasLimiteEdicion} días desde que subiste un reporte para poder modificarlo.</p>
+                        </div>
+                      </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                      <DialogClose asChild><Button type="button" variant="outline" className="min-h-11">Cerrar</Button></DialogClose>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+              )}
+            </div>
             {/* KAN-460 (pedido explícito del owner, 2026-09-26): semanas
                 anteriores a la primera reunión registrada ahora se pueden
                 completar retroactivamente (para sumar historial y mejorar
@@ -385,6 +414,7 @@ export function HistorialReportesCalendario({ casaDePazId, iglesiaId }: Props) {
                 fn_criterio/DIAS_LIMITE_EDICION_REPORTE_CDP -- configurable
                 por iglesia en la base, aunque todavía no hay una pantalla
                 en Supervisión para editarlo, solo SQL directo). */}
+            {!compacto && (<>
             <div className="mb-1.5 flex items-center gap-2 rounded-xl border border-border/60 bg-muted/30 px-3 py-2 text-[12px] text-muted-foreground">
               <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
                 <CalendarCheck2 className="h-3 w-3" />
@@ -400,6 +430,7 @@ export function HistorialReportesCalendario({ casaDePazId, iglesiaId }: Props) {
                 Tenés {diasLimiteEdicion} días desde que subiste un reporte para poder modificarlo.
               </div>
             )}
+            </>)}
 
             {/* Filas por mes: nombre completo + círculos numerados (semana 1-53 del año) */}
             <div ref={contenedorRef} className="flex flex-col gap-1">
@@ -417,7 +448,7 @@ export function HistorialReportesCalendario({ casaDePazId, iglesiaId }: Props) {
                     // círculos también más chicos en mobile le hacen lugar de sobra incluso a
                     // 6-7 semanas en 390px. `overflow-x-auto` en el contenedor de círculos
                     // (no acá) queda como red de seguridad, no como mecanismo principal.
-                    className="flex flex-nowrap items-center gap-1.5 rounded-xl px-2 py-1.5 sm:gap-2.5"
+                    className="cdp-historial-anual-fila flex flex-nowrap items-center gap-1.5 rounded-xl px-2 py-1.5 sm:gap-2.5"
                     style={esMesActual ? { backgroundColor: `color-mix(in oklab, ${VERDE} 8%, transparent)` } : undefined}
                   >
                     <span

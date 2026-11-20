@@ -25,6 +25,7 @@ export function TarjetaHeader({
   accion,
   oscuro,
   intensidad,
+  emblema,
 }: {
   icon: LucideIcon;
   color: string;
@@ -39,6 +40,7 @@ export function TarjetaHeader({
       siguiente, se puede subir puntualmente sin afectar las demás ~50
       pantallas que usan este mismo componente con su default de siempre. */
   intensidad?: number;
+  emblema?: string;
 }) {
   const porcentaje = intensidad ?? (oscuro ? 14 : 8);
   return (
@@ -47,12 +49,14 @@ export function TarjetaHeader({
       style={{ backgroundColor: `color-mix(in oklab, ${color} ${porcentaje}%, transparent)` }}
     >
       <div className="flex items-center gap-3">
+        {emblema ? <img src={emblema} alt="" width={44} height={44} className="shrink-0" /> : (
         <div
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-sm"
           style={{ backgroundColor: color, boxShadow: `0 6px 14px -5px color-mix(in oklab, ${color} 55%, transparent)` }}
         >
           <Icon className="h-5 w-5" strokeWidth={2.2} />
         </div>
+        )}
         <div>
           <p className="font-semibold" style={{ color }}>{titulo}</p>
           <p className={`text-[12px] ${oscuro ? 'text-white/50' : 'text-muted-foreground'}`}>{descripcion}</p>

@@ -5,6 +5,7 @@ import { iconoTipoEvento } from '@/utils/tipo-evento-icono';
 import type { Cumpleanos, Evento } from '@/types/calendario.types';
 
 interface Props {
+  compacto?: boolean;
   anio: number;
   mes: number;
   eventos: Evento[];
@@ -20,7 +21,7 @@ function esFinDeSemana(indiceColumna: number) {
   return indiceColumna === 0 || indiceColumna === 6;
 }
 
-export function CalendarioGrid({ anio, mes, eventos, cumpleanos, diaSeleccionado, onSeleccionarDia }: Props) {
+export function CalendarioGrid({ anio, mes, eventos, cumpleanos, diaSeleccionado, onSeleccionarDia, compacto = false }: Props) {
   const celdas = grillaMesRecortada(anio, mes);
 
   function eventosDelDia(fechaISO: string) {
@@ -35,15 +36,15 @@ export function CalendarioGrid({ anio, mes, eventos, cumpleanos, diaSeleccionado
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border/60">
-      <div className="grid grid-cols-7 border-b border-border/70 text-center text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+    <div data-calendario-compacto={compacto || undefined} className="overflow-hidden rounded-xl border border-border/60">
+      <div data-calendario-semana className="grid grid-cols-7 border-b border-border/70 text-center text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
         {nombresDias().map((d, i) => (
           <div key={d} className={cn('truncate px-0.5 py-2.5', esFinDeSemana(i) && 'text-muted-foreground/60')}>
             {d}
           </div>
         ))}
       </div>
-      <div className="grid grid-cols-7">
+      <div data-calendario-dias className="grid grid-cols-7">
         {celdas.map(({ fecha, delMes }, idx) => {
           const fechaISO = aISO(fecha);
           const columna = idx % 7;
@@ -71,6 +72,9 @@ export function CalendarioGrid({ anio, mes, eventos, cumpleanos, diaSeleccionado
               key={fechaISO}
               type="button"
               onClick={() => onSeleccionarDia(fechaISO)}
+              aria-current={hoy ? "date" : undefined}
+              aria-pressed={seleccionado}
+              aria-label={compacto ? fecha.toLocaleDateString('es-BO', { dateStyle: 'full' }) + ", " + evs.length + " eventos y " + cums.length + " cumpleaños" : undefined}
               className={cn(
                 'group relative flex min-h-16 flex-col items-start gap-1.5 border-b border-r border-border/70 p-2 text-left transition-colors last:border-r-0 sm:min-h-28 sm:p-2.5',
                 esFinDeSemana(columna) && !colorAcento && 'bg-muted/25',
@@ -78,7 +82,7 @@ export function CalendarioGrid({ anio, mes, eventos, cumpleanos, diaSeleccionado
                 seleccionado && !colorAcento && 'bg-accent ring-1 ring-inset ring-primary/50'
               )}
               style={
-                colorAcento
+                !compacto && colorAcento
                   ? {
                       backgroundColor: `color-mix(in oklab, ${colorAcento} ${seleccionado ? 26 : 20}%, transparent)`,
                       ...(seleccionado ? { boxShadow: `inset 0 0 0 2px ${colorAcento}` } : undefined),
@@ -86,24 +90,24 @@ export function CalendarioGrid({ anio, mes, eventos, cumpleanos, diaSeleccionado
                   : undefined
               }
             >
-              {colorAcento && <span className="absolute inset-x-0 top-0 h-[3px]" style={{ backgroundColor: hoy ? 'var(--primary)' : colorAcento }} />}
-              {hoy && !colorAcento && <span className="absolute inset-x-0 top-0 h-[3px] rounded-full bg-primary" />}
-              <span
+              {!compacto && colorAcento && <span className="absolute inset-x-0 top-0 h-[3px]" style={{ backgroundColor: hoy ? 'var(--primary)' : colorAcento }} />}
+              {!compacto && hoy && !colorAcento && <span className="absolute inset-x-0 top-0 h-[3px] rounded-full bg-primary" />}
+              <span data-calendario-numero
                 className={cn(
                   'flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] transition-transform',
                   hoy
                     ? 'bg-primary font-bold text-primary-foreground shadow-sm shadow-primary/30'
-                    : colorAcento
+                    : colorAcento && !compacto
                       ? 'font-bold text-white shadow-sm group-hover:scale-105'
                       : 'font-medium group-hover:scale-105'
                 )}
-                style={colorAcento && !hoy ? { backgroundColor: colorAcento } : undefined}
+                style={colorAcento && !hoy && !compacto ? { backgroundColor: colorAcento } : undefined}
               >
                 {fecha.getDate()}
               </span>
 
               {/* Detalle completo: chips con ícono + título, visible desde sm hacia arriba. Se corta solo entre palabras (line-clamp), nunca a mitad de una palabra. */}
-              <div className="hidden w-full min-w-0 flex-col gap-1.5 sm:flex">
+              <div data-calendario-chips className="hidden w-full min-w-0 flex-col gap-1.5 sm:flex">
                 {hayCumples && (
                   <span
                     className="flex items-center gap-1.5 rounded-lg py-1 pr-2 pl-1.5 text-[11px] font-bold text-white shadow-sm"
@@ -133,8 +137,8 @@ export function CalendarioGrid({ anio, mes, eventos, cumpleanos, diaSeleccionado
               </div>
 
               {/* Compacto: puntitos de color, solo en mobile */}
-              <div className="flex flex-wrap items-center gap-1.5 sm:hidden">
-                {evs.slice(0, 4).map((e) => (
+              <div data-calendario-marcas className="flex flex-wrap items-center gap-1.5 sm:hidden">
+                {evs.slice(0, compacto ? 2 : 4).map((e) => (
                   <span key={e.id} className="h-2.5 w-2.5 rounded-full shadow-sm ring-1 ring-black/5" style={{ backgroundColor: e.color }} title={e.titulo} />
                 ))}
                 {hayCumples && <Cake className="h-4 w-4" style={{ color: 'var(--chart-4)' }} />}

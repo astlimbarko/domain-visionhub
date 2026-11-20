@@ -1,5 +1,5 @@
 import { withBasePath } from '@/utils/base-path';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { DEPARTAMENTO_META } from '@/utils/departamentos';
 
@@ -7,6 +7,7 @@ interface Props {
   titulo?: string;
   subtitulo?: string;
   accion?: ReactNode;
+  movilCdp?: boolean;
 }
 
 /**
@@ -18,22 +19,18 @@ interface Props {
  * padding de `<main>` en AppShell.tsx SOLO acá, no el layout global), imagen
  * con fade-in (evita el "salto" color-sólido → imagen), alto +10% en desktop.
  */
-export function EvangelismoBanner({ titulo = 'Evangelismo', subtitulo = 'Gestioná las metas y el seguimiento mensual', accion }: Props) {
-  const [bannerCargado, setBannerCargado] = useState(false);
-
+export function EvangelismoBanner({ titulo = 'Evangelismo', subtitulo = 'Gestioná las metas y el seguimiento mensual', accion, movilCdp = false }: Props) {
   return (
     <div
-      className="relative -mx-5 -mt-5 overflow-hidden rounded-none p-6 text-white shadow-xl shadow-[var(--brand-navy)]/25 sm:-mx-8 sm:-mt-8 sm:px-8 sm:py-[38px]"
+      className={cn("relative overflow-hidden rounded-none text-white", movilCdp
+        ? "cdp-evangelismo-banner"
+        : "-mx-5 -mt-5 p-6 shadow-xl shadow-[var(--brand-navy)]/25 sm:-mx-8 sm:-mt-8 sm:px-8 sm:py-[38px]")}
       style={{ backgroundColor: DEPARTAMENTO_META.EVANGELISMO.color }}
     >
       <img
         src={withBasePath("/evangelismo-banner.png")}
         alt=""
-        onLoad={() => setBannerCargado(true)}
-        className={cn(
-          'pointer-events-none absolute inset-0 h-full w-full object-cover object-left transition-opacity duration-500',
-          bannerCargado ? 'opacity-100' : 'opacity-0'
-        )}
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover object-left"
       />
       <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4">

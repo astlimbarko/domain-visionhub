@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react';
+import { withBasePath } from '@/utils/base-path';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useLocation } from 'react-router-dom';
 import { Phone, Plus, Search, UserRound, Users, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -44,6 +46,7 @@ const INDIGO = '#5856d6';
 
 /** Cuántas personas se muestran antes de "Mostrar más". */
 const LOTE = 12;
+const MIEMBROS_POR_PAGINA = 5;
 
 /** Color estable por estado, para el avatar y el acento de cada persona. */
 const COLOR_POR_ESTADO: Record<string, string> = { CRE: VERDE, NC: AZUL, SIM: AMBAR, REC: MORADO };
@@ -78,6 +81,8 @@ const OPCIONES_ORDEN: { value: Orden; label: string }[] = [
 
 interface Props {
   casaDePazId: string;
+  compacto?: boolean;
+  membresia?: ReactNode;
 }
 
 /**
@@ -86,12 +91,13 @@ interface Props {
  * sola) ni procedencia (no aporta cuando es obvio de qué CdP se trata). El
  * detalle abre el mismo FichaPersonaSheet que el resto de "Personas".
  */
-export function PersonasDeCdpVista({ casaDePazId }: Props) {
+export function PersonasDeCdpVista({ casaDePazId, compacto = false, membresia }: Props) {
   const { data: personas = [], isLoading } = usePersonasDeCdp(casaDePazId);
   const iglesiaActivaId = useAuthStore((s) => s.iglesiaActivaId) ?? undefined;
   const { data: edadMinimaCreyente } = useEdadMinimaCreyente(iglesiaActivaId);
   const { contextoActivo } = useContextoActivo();
   const esLiderCdp = contextoActivo?.rolUI === 'LIDER_CDP';
+  const [vista, setVista] = useState('personas');
   const [mostrarCrear, setMostrarCrear] = useState(false);
   const location = useLocation();
   // Se lee una sola vez al montar (lazy initializer) -- si la persona navega
@@ -111,11 +117,17 @@ export function PersonasDeCdpVista({ casaDePazId }: Props) {
   const [soloConMinisterio, setSoloConMinisterio] = useState(() => filtroInicial?.tipo === 'MINISTERIO');
   const [orden, setOrden] = useState<Orden>('NOMBRE');
   const [visibles, setVisibles] = useState(LOTE);
+  const [pagina, setPagina] = useState(1);
+
+  function reiniciarLista() {
+    setVisibles(LOTE);
+    setPagina(1);
+  }
   const [seleccionadaId, setSeleccionadaId] = useState<string>();
 
   function alternarEstado(sigla: string) {
     setEstados((actual) => (actual.length === 1 && actual[0] === sigla ? [] : [sigla]));
-    setVisibles(LOTE);
+    reiniciarLista();
   }
 
   function limpiarFiltrosRapidos() {
@@ -125,7 +137,7 @@ export function PersonasDeCdpVista({ casaDePazId }: Props) {
     setSoloSublideres(false);
     setSoloMenores(false);
     setSoloConMinisterio(false);
-    setVisibles(LOTE);
+    reiniciarLista();
   }
 
   const hayFiltroRapidoActivo =
@@ -182,70 +194,16 @@ export function PersonasDeCdpVista({ casaDePazId }: Props) {
     }
     return ordenadas;
   }, [personas, texto, estados, soloBautizados, rangoFiltro, soloSublideres, soloMenores, soloConMinisterio, edadMinimaCreyente, orden]);
-  const visiblesLista = filtradas.slice(0, visibles);
+  const totalPaginas = Math.max(1, Math.ceil(filtradas.length / MIEMBROS_POR_PAGINA));
+  const paginaActual = Math.min(pagina, totalPaginas);
+  const visiblesLista = compacto
+    ? filtradas.slice((paginaActual - 1) * MIEMBROS_POR_PAGINA, paginaActual * MIEMBROS_POR_PAGINA)
+    : filtradas.slice(0, visibles);
 
-  return (
-    <div className="flex flex-col gap-6">
-      <VolverAlDashboard />
-      {/* ── Hero: composición de la Casa de Paz ───────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-3xl px-6 py-6 sm:px-8" style={{ background: 'linear-gradient(135deg, var(--brand-navy) 0%, var(--brand-navy-soft) 100%)' }}>
-        <div className="pointer-events-none absolute -top-16 -right-12 h-52 w-52 rounded-full opacity-30 blur-3xl" style={{ background: INDIGO }} />
-        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-4">
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl" style={{ background: `linear-gradient(135deg, ${INDIGO}, color-mix(in oklab, ${INDIGO} 70%, #000))`, boxShadow: '0 10px 22px -8px rgba(0, 0, 0, 0.35)' }}>
-              <Users className="h-7 w-7 text-white" strokeWidth={2.1} />
-            </span>
-            <div>
-              <p className="text-[11px] font-semibold tracking-[0.16em] text-white/55 uppercase">Personas de mi Casa de Paz</p>
-              <h2 className="font-heading text-[28px] leading-none font-bold tracking-tight text-white">{personas.length}</h2>
-              <p className="mt-1.5 text-[13px] text-white/70">miembro{personas.length === 1 ? '' : 's'} vigente{personas.length === 1 ? '' : 's'}</p>
-            </div>
-          </div>
-          {composicion.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {composicion.map((c) => {
-                const activo = estados.length === 1 && estados[0] === c.sigla;
-                const clickable = c.sigla !== '—';
-                return (
-                  <button
-                    key={c.sigla}
-                    type="button"
-                    disabled={!clickable}
-                    aria-pressed={activo}
-                    onClick={() => clickable && alternarEstado(c.sigla)}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-medium text-white transition-colors ${clickable ? 'cursor-pointer hover:bg-white/20' : 'cursor-default'} ${activo ? 'bg-white/25' : 'bg-white/10'}`}
-                    style={activo ? { boxShadow: `0 0 0 1.5px color-mix(in oklab, ${c.color} 70%, white)` } : undefined}
-                    title={clickable ? `Filtrar por ${c.nombre}` : c.nombre}
-                  >
-                    <span className="h-2 w-2 rounded-full" style={{ background: c.color }} /> {c.count} {c.sigla}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* KAN-371 (2026-09-13): alta rápida acotada a Líder (no Sublíder) --
-          el insert de membresía usa RLS (fn_es_lider_cdp) que hoy no incluye
-          a Sublíder, y la RPC transaccional (fn_crear_persona_cdp) no
-          duplica ese chequeo a propósito, reusa la RLS existente. */}
-      {esLiderCdp && (
-        <div className="flex justify-end">
-          <Button onClick={() => setMostrarCrear(true)} className="gap-2 rounded-2xl bg-primary text-primary-foreground font-semibold shadow-md shadow-primary/20 hover:bg-primary/90">
-            <Plus className="h-4 w-4" /> Nueva persona
-          </Button>
-        </div>
-      )}
-
-      {/* ── Filtros ────────────────────────────────────────────────────────────── */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-        <div className="relative w-full flex-1 sm:min-w-[220px]">
-          <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground/60" />
-          <Input className="h-11 rounded-2xl border-border bg-muted/50 pl-10 text-[14px]" placeholder="Buscar por nombre o CI..." value={texto} onChange={(e) => { setTexto(e.target.value); setVisibles(LOTE); }} />
-        </div>
+  const controlesFiltro = (
+    <>
         {estadosDisponibles.length > 0 && (
-          <Select value={estados.length === 1 ? estados[0] : 'TODOS'} onValueChange={(v) => { setEstados(v === 'TODOS' ? [] : [v]); setVisibles(LOTE); }}>
+          <Select value={estados.length === 1 ? estados[0] : 'TODOS'} onValueChange={(v) => { setEstados(v === 'TODOS' ? [] : [v]); reiniciarLista(); }}>
             <SelectTrigger className="h-11 w-full rounded-2xl sm:w-40"><SelectValue placeholder="Estado" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="TODOS">Todos los estados</SelectItem>
@@ -257,31 +215,60 @@ export function PersonasDeCdpVista({ casaDePazId }: Props) {
             </SelectContent>
           </Select>
         )}
-        <Select value={rangoFiltro} onValueChange={(v) => { setRangoFiltro(v as 'TODOS' | RangoMiembro); setVisibles(LOTE); }}>
+        <Select value={rangoFiltro} onValueChange={(v) => { setRangoFiltro(v as 'TODOS' | RangoMiembro); reiniciarLista(); }}>
           <SelectTrigger className="h-11 w-full rounded-2xl sm:w-44"><SelectValue placeholder="Rango" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="TODOS">Cualquier rango</SelectItem>
             {OPCIONES_RANGO_MIEMBRO.map((o) => (<SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>))}
           </SelectContent>
         </Select>
-        <Select value={orden} onValueChange={(v) => setOrden(v as Orden)}>
+        <Select value={orden} onValueChange={(v) => { setOrden(v as Orden); reiniciarLista(); }}>
           <SelectTrigger className="h-11 w-full rounded-2xl sm:w-48"><SelectValue placeholder="Ordenar" /></SelectTrigger>
           <SelectContent>
             {OPCIONES_ORDEN.map((o) => (<SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>))}
           </SelectContent>
         </Select>
         <label className="flex items-center gap-2 text-[13px] text-muted-foreground">
-          <Switch checked={soloBautizados} onCheckedChange={(v) => { setSoloBautizados(v); setVisibles(LOTE); }} /> Bautizados
+          <Switch checked={soloBautizados} onCheckedChange={(v) => { setSoloBautizados(v); reiniciarLista(); }} /> Bautizados
         </label>
         <label className="flex items-center gap-2 text-[13px] text-muted-foreground">
-          <Switch checked={soloSublideres} onCheckedChange={(v) => { setSoloSublideres(v); setVisibles(LOTE); }} /> Sublíderes
+          <Switch checked={soloSublideres} onCheckedChange={(v) => { setSoloSublideres(v); reiniciarLista(); }} /> Sublíderes
         </label>
         <label className="flex items-center gap-2 text-[13px] text-muted-foreground">
-          <Switch checked={soloMenores} onCheckedChange={(v) => { setSoloMenores(v); setVisibles(LOTE); }} /> Menores
+          <Switch checked={soloMenores} onCheckedChange={(v) => { setSoloMenores(v); reiniciarLista(); }} /> Menores
         </label>
         <label className="flex items-center gap-2 text-[13px] text-muted-foreground">
-          <Switch checked={soloConMinisterio} onCheckedChange={(v) => { setSoloConMinisterio(v); setVisibles(LOTE); }} /> Con ministerio
+          <Switch checked={soloConMinisterio} onCheckedChange={(v) => { setSoloConMinisterio(v); reiniciarLista(); }} /> Con ministerio
         </label>
+    </>
+  );
+
+  const contenidoPersonas = (
+    <>
+      {/* KAN-371 (2026-09-13): alta rápida acotada a Líder (no Sublíder) --
+          el insert de membresía usa RLS (fn_es_lider_cdp) que hoy no incluye
+          a Sublíder, y la RPC transaccional (fn_crear_persona_cdp) no
+          duplica ese chequeo a propósito, reusa la RLS existente. */}
+      {esLiderCdp && (
+        <div className="flex justify-end">
+          <Button onClick={() => setMostrarCrear(true)} className="cdp-personas-nueva gap-2 rounded-2xl bg-primary text-primary-foreground font-semibold shadow-md shadow-primary/20 hover:bg-primary/90">
+            <Plus className="h-4 w-4" /> Nueva persona
+          </Button>
+        </div>
+      )}
+
+      {/* ── Filtros ────────────────────────────────────────────────────────────── */}
+      <div className="cdp-personas-busqueda flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+        <div className="relative w-full flex-1 sm:min-w-[220px]">
+          <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground/60" />
+          <Input className="h-11 rounded-2xl border-border bg-muted/50 pl-10 text-[14px]" aria-label="Buscar por nombre o CI" placeholder="Buscar por nombre o CI..." value={texto} onChange={(e) => { setTexto(e.target.value); reiniciarLista(); }} />
+        </div>
+        {compacto ? (
+          <details className="cdp-personas-filtros">
+            <summary>Filtros y orden</summary>
+            <div>{controlesFiltro}</div>
+          </details>
+        ) : controlesFiltro}
       </div>
 
       {hayFiltroRapidoActivo && (
@@ -295,8 +282,8 @@ export function PersonasDeCdpVista({ casaDePazId }: Props) {
       )}
 
       {/* ── Listado ────────────────────────────────────────────────────────────── */}
-      <section className="overflow-hidden rounded-2xl border border-border/60 bg-card">
-        <TarjetaHeader icon={Users} color={INDIGO} titulo="Miembros de la Casa de Paz" descripcion={`${filtradas.length} de ${personas.length} persona(s)`} />
+      <section className="cdp-personas-miembros overflow-hidden rounded-2xl border border-border/60 bg-card">
+        <TarjetaHeader icon={Users} emblema={compacto ? withBasePath("/mobile-cdp/icono-miembros.svg") : undefined} color={INDIGO} titulo="Miembros de la Casa de Paz" descripcion={`${filtradas.length} de ${personas.length} persona(s)`} />
         <div className="flex flex-col gap-2 p-5">
           {isLoading ? (
             Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-2xl" />)
@@ -315,7 +302,7 @@ export function PersonasDeCdpVista({ casaDePazId }: Props) {
                   <button
                     key={p.persona_id}
                     type="button"
-                    className="relative flex items-center gap-3 overflow-hidden rounded-xl border border-border/60 py-2 pr-2 pl-3.5 text-left shadow-[0_1px_5px_-2px_rgba(0,0,0,0.05)] transition-all hover:border-primary/30 hover:shadow-[0_6px_16px_-8px_rgba(0,0,0,0.18)]"
+                    className="cdp-personas-fila relative flex items-center gap-3 overflow-hidden rounded-xl border border-border/60 py-2 pr-2 pl-3.5 text-left shadow-[0_1px_5px_-2px_rgba(0,0,0,0.05)] transition-all hover:border-primary/30 hover:shadow-[0_6px_16px_-8px_rgba(0,0,0,0.18)]"
                     style={{ background: `color-mix(in oklab, ${color} 4%, var(--card))` }}
                     onClick={() => setSeleccionadaId(p.persona_id)}
                   >
@@ -369,7 +356,16 @@ export function PersonasDeCdpVista({ casaDePazId }: Props) {
                 );
               })}
 
-              {filtradas.length > visibles && (
+              {compacto && totalPaginas > 1 && (
+                <nav className="cdp-personas-paginacion" aria-label="Paginación de miembros">
+                  <Button type="button" variant="outline" disabled={paginaActual === 1}
+                    onClick={() => setPagina(paginaActual - 1)}>Anterior</Button>
+                  <span aria-live="polite">Página {paginaActual} de {totalPaginas}</span>
+                  <Button type="button" variant="outline" disabled={paginaActual === totalPaginas}
+                    onClick={() => setPagina(paginaActual + 1)}>Siguiente</Button>
+                </nav>
+              )}
+              {!compacto && filtradas.length > visibles && (
                 <Button variant="outline" className="mt-1 w-full rounded-xl" onClick={() => setVisibles((v) => v + LOTE)}>
                   Mostrar más ({filtradas.length - visibles} restantes)
                 </Button>
@@ -389,6 +385,65 @@ export function PersonasDeCdpVista({ casaDePazId }: Props) {
           onCreada={(id) => setSeleccionadaId(id)}
         />
       )}
+    </>
+  );
+
+  return (
+    <div data-cdp-personas-lista={compacto || undefined} className="flex flex-col gap-6">
+      <VolverAlDashboard />
+      {/* ── Hero: composición de la Casa de Paz ───────────────────────────────── */}
+      <div className="cdp-personas-resumen relative overflow-hidden rounded-3xl px-6 py-6 sm:px-8" style={{ background: 'linear-gradient(135deg, var(--brand-navy) 0%, var(--brand-navy-soft) 100%)' }}>
+        <div className="pointer-events-none absolute -top-16 -right-12 h-52 w-52 rounded-full opacity-30 blur-3xl" style={{ background: INDIGO }} />
+        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-4">
+            {!compacto && <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl" style={{ background: `linear-gradient(135deg, ${INDIGO}, color-mix(in oklab, ${INDIGO} 70%, #000))`, boxShadow: '0 10px 22px -8px rgba(0, 0, 0, 0.35)' }}>
+              <Users className="h-7 w-7 text-white" strokeWidth={2.1} />
+            </span>}
+            <div>
+              {!compacto && <p className="text-[11px] font-semibold tracking-[0.16em] text-white/55 uppercase">Personas de mi Casa de Paz</p>}
+              <h2 className={`font-heading text-[28px] leading-none font-bold tracking-tight ${compacto ? "text-foreground" : "text-white"}`}>{personas.length}</h2>
+              <p className={`mt-1.5 text-[13px] ${compacto ? "text-muted-foreground" : "text-white/70"}`}>miembro{personas.length === 1 ? '' : 's'} vigente{personas.length === 1 ? '' : 's'}</p>
+            </div>
+          </div>
+          {composicion.length > 0 && (
+            <div className="cdp-personas-estados flex flex-wrap gap-2">
+              {composicion.map((c) => {
+                const activo = estados.length === 1 && estados[0] === c.sigla;
+                const clickable = c.sigla !== '—';
+                return (
+                  <button
+                    key={c.sigla}
+                    type="button"
+                    disabled={!clickable}
+                    aria-pressed={activo}
+                    onClick={() => {
+                      if (!clickable) return;
+                      alternarEstado(c.sigla);
+                      if (compacto) setVista('personas');
+                    }}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-medium ${compacto ? "text-foreground" : "text-white"} transition-colors ${clickable ? 'cursor-pointer hover:bg-white/20' : 'cursor-default'} ${activo ? 'bg-white/25' : 'bg-white/10'}`}
+                    style={activo ? { boxShadow: `0 0 0 1.5px color-mix(in oklab, ${c.color} 70%, white)` } : undefined}
+                    title={clickable ? `Filtrar por ${c.nombre}` : c.nombre}
+                  >
+                    <span className="h-2 w-2 rounded-full" style={{ background: c.color }} /> {c.count} {c.sigla}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {compacto && membresia ? (
+        <Tabs value={vista} onValueChange={setVista} className="cdp-personas-tabs min-w-0 gap-4">
+          <TabsList aria-label="Secciones de Personas" className="grid grid-cols-2 gap-1 p-1">
+            <TabsTrigger value="personas" className="min-h-11">Personas</TabsTrigger>
+            <TabsTrigger value="membresia" className="min-h-11">Membresía</TabsTrigger>
+          </TabsList>
+          <TabsContent value="personas">{contenidoPersonas}</TabsContent>
+          <TabsContent value="membresia">{membresia}</TabsContent>
+        </Tabs>
+      ) : contenidoPersonas}
     </div>
   );
 }

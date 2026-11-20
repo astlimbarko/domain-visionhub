@@ -8,14 +8,16 @@ import { MembresiaTabla } from '@/components/personas/MembresiaTabla';
 interface Props {
   casaDePazId: string;
   casaDePazEtiqueta?: string;
+  compacto?: boolean;
 }
 
-export function MembresiaCdp({ casaDePazId, casaDePazEtiqueta }: Props) {
+export function MembresiaCdp({ casaDePazId, casaDePazEtiqueta, compacto = false }: Props) {
   const iglesiaActivaId = useAuthStore((s) => s.iglesiaActivaId) ?? undefined;
   const iglesiaNombre = useAuthStore((s) => s.iglesias.find((i) => i.id === iglesiaActivaId)?.nombre) ?? 'Centro de Vida';
 
   return (
     <MembresiaTabla
+      compacto={compacto}
       iglesiaId={iglesiaActivaId}
       casaDePazId={casaDePazId}
       casaDePazEtiqueta={casaDePazEtiqueta}

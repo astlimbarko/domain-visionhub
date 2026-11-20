@@ -1,24 +1,60 @@
-/* Only the shell around the isolated leader home, below the mobile boundary. */
+/* El encuadre de Inicio se aplica desde que cambia la ruta. */
 @media (max-width: 767px) {
-  html:has([data-mobile-leader-home="true"] [data-leader-mobile-host]) {
-    scrollbar-gutter: auto;
-    overflow-y: auto;
+  html:has([data-preview-panel="lider-cdp"][data-mobile-leader="true"]) {
+    scrollbar-gutter: stable;
+    overflow-y: scroll;
   }
-  [data-mobile-leader-home="true"]:has([data-leader-mobile-host]) {
-    width: 100vw;
+
+
+  [data-mobile-leader-home="true"] {
+    --cdp-home-page: #fafaff;
+    width: 100%;
     min-width: 0;
+    background: var(--cdp-home-page);
   }
-  [data-mobile-leader-home="true"]:has([data-leader-mobile-host]) aside,
-  [data-mobile-leader-home="true"]:has([data-leader-mobile-host])
-    [data-cdp-part$="header"],
-  [data-mobile-leader-home="true"]:has([data-leader-mobile-host])
-    .cdp-bottom-nav {
+
+  .dark [data-mobile-leader-home="true"] {
+    --cdp-home-page: #0c1524;
+  }
+
+  [data-mobile-leader-home="true"] > [data-cdp-part="sidebar"],
+  [data-mobile-leader-home="true"] [data-cdp-part$="header"] {
     display: none !important;
   }
-  [data-mobile-leader-home="true"]:has([data-leader-mobile-host]) .cdp-content {
+
+  [data-mobile-leader-home="true"] .cdp-content {
     padding: 0 !important;
     height: auto !important;
     min-width: 0;
-    background: transparent;
+    background: var(--cdp-home-page);
+  }
+}
+
+@media (max-width: 767px) {
+  [data-preview-panel="lider-cdp-drawer"] .cdp-drawer-emblem {
+    display: grid;
+    place-items: center;
+    flex: 0 0 46px;
+    width: 46px;
+    height: 46px;
+  }
+
+  [data-preview-panel="lider-cdp-drawer"] .cdp-drawer-emblem-art {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    color: #fff;
+    background-image:
+      radial-gradient(ellipse at 10% -20%, rgb(255 255 255 / 25%) 0 50%, transparent 51%),
+      radial-gradient(ellipse at 110% 120%, rgb(255 255 255 / 16%) 0 55%, transparent 56%),
+      linear-gradient(145deg, transparent 20%, rgb(0 0 0 / 38%) 100%);
+  }
+
+  [data-preview-panel="lider-cdp-drawer"] a:has(> .cdp-drawer-emblem) > span:last-child {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
   }
 }

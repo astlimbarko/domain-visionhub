@@ -1,3 +1,4 @@
+import { withBasePath } from '@/utils/base-path';
 // VisionHub -- KAN-386/389 seguimiento (2026-09-17, pedido explícito del
 // owner): componente de verdad reutilizable, no una copia -- antes existían
 // 2 archivos casi idénticos (AfirmacionPersonas.tsx para Supervisión,
@@ -84,6 +85,7 @@ import type { MembresiaResultadoBusqueda } from '@/types/persona.types';
 import { exportarMembresiaAfirmacionPdf, type FilaMembresiaPdf } from '@/utils/exportarMembresiaAfirmacionPdf';
 
 const POR_PAGINA = 50;
+const POR_PAGINA_MOVIL = 5;
 const LIMITE_EXPORTACION = 5000;
 const TODAS_LAS_REDES = '__todas__';
 const TODAS_LAS_CDP = '__todas__';
@@ -497,9 +499,10 @@ interface Props {
   descripcion?: string;
   /** KAN-497 paso 8: solo personas con membresía completada (Afirmación › Miembros). */
   soloMiembros?: boolean;
+  compacto?: boolean;
 }
 
-export function MembresiaTabla({ iglesiaId, casaDePazId, casaDePazEtiqueta, iglesiaNombre, titulo = 'Membresía', descripcion, soloMiembros = false }: Props) {
+export function MembresiaTabla({ iglesiaId, casaDePazId, casaDePazEtiqueta, iglesiaNombre, titulo = 'Membresía', descripcion, soloMiembros = false, compacto = false }: Props) {
   const scoped = !!casaDePazId;
   const queryClient = useQueryClient();
   const [textoInput, setTextoInput] = useState('');
@@ -518,6 +521,7 @@ export function MembresiaTabla({ iglesiaId, casaDePazId, casaDePazEtiqueta, igle
   const [cargoCensoFiltro, setCargoCensoFiltro] = useState<CargoCensoFiltro>();
   const [rangoEdadFiltro, setRangoEdadFiltro] = useState<RangoEdadFiltro>();
   const [pagina, setPagina] = useState(1);
+  const [filaAbierta, setFilaAbierta] = useState<string | null>(null);
   const [orden, setOrden] = useState<{ columna: ColumnaOrden; direccion: DireccionOrden } | null>(null);
   const [personaSeleccionadaId, setPersonaSeleccionadaId] = useState<string>();
   const [exportando, setExportando] = useState(false);
@@ -671,7 +675,10 @@ export function MembresiaTabla({ iglesiaId, casaDePazId, casaDePazEtiqueta, igle
   }
 
   const { data: estadisticas, isLoading: cargandoEstadisticas } = useEstadisticasPersonasAfirmacion(iglesiaId, casaDePazId, filtros, texto);
-  const { data, isLoading, isFetching } = useBuscarMembresiaAfirmacion(iglesiaId, texto, pagina, POR_PAGINA, filtros);
+  const porPagina = compacto ? POR_PAGINA_MOVIL : POR_PAGINA;
+  const inicioPagina = (pagina - 1) * porPagina;
+  const paginaConsulta = Math.floor(inicioPagina / POR_PAGINA) + 1;
+  const { data, isLoading, isFetching } = useBuscarMembresiaAfirmacion(iglesiaId, texto, paginaConsulta, POR_PAGINA, filtros);
 
   useEffect(() => {
     if (!isFetching) setFiltroEnCurso(null);
@@ -679,13 +686,14 @@ export function MembresiaTabla({ iglesiaId, casaDePazId, casaDePazEtiqueta, igle
 
   const resultados = useMemo(() => data?.resultados ?? [], [data]);
   const total = data?.total ?? 0;
-  const totalPaginas = Math.max(1, Math.ceil(total / POR_PAGINA));
+  const totalPaginas = Math.max(1, Math.ceil(total / porPagina));
 
   const filasOrdenadas = useMemo(() => {
-    if (!orden) return resultados;
-    const signo = orden.direccion === 'asc' ? 1 : -1;
-    return [...resultados].sort((a, b) => signo * comparar(a, b, orden.columna));
-  }, [resultados, orden]);
+    const signo = orden?.direccion === "desc" ? -1 : 1;
+    const ordenadas = orden ? [...resultados].sort((a, b) => signo * comparar(a, b, orden.columna)) : resultados;
+    const inicioLote = inicioPagina % POR_PAGINA;
+    return ordenadas.slice(inicioLote, inicioLote + porPagina);
+  }, [resultados, orden, inicioPagina, porPagina]);
 
   function ordenarPor(columna: ColumnaOrden) {
     setOrden((actual) => {
@@ -773,15 +781,58 @@ export function MembresiaTabla({ iglesiaId, casaDePazId, casaDePazEtiqueta, igle
   // distinto para cada uno. Achicado de 1100/1400px a 900px acorde.
   const anchoTabla = vistaAmpliada ? 'min-w-[2200px]' : 'min-w-[900px]';
 
-  return (
-    <div className="flex flex-col gap-6">
-      {/* KAN-401 seguimiento (2026-09-20, pedido explícito del owner):
-          8 categorías de filtro en filas compactas -- se sacó "Por
-          URL"/"Por formulario" (ya no hacían falta) y se sumaron Efesios,
-          Ministerios, Cargos de censo y Edad. Chips de una sola línea
-          (antes 2) para que entren las 26 en total sin ocupar demasiado.
-          KAN-474 (preview v5, pedido explícito del owner): gap entre
-          categorías achicado de gap-3 a gap-1.5 -- se veía muy separado. */}
+  function puntosAfirmacion(p: MembresiaResultadoBusqueda) {
+    return (
+    <div className="flex items-center justify-center gap-2">
+      <PuntoAfirmacion
+        abierta={puntoAfirmacionAbierto === `${p.id}:cuartito`}
+        onAbrirCambio={(a) => setPuntoAfirmacionAbierto(a ? `${p.id}:cuartito` : null)}
+        onClickPunto={() =>
+          setPuntoAfirmacionAbierto((actual) => (esTactil && actual === `${p.id}:cuartito` ? null : `${p.id}:cuartito`))
+        }
+        hecho={false}
+        deshabilitado
+        ariaLabel="Cuartito de bienvenida"
+        tooltipContenido={<span>Cuartito de bienvenida -- todavía no se registra este paso (KAN-477)</span>}
+      />
+      <PuntoAfirmacion
+        abierta={puntoAfirmacionAbierto === `${p.id}:fiesta`}
+        onAbrirCambio={(a) => setPuntoAfirmacionAbierto(a ? `${p.id}:fiesta` : null)}
+        onClickPunto={() =>
+          setPuntoAfirmacionAbierto((actual) => (esTactil && actual === `${p.id}:fiesta` ? null : `${p.id}:fiesta`))
+        }
+        hecho={false}
+        deshabilitado
+        ariaLabel="Fiesta de bienvenida"
+        tooltipContenido={<span>Fiesta de bienvenida -- todavía no se registra este paso (KAN-478)</span>}
+      />
+      <PuntoAfirmacion
+        abierta={puntoAfirmacionAbierto === `${p.id}:bautizado`}
+        onAbrirCambio={(a) => setPuntoAfirmacionAbierto(a ? `${p.id}:bautizado` : null)}
+        onClickPunto={() =>
+          setPuntoAfirmacionAbierto((actual) => (esTactil && actual === `${p.id}:bautizado` ? null : `${p.id}:bautizado`))
+        }
+        hecho={p.bautizado}
+        ariaLabel="Bautizado"
+        tooltipContenido={<span>{p.bautizado ? formatBautismo(p) : 'Bautizado -- No'}</span>}
+      />
+      <PuntoAfirmacion
+        abierta={puntoAfirmacionAbierto === `${p.id}:rsil`}
+        onAbrirCambio={(a) => setPuntoAfirmacionAbierto(a ? `${p.id}:rsil` : null)}
+        onClickPunto={() =>
+          setPuntoAfirmacionAbierto((actual) => (esTactil && actual === `${p.id}:rsil` ? null : `${p.id}:rsil`))
+        }
+        hecho={false}
+        deshabilitado
+        ariaLabel="RSIL"
+        tooltipContenido={<span>RSIL -- esta vista todavía no trae la fecha del retiro</span>}
+      />
+    </div>
+    );
+  }
+
+  const filtrosMembresia = (
+    <>
       {cargandoEstadisticas ? (
         <div className="flex flex-col gap-1.5">
           {Array.from({ length: scoped ? 5 : 10 }).map((_, i) => (
@@ -1017,15 +1068,35 @@ export function MembresiaTabla({ iglesiaId, casaDePazId, casaDePazEtiqueta, igle
           )}
         </div>
       )}
+    </>
+  );
+
+  return (
+    <div data-cdp-membresia={compacto || undefined} className="flex flex-col gap-6">
+      {/* KAN-401 seguimiento (2026-09-20, pedido explícito del owner):
+          8 categorías de filtro en filas compactas -- se sacó "Por
+          URL"/"Por formulario" (ya no hacían falta) y se sumaron Efesios,
+          Ministerios, Cargos de censo y Edad. Chips de una sola línea
+          (antes 2) para que entren las 26 en total sin ocupar demasiado.
+          KAN-474 (preview v5, pedido explícito del owner): gap entre
+          categorías achicado de gap-3 a gap-1.5 -- se veía muy separado. */}
+      {compacto ? (
+        <details className="cdp-personas-filtros">
+          <summary>Filtros de membresía</summary>
+          <div>{filtrosMembresia}</div>
+        </details>
+      ) : filtrosMembresia}
 
       <section className="overflow-hidden rounded-2xl border border-border/60 bg-card">
         <TarjetaHeader
           icon={Users}
-          color={AZUL}
+          emblema={compacto ? withBasePath("/mobile-cdp/icono-membresia.svg") : undefined}
+          color={compacto ? "#5e6d9c" : AZUL}
           titulo={titulo}
-          descripcion={descripcion ?? 'Datos principales -- click en una fila para ver la ficha completa.'}
+          descripcion={compacto ? 'Consultá el estado de cada persona' : descripcion ?? 'Datos principales -- click en una fila para ver la ficha completa.'}
           accion={
-            <div className="flex gap-2">
+            <div className="cdp-membresia-acciones flex gap-2">
+              {!compacto && (
               <Button
                 variant={vistaAmpliada ? 'default' : 'outline'}
                 size="sm"
@@ -1035,6 +1106,7 @@ export function MembresiaTabla({ iglesiaId, casaDePazId, casaDePazEtiqueta, igle
                 {vistaAmpliada ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
                 {vistaAmpliada ? 'Vista reducida' : 'Vista ampliada'}
               </Button>
+              )}
               <Button variant="outline" size="sm" className="gap-1.5" disabled={exportandoPdf || total === 0} onClick={exportarPdf}>
                 <FileText className="h-3.5 w-3.5" />
                 {exportandoPdf ? 'Generando...' : 'Exportar PDF'}
@@ -1118,9 +1190,72 @@ export function MembresiaTabla({ iglesiaId, casaDePazId, casaDePazEtiqueta, igle
                 </Button>
               )}
             </div>
+          ) : compacto ? (
+            <div className="cdp-membresia-lista" aria-busy={isFetching}>
+              <div className="cdp-membresia-orden" aria-label="Orden de las personas">
+                <Button type="button" variant="ghost" aria-pressed={orden?.columna === 'nombre_completo'}
+                  onClick={() => ordenarPor('nombre_completo')}>
+                  Nombre {orden?.columna === 'nombre_completo' ? (orden.direccion === 'asc' ? '↑' : '↓') : ''}
+                </Button>
+                <Button type="button" variant="ghost" aria-pressed={orden?.columna === 'membresia_completada'}
+                  onClick={() => ordenarPor('membresia_completada')}>
+                  Estado {orden?.columna === 'membresia_completada' ? (orden.direccion === 'asc' ? '↑' : '↓') : ''}
+                </Button>
+              </div>
+              {filasOrdenadas.map((p) => {
+                const abierto = filaAbierta === p.id;
+                const iniciales = p.nombre_completo.trim().split(/\s+/).slice(0, 2).map((parte) => parte[0]).join('').toUpperCase();
+                const cumple = p.fecha_nacimiento ? fechaCumpleEnPeriodo(p.fecha_nacimiento, cumpleanosFiltro) : null;
+                const datos = [
+                  ['CI', p.ci],
+                  ['Edad', p.edad == null ? null : p.edad + (p.edad === 1 ? ' año' : ' años')],
+                  ['Rango', p.rango_miembro ? RANGO_MIEMBRO_LABEL[p.rango_miembro] : null],
+                  ['Estado civil', p.estado_civil ? ESTADO_CIVIL_LABELS[p.estado_civil as EstadoCivil] : null],
+                  ['Correo', p.correo],
+                  ['Casa de Paz', p.es_lider_cdp ? 'Líder' : p.es_sublider_cdp ? 'Sublíder' : null],
+                  ['Red', p.es_lider_red ? 'Líder' : p.es_sublider_red ? 'Sublíder' : null],
+                  ['Discipulado', p.discipulados],
+                  ['Cónyuge', p.conyuge_nombre],
+                  ['Familiares', p.familiares],
+                ];
+                return (
+                  <article key={p.id} className="cdp-membresia-persona">
+                    <div className="cdp-membresia-resumen-persona">
+                      <span className="cdp-membresia-avatar" aria-hidden="true">{iniciales || <Users size={17} />}</span>
+                      <div>
+                        <h3>{p.nombre_completo}</h3>
+                        <div className="cdp-membresia-etiquetas">
+                          <span data-completa={p.membresia_completada}>
+                            {p.membresia_completada ? 'Membresía completa' : 'Membresía incompleta'}
+                          </span>
+                          {p.estado_sigla && <span>{p.estado_sigla}</span>}
+                        </div>
+                        {cumple && <p className="cdp-membresia-cumple"><Cake size={14} aria-hidden="true" /> {fechaLegibleConDia(cumple)}</p>}
+                      </div>
+                    </div>
+                    <div className="cdp-membresia-fila-acciones">
+                      <Button type="button" variant="ghost" aria-expanded={abierto}
+                        onClick={() => setFilaAbierta(abierto ? null : p.id)}>
+                        {abierto ? 'Ocultar detalles' : 'Ver detalles'}
+                      </Button>
+                      <Button type="button" variant="outline" onClick={() => setPersonaSeleccionadaId(p.id)}>Ver ficha</Button>
+                    </div>
+                    {abierto && (
+                      <dl className="cdp-membresia-detalles">
+                        {datos.filter(([, valor]) => valor != null && valor !== '').map(([nombre, valor]) => (
+                          <div key={nombre}><dt>{nombre}</dt><dd>{valor}</dd></div>
+                        ))}
+                        {p.telefono_principal && <div><dt>Teléfono</dt><dd><CeldaTelefono telefono={p.telefono_principal} /></dd></div>}
+                        <div><dt>Afirmación</dt><dd>{puntosAfirmacion(p)}</dd></div>
+                      </dl>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
           ) : (
             <>
-              <div ref={scrollArribaRef} onScroll={sincronizarDesdeArriba} className="overflow-x-auto">
+              <div ref={scrollArribaRef} onScroll={sincronizarDesdeArriba} className="cdp-membresia-scroll overflow-x-auto">
                 <div className={cn('h-px', anchoTabla)} />
               </div>
               <div
@@ -1205,7 +1340,7 @@ export function MembresiaTabla({ iglesiaId, casaDePazId, casaDePazEtiqueta, igle
                         onMouseEnter={() => precargarFicha(p.id)}
                         className="cursor-pointer border-t border-border/50 hover:bg-muted/40"
                       >
-                        <td className="px-2 py-2 text-muted-foreground tabular-nums">{(pagina - 1) * POR_PAGINA + i + 1}</td>
+                        <td className="px-2 py-2 text-muted-foreground tabular-nums">{inicioPagina + i + 1}</td>
                         {/* KAN-474 (preview v5, pedido explícito del owner): "Nombre" e
                             "Identidad" se fusionan en una sola celda -- nombre, Sexo/Edad/
                             torta (v4), CI + Estado (SSVA) + Estado civil, Teléfono + correo,
@@ -1320,51 +1455,7 @@ export function MembresiaTabla({ iglesiaId, casaDePazId, casaDePazEtiqueta, igle
                             dato real disponible en esta vista -- ver comentario en
                             PuntoAfirmacion, siempre deshabilitados a propósito. */}
                         <td className="px-2 py-2" onClick={(e) => e.stopPropagation()}>
-                          <div className="flex items-center justify-center gap-2">
-                            <PuntoAfirmacion
-                              abierta={puntoAfirmacionAbierto === `${p.id}:cuartito`}
-                              onAbrirCambio={(a) => setPuntoAfirmacionAbierto(a ? `${p.id}:cuartito` : null)}
-                              onClickPunto={() =>
-                                setPuntoAfirmacionAbierto((actual) => (esTactil && actual === `${p.id}:cuartito` ? null : `${p.id}:cuartito`))
-                              }
-                              hecho={false}
-                              deshabilitado
-                              ariaLabel="Cuartito de bienvenida"
-                              tooltipContenido={<span>Cuartito de bienvenida -- todavía no se registra este paso (KAN-477)</span>}
-                            />
-                            <PuntoAfirmacion
-                              abierta={puntoAfirmacionAbierto === `${p.id}:fiesta`}
-                              onAbrirCambio={(a) => setPuntoAfirmacionAbierto(a ? `${p.id}:fiesta` : null)}
-                              onClickPunto={() =>
-                                setPuntoAfirmacionAbierto((actual) => (esTactil && actual === `${p.id}:fiesta` ? null : `${p.id}:fiesta`))
-                              }
-                              hecho={false}
-                              deshabilitado
-                              ariaLabel="Fiesta de bienvenida"
-                              tooltipContenido={<span>Fiesta de bienvenida -- todavía no se registra este paso (KAN-478)</span>}
-                            />
-                            <PuntoAfirmacion
-                              abierta={puntoAfirmacionAbierto === `${p.id}:bautizado`}
-                              onAbrirCambio={(a) => setPuntoAfirmacionAbierto(a ? `${p.id}:bautizado` : null)}
-                              onClickPunto={() =>
-                                setPuntoAfirmacionAbierto((actual) => (esTactil && actual === `${p.id}:bautizado` ? null : `${p.id}:bautizado`))
-                              }
-                              hecho={p.bautizado}
-                              ariaLabel="Bautizado"
-                              tooltipContenido={<span>{p.bautizado ? formatBautismo(p) : 'Bautizado -- No'}</span>}
-                            />
-                            <PuntoAfirmacion
-                              abierta={puntoAfirmacionAbierto === `${p.id}:rsil`}
-                              onAbrirCambio={(a) => setPuntoAfirmacionAbierto(a ? `${p.id}:rsil` : null)}
-                              onClickPunto={() =>
-                                setPuntoAfirmacionAbierto((actual) => (esTactil && actual === `${p.id}:rsil` ? null : `${p.id}:rsil`))
-                              }
-                              hecho={false}
-                              deshabilitado
-                              ariaLabel="RSIL"
-                              tooltipContenido={<span>RSIL -- esta vista todavía no trae la fecha del retiro</span>}
-                            />
-                          </div>
+                          {puntosAfirmacion(p)}
                         </td>
                         <td className="px-2 py-2 text-muted-foreground">{p.discipulados ?? '—'}</td>
                         {/* KAN-474 (preview v3): Familia nueva -- Cónyuge + Familiares. */}
@@ -1403,7 +1494,7 @@ export function MembresiaTabla({ iglesiaId, casaDePazId, casaDePazEtiqueta, igle
           )}
 
           {!isLoading && filasOrdenadas.length > 0 && totalPaginas > 1 && (
-            <div className="flex items-center justify-center gap-3 text-[13px]">
+            <nav aria-label="Paginación de membresía" className="cdp-membresia-paginacion flex items-center justify-center gap-3 text-[13px]">
               <Button
                 variant="outline"
                 size="icon"
@@ -1414,8 +1505,8 @@ export function MembresiaTabla({ iglesiaId, casaDePazId, casaDePazEtiqueta, igle
               >
                 <ChevronLeft className="h-4 w-4" />
               </Button>
-              <span className="font-medium text-muted-foreground">
-                {pagina} <span className="text-muted-foreground/60">de {totalPaginas}</span>
+              <span aria-live="polite" className="font-medium text-muted-foreground">
+                {compacto && "Página "}{pagina} <span className="text-muted-foreground/60">de {totalPaginas}</span>
               </span>
               <Button
                 variant="outline"
@@ -1427,7 +1518,7 @@ export function MembresiaTabla({ iglesiaId, casaDePazId, casaDePazEtiqueta, igle
               >
                 <ChevronRight className="h-4 w-4" />
               </Button>
-            </div>
+            </nav>
           )}
         </div>
       </section>

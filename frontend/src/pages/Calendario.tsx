@@ -1,3 +1,9 @@
+import { CargandoVistaCdp, useCargaInicialCdp } from '@/preview-ui/mobile-cdp/CargandoVistaCdp';
+import { EMBLEMAS_CDP } from '@/preview-ui/mobile-cdp/emblemas';
+import { withBasePath } from '@/utils/base-path';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import { LEADER_MOBILE_QUERY } from '@/preview-ui/mobile-cdp/menu-context';
+import '@/preview-ui/mobile-cdp/calendario-cdp.css';
 import { useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Cake, CalendarClock, CalendarDays, ChevronLeft, ChevronRight, Globe2, Plus, Trash2 } from 'lucide-react';
@@ -11,7 +17,7 @@ import { ConfirmarQuitarDialog } from '@/components/shared/ConfirmarQuitarDialog
 import { useAuthStore } from '@/store/auth.store';
 import { useContextoActivo } from '@/hooks/useContextoActivo';
 import { useEsMobile } from '@/hooks/useEsMobile';
-import { Sheet, SheetContent } from '@/components/ui/sheet';
+import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import {
   useCrearEvento,
   useCumpleanosMes,
@@ -43,6 +49,10 @@ export function Calendario() {
   const { contextoActivo } = useContextoActivo();
   const rolUI = contextoActivo?.rolUI ?? null;
   const esMobile = useEsMobile();
+  const anchoMovilLider = useMediaQuery(LEADER_MOBILE_QUERY);
+  const calendarioMovil = anchoMovilLider && rolUI === 'LIDER_CDP';
+  const detalleEnPanel = esMobile || calendarioMovil;
+  const botonDia = useRef<HTMLElement | null>(null);
 
   const { data: misCasas, isLoading: cargandoCasas } = useMisCasasDePaz(personaId);
   // El Supervisor puede administrar el calendario de su iglesia, o el de una
@@ -116,6 +126,7 @@ export function Calendario() {
   // detalle del día, 2do toque (botón "Agregar" en esa tarjeta) = recién ahí
   // se abre el formulario.
   function manejarSeleccionarDia(fecha: string) {
+    if (calendarioMovil && document.activeElement instanceof HTMLElement) botonDia.current = document.activeElement;
     setDiaSeleccionado(fecha);
   }
 
@@ -137,6 +148,9 @@ export function Calendario() {
   // pese a tener "Calendario" en su menú. Acá entra a su propio calendario de
   // Red -- eventos que fija se ven en todas las CdP de su Red (fn_eventos_cdp
   // ya los mezclaba; ver CalendarioRed).
+  const cargandoVista = useCargaInicialCdp(calendarioMovil, cargandoCasas || cargandoEventos, EMBLEMAS_CDP.calendario);
+  if (cargandoVista) return <CargandoVistaCdp />;
+
   if (rolUI === 'LIDER_RED') {
     const redId = contextoActivo?.alcance === 'RED' ? contextoActivo.redId : undefined;
     if (!redId) {
@@ -210,7 +224,7 @@ export function Calendario() {
         titulo={fechaLegible(diaSeleccionado)}
         descripcion={
           eventosDelDiaSeleccionado.length + cumpleanosDelDiaSeleccionado.length > 0
-            ? `${eventosDelDiaSeleccionado.length + cumpleanosDelDiaSeleccionado.length} para hoy`
+            ? `${eventosDelDiaSeleccionado.length + cumpleanosDelDiaSeleccionado.length} en este día`
             : 'Sin eventos ni cumpleaños'
         }
         accion={
@@ -279,21 +293,27 @@ export function Calendario() {
   );
 
   return (
-    <div ref={contenedorRef} className="flex flex-col gap-6">
-      <div className="flex justify-end gap-2">
+    <div ref={contenedorRef} className="flex flex-col gap-6" data-calendario-cdp={calendarioMovil || undefined}>
+      {calendarioMovil && (
+        <div className="calendario-cdp-identidad">
+          <img src={withBasePath(EMBLEMAS_CDP.calendario)} alt="" width={44} height={44} />
+          <h1 className="calendario-cdp-titulo">Calendario</h1>
+        </div>
+      )}
+      <div className="calendario-cdp-acciones flex justify-end gap-2">
         <DescargarPdfButton contenedorRef={contenedorRef} nombreArchivo="calendario" />
-        <Button onClick={() => setDialogoAbierto(true)} className="gap-2 rounded-xl shadow-sm shadow-primary/20 active:scale-[0.98]">
+        <Button onClick={() => setDialogoAbierto(true)} className="calendario-cdp-nuevo gap-2 rounded-xl shadow-sm shadow-primary/20 active:scale-[0.98]">
           <Plus className="h-4 w-4" />
           Nuevo evento
         </Button>
       </div>
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-border/60 bg-muted/20 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-2 sm:pl-4">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="calendario-cdp-controles flex flex-col gap-3 rounded-2xl border border-border/60 bg-muted/20 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-2 sm:pl-4">
+        <div className="calendario-cdp-mes flex flex-wrap items-center gap-2">
           <Button variant="ghost" size="icon" className="rounded-xl" onClick={irMesAnterior} aria-label="Mes anterior">
             <ChevronLeft className="h-4 w-4" />
           </Button>
-          <span className="flex w-36 items-center justify-center gap-1.5 text-center text-sm font-semibold tracking-tight capitalize">
+          <span aria-live={calendarioMovil ? "polite" : undefined} className="flex w-36 items-center justify-center gap-1.5 text-center text-sm font-semibold tracking-tight capitalize">
             {nombreMes(anio, mes)}
             {actualizandoEventos && !cargandoEventos && <Spinner className="h-3 w-3 text-muted-foreground" />}
           </span>
@@ -303,7 +323,24 @@ export function Calendario() {
         </div>
 
         {/* Requisito 3.4: filtrar por tipo de evento. Los chips también sirven de leyenda de colores. */}
-        {tipos.length > 0 && (
+        {calendarioMovil && (
+          <div className="calendario-cdp-filtros">
+            <Button type="button" variant="ghost" onClick={() => {
+              setAnio(hoy.getFullYear());
+              setMes(hoy.getMonth());
+            }}>Hoy</Button>
+            {tipos.length > 0 && (
+              <label>
+                <span className="sr-only">Filtrar por tipo de evento</span>
+                <select value={filtroTipoId ?? ''} onChange={(event) => setFiltroTipoId(event.target.value || undefined)}>
+                  <option value="">Todos los eventos</option>
+                  {tipos.map((tipo) => <option value={tipo.id} key={tipo.id}>{tipo.nombre}</option>)}
+                </select>
+              </label>
+            )}
+          </div>
+        )}
+        {!calendarioMovil && tipos.length > 0 && (
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -345,12 +382,14 @@ export function Calendario() {
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <section className="overflow-hidden rounded-2xl border border-border/60 bg-card lg:col-span-2">
-          <TarjetaHeader icon={CalendarDays} color={MARINO} titulo="Calendario" descripcion={`Eventos de ${nombreMes(anio, mes)}`} />
-          <div className="p-4">
+          {calendarioMovil ? <p className="calendario-cdp-ayuda">Tocá un día para ver sus actividades.</p> :
+            <TarjetaHeader icon={CalendarDays} color={MARINO} titulo="Calendario" descripcion={`Eventos de ${nombreMes(anio, mes)}`} />}
+          <div className="calendario-cdp-grid p-4">
             {cargandoEventos ? (
               <Skeleton className="h-96 w-full rounded-2xl" />
             ) : (
               <CalendarioGrid
+                compacto={calendarioMovil}
                 anio={anio}
                 mes={mes}
                 eventos={eventos}
@@ -359,24 +398,30 @@ export function Calendario() {
                 onSeleccionarDia={manejarSeleccionarDia}
               />
             )}
+            {calendarioMovil && !cargandoEventos && (
+              <div className="calendario-cdp-leyenda">
+                <span><i aria-hidden="true" /> Eventos</span>
+                <span><Cake size={14} aria-hidden="true" /> Cumpleaños</span>
+              </div>
+            )}
           </div>
         </section>
 
         <div className="flex flex-col gap-4">
-          {diaSeleccionado && !esMobile && (
+          {diaSeleccionado && !detalleEnPanel && (
             <section className="overflow-hidden rounded-2xl border border-border/60 bg-card">
               {contenidoDetalleDia}
             </section>
           )}
 
           <section className="overflow-hidden rounded-2xl border border-border/60 bg-card">
-            <TarjetaHeader icon={CalendarClock} color={VERDE} titulo="Próximos" descripcion="Eventos y cumpleaños de los próximos días" />
+            <TarjetaHeader icon={CalendarClock} color={calendarioMovil ? "#66778e" : VERDE} titulo="Próximos" descripcion="Eventos y cumpleaños de los próximos días" />
             <div className="flex flex-col gap-1.5 p-4">
               {proximos.length === 0 && <p className="text-sm text-muted-foreground">Nada próximo.</p>}
               {proximos.map((p, i) => {
                 const esCumple = p.clase === 'CUMPLEANOS';
                 const Icono = esCumple ? Cake : CalendarClock;
-                const color = esCumple ? MORADO : VERDE;
+                const color = esCumple ? MORADO : calendarioMovil ? "var(--muted-foreground)" : VERDE;
                 return (
                   <div key={i} className="flex items-center justify-between gap-2 rounded-xl px-1.5 py-1 text-sm transition-colors hover:bg-muted/50">
                     <span className="flex min-w-0 items-center gap-2.5">
@@ -389,7 +434,7 @@ export function Calendario() {
                       <span className="truncate font-medium">{p.titulo}</span>
                     </span>
                     <span className="shrink-0 rounded-lg bg-primary/8 px-2 py-0.5 text-xs font-medium text-primary">
-                      {p.dias_faltantes === 0 ? 'hoy' : `en ${p.dias_faltantes}d`}
+                      {p.dias_faltantes === 0 ? 'Hoy' : p.dias_faltantes === 1 ? 'Mañana' : `En ${p.dias_faltantes} días`}
                     </span>
                   </div>
                 );
@@ -432,11 +477,21 @@ export function Calendario() {
         textoProcesando="Eliminando..."
       />
 
-      {esMobile && (
+      {detalleEnPanel && (
         <Sheet open={!!diaSeleccionado} onOpenChange={(open) => !open && setDiaSeleccionado(null)}>
-          <SheetContent side="bottom" showCloseButton={false} className="max-h-[85vh] gap-0 overflow-y-auto rounded-t-2xl p-0">
+                    <SheetContent side="bottom" showCloseButton={false}
+            className={calendarioMovil ? "calendario-cdp-panel max-h-[85dvh] gap-0 overflow-y-auto rounded-t-2xl p-0" : "max-h-[85vh] gap-0 overflow-y-auto rounded-t-2xl p-0"}
+            onCloseAutoFocus={calendarioMovil ? (event) => {
+              if (botonDia.current?.isConnected) {
+                event.preventDefault();
+                botonDia.current.focus();
+              }
+            } : undefined}>
+            <SheetTitle className="sr-only">{diaSeleccionado ? fechaLegible(diaSeleccionado) : 'Actividades del día'}</SheetTitle>
+            <SheetDescription className="sr-only">Eventos y cumpleaños de la fecha seleccionada.</SheetDescription>
             <div className="mx-auto mt-2 h-1.5 w-10 shrink-0 rounded-full bg-muted-foreground/25" />
             {contenidoDetalleDia}
+            {calendarioMovil && <SheetClose asChild><Button type="button" variant="outline" className="calendario-cdp-cerrar">Cerrar</Button></SheetClose>}
           </SheetContent>
         </Sheet>
       )}

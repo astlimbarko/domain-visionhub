@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
+import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover';
 import { Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useBuscarPersonas } from '@/hooks/useCasasDePaz';
@@ -49,40 +50,64 @@ function DetalleResultado({ p }: { p: PersonaBusqueda }) {
 export function BuscadorPersona({ iglesiaId, onSeleccionar, excluirIds = [], cdpId }: Props) {
   const [texto, setTexto] = useState('');
   const [abierto, setAbierto] = useState(false);
-  const contenedorRef = useRef<HTMLDivElement>(null);
+  const anclaRef = useRef<HTMLDivElement>(null);
+  const entradaRef = useRef<HTMLInputElement>(null);
+  const resultadosRef = useRef<HTMLDivElement>(null);
+  const resultadosId = useId();
   const { data: resultados = [], isFetching } = useBuscarPersonas(iglesiaId, texto, undefined, cdpId);
   const filtrados = resultados.filter((p) => !excluirIds.includes(p.id));
   const mostrarDropdown = abierto && texto.trim().length >= 2;
 
-  // onBlur + setTimeout perdía el tap en celular (el cierre del teclado por
-  // el blur ganaba la carrera contra el onMouseDown de selección). Cierra
-  // solo al tocar afuera, sin depender de timing.
-  useEffect(() => {
-    if (!abierto) return;
-    function alTocarFuera(e: PointerEvent) {
-      if (contenedorRef.current && !contenedorRef.current.contains(e.target as Node)) {
-        setAbierto(false);
-      }
-    }
-    document.addEventListener('pointerdown', alTocarFuera);
-    return () => document.removeEventListener('pointerdown', alTocarFuera);
-  }, [abierto]);
-
   return (
-    <div className="relative flex flex-col gap-1.5" ref={contenedorRef}>
-      <div className="relative">
+    <Popover open={mostrarDropdown} onOpenChange={setAbierto}>
+      <PopoverAnchor asChild>
+      <div className="relative" ref={anclaRef}>
         <Search className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           className="pl-8"
+          ref={entradaRef}
+          role="combobox"
+          aria-label="Buscar persona por nombre o apellido"
+          aria-expanded={mostrarDropdown}
+          aria-haspopup="dialog"
+          aria-controls={mostrarDropdown ? resultadosId : undefined}
+          onKeyDown={(event) => {
+            if (event.key !== "ArrowDown" || !mostrarDropdown) return;
+            const primero = resultadosRef.current?.querySelector<HTMLButtonElement>("button");
+            if (!primero) return;
+            event.preventDefault();
+            primero.focus();
+          }}
           placeholder="Buscar persona por nombre o apellido..."
           value={texto}
-          onChange={(e) => setTexto(e.target.value)}
+          onChange={(e) => { setTexto(e.target.value); setAbierto(true); }}
           onFocus={() => setAbierto(true)}
           autoComplete="off"
         />
       </div>
-      {mostrarDropdown && (
-        <div className="absolute top-full z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-xl border border-border bg-popover p-1.5 shadow-lg">
+      </PopoverAnchor>
+      <PopoverContent id={resultadosId} ref={resultadosRef} align="start" sideOffset={4} collisionPadding={8}
+        aria-label="Resultados de personas"
+        className="z-[70] max-h-[min(18rem,var(--radix-popover-content-available-height))] w-[var(--radix-popover-trigger-width)] overflow-y-auto overscroll-contain bg-popover p-1.5"
+        onOpenAutoFocus={(event) => event.preventDefault()}
+        onCloseAutoFocus={(event) => event.preventDefault()}
+        onInteractOutside={(event) => {
+          if (event.target instanceof Node && anclaRef.current?.contains(event.target)) event.preventDefault();
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            event.stopPropagation();
+            entradaRef.current?.focus();
+            setAbierto(false);
+          } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            const botones = Array.from(resultadosRef.current?.querySelectorAll<HTMLButtonElement>("button") ?? []);
+            const indice = botones.findIndex((boton) => boton === document.activeElement);
+            if (indice < 0) return;
+            event.preventDefault();
+            if (event.key === "ArrowUp" && indice === 0) entradaRef.current?.focus();
+            else botones[indice + (event.key === "ArrowDown" ? 1 : -1)]?.focus();
+          }
+        }}>
           {isFetching && <p className="px-2 py-1 text-sm text-muted-foreground">Buscando...</p>}
           {!isFetching && filtrados.length === 0 && (
             <p className="px-2 py-1 text-sm text-muted-foreground">Sin resultados.</p>
@@ -102,8 +127,7 @@ export function BuscadorPersona({ iglesiaId, onSeleccionar, excluirIds = [], cdp
               <DetalleResultado p={p} />
             </button>
           ))}
-        </div>
-      )}
-    </div>
+      </PopoverContent>
+    </Popover>
   );
 }

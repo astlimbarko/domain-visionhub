@@ -1,0 +1,508 @@
+/* Adaptación móvil de las tarjetas, formularios y navegación de AdminLTE. */
+@media (max-width: 767px) {
+  :where([data-mobile-leader="true"]),
+  :where(body:has([data-mobile-leader="true"]) [data-slot="dialog-content"]),
+  :where(body:has([data-mobile-leader="true"]) [data-slot="sheet-content"]) {
+    --cdp-lte-page: var(--bs-tertiary-bg, var(--muted));
+    --cdp-lte-surface: var(--bs-body-bg, var(--card));
+    --cdp-lte-line: var(--bs-border-color, var(--border));
+    --cdp-lte-radius: var(--bs-border-radius-lg, .5rem);
+    --cdp-lte-shadow: var(--bs-box-shadow-sm, 0 2px 4px rgb(0 0 0 / 8%));
+  }
+
+  [data-mobile-leader="true"] {
+    --leader-page: var(--cdp-lte-page);
+    --leader-surface: var(--cdp-lte-surface);
+    --leader-line: var(--cdp-lte-line);
+    --cdp-home-page: var(--cdp-lte-page);
+  }
+
+  [data-preview-panel="lider-cdp"][data-mobile-leader="true"] .cdp-content {
+    background: var(--cdp-lte-page);
+  }
+
+  [data-mobile-leader="true"] [data-cdp-part="mobile-header"] {
+    box-shadow: var(--cdp-lte-shadow);
+  }
+
+  [data-mobile-leader="true"] .cdp-content :is(
+    [data-slot="card"], .card, .report-section, section.rounded-2xl.border,
+    .cdp-attendance-summary, .cdp-historial-resumen, .calendario-cdp-controles,
+    .cdp-indicadores-filtros
+  ) {
+    border-radius: var(--cdp-lte-radius);
+    border-color: var(--cdp-lte-line);
+    background-color: var(--cdp-lte-surface);
+    box-shadow: var(--cdp-lte-shadow);
+    min-width: 0;
+  }
+
+  [data-mobile-leader="true"] .cdp-content :is([data-slot="card-header"], .card-header, [data-report-section-heading] > div) {
+    border-bottom: 1px solid var(--cdp-lte-line);
+  }
+
+  [data-mobile-leader="true"] .cdp-content [data-slot="tabs-list"] {
+    border-radius: var(--cdp-lte-radius);
+    border-color: var(--cdp-lte-line);
+  }
+
+  :is(
+    [data-mobile-leader="true"] .cdp-content,
+    body:has([data-mobile-leader="true"]) [data-slot="dialog-content"],
+    body:has([data-mobile-leader="true"]) [data-slot="sheet-content"]
+  ) :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]) {
+    min-height: 44px;
+    border-color: var(--cdp-lte-line);
+    border-radius: var(--cdp-lte-radius);
+  }
+
+  :is(
+    [data-mobile-leader="true"] .cdp-content,
+    body:has([data-mobile-leader="true"]) [data-slot="dialog-content"],
+    body:has([data-mobile-leader="true"]) [data-slot="sheet-content"]
+  ) :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+  }
+
+  body:has([data-mobile-leader="true"]) [data-slot="dialog-content"] {
+    border-color: var(--cdp-lte-line);
+    border-radius: var(--cdp-lte-radius);
+    box-shadow: var(--cdp-lte-shadow);
+  }
+}
+
+@media (max-width: 767px) {
+  [data-preview-panel="lider-cdp"][data-mobile-leader="true"] {
+    --cdp-lte-accent: #2459a6;
+    --cdp-lte-field: #fff;
+    --cdp-lte-label: #28384f;
+  }
+
+  .dark [data-preview-panel="lider-cdp"][data-mobile-leader="true"] {
+    --cdp-lte-accent: #9ebff7;
+    --cdp-lte-field: var(--bs-body-bg, var(--card));
+    --cdp-lte-label: #e1e9f8;
+  }
+
+  [data-mobile-leader="true"] .cdp-content :is(
+    [data-slot="card"], .card, section.rounded-2xl.border,
+    section[data-report-step], .cdp-attendance-summary, .cdp-historial-resumen
+  ) {
+    border-top: 2px solid var(--cdp-lte-accent);
+    border-radius: .5rem;
+    box-shadow: 0 1px 4px rgb(12 28 52 / 12%);
+  }
+
+  [data-mobile-leader="true"] .cdp-content :is(
+    [data-slot="card-header"], .card-header, [data-report-section-heading] > div,
+    section.rounded-2xl.border > div:first-child:has(> div > div > p + p)
+  ) {
+    background: var(--cdp-lte-page) !important;
+    border-bottom: 1px solid var(--cdp-lte-line);
+  }
+
+  [data-mobile-leader="true"] .cdp-content [data-slot="label"] {
+    color: var(--cdp-lte-label);
+    font-size: .875rem;
+    font-weight: 650;
+  }
+
+  [data-mobile-leader="true"] .cdp-content :is(
+    [data-slot="input"]:not([type="checkbox"], [type="radio"]),
+    [data-slot="textarea"], [data-slot="select-trigger"]
+  ),
+  body:has([data-mobile-leader="true"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"]) :is(
+    [data-slot="input"]:not([type="checkbox"], [type="radio"]),
+    [data-slot="textarea"], [data-slot="select-trigger"]
+  ) {
+    border: 1px solid var(--bs-secondary-color, var(--muted-foreground));
+    border-radius: .375rem;
+    background: var(--cdp-lte-field, var(--card));
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / 6%);
+  }
+
+  [data-mobile-leader="true"] .cdp-content [data-slot="tabs-list"] {
+    background: var(--cdp-lte-surface);
+    border-bottom: 1px solid var(--cdp-lte-line);
+    box-shadow: none;
+  }
+
+  [data-mobile-leader="true"] .cdp-content [data-slot="tabs-trigger"][data-state="active"] {
+    color: var(--cdp-lte-accent);
+    box-shadow: inset 0 -2px var(--cdp-lte-accent);
+  }
+}
+
+@media (max-width: 767px) {
+  :where(
+    [data-mobile-leader="true"],
+    body:has([data-mobile-leader="true"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])
+  ) {
+    --cdp-lte-action: #1456a8;
+    --cdp-lte-action-hover: #104885;
+    --cdp-lte-danger: #b42332;
+    --cdp-lte-control: var(--bs-body-bg, var(--card));
+    --cdp-lte-focus: color-mix(in srgb, var(--cdp-lte-action) 30%, transparent);
+  }
+
+  .dark :where(
+    [data-mobile-leader="true"],
+    body:has([data-mobile-leader="true"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])
+  ) {
+    --cdp-lte-action: #2b69bd;
+    --cdp-lte-action-hover: #245da9;
+    --cdp-lte-danger: #bb3041;
+  }
+
+  :is(
+    [data-mobile-leader="true"] .cdp-content,
+    body:has([data-mobile-leader="true"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])
+  ) [data-slot="button"]:not([data-variant="link"]) {
+    --cdp-button-bg: transparent;
+    --cdp-button-ink: var(--foreground);
+    --cdp-button-border: transparent;
+    min-height: 44px;
+    border: 1px solid var(--cdp-button-border) !important;
+    border-radius: .375rem !important;
+    background: var(--cdp-button-bg) !important;
+    color: var(--cdp-button-ink) !important;
+    box-shadow: none;
+    font-weight: 600;
+    scale: none;
+    transition: background-color .15s ease-in-out, border-color .15s ease-in-out, box-shadow .15s ease-in-out;
+  }
+
+  :is([data-mobile-leader="true"] .cdp-content, body:has([data-mobile-leader="true"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"]))
+  [data-slot="button"][data-variant="default"] {
+    --cdp-button-bg: var(--cdp-lte-action);
+    --cdp-button-border: var(--cdp-lte-action);
+    --cdp-button-ink: #fff;
+  }
+
+  :is([data-mobile-leader="true"] .cdp-content, body:has([data-mobile-leader="true"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"]))
+  [data-slot="button"][data-variant="default"]:is(:hover, :active) {
+    --cdp-button-bg: var(--cdp-lte-action-hover);
+    --cdp-button-border: var(--cdp-lte-action-hover);
+  }
+
+  :is([data-mobile-leader="true"] .cdp-content, body:has([data-mobile-leader="true"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"]))
+  [data-slot="button"][data-variant="outline"] {
+    --cdp-button-bg: var(--cdp-lte-control);
+    --cdp-button-border: var(--bs-border-color, var(--border));
+  }
+
+  :is([data-mobile-leader="true"] .cdp-content, body:has([data-mobile-leader="true"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"]))
+  [data-slot="button"][data-variant="secondary"] {
+    --cdp-button-bg: var(--secondary);
+    --cdp-button-border: var(--bs-border-color, var(--border));
+  }
+
+  :is([data-mobile-leader="true"] .cdp-content, body:has([data-mobile-leader="true"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"]))
+  [data-slot="button"][data-variant="destructive"] {
+    --cdp-button-bg: var(--cdp-lte-danger);
+    --cdp-button-border: var(--cdp-lte-danger);
+    --cdp-button-ink: #fff;
+  }
+
+  :is([data-mobile-leader="true"] .cdp-content, body:has([data-mobile-leader="true"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"]))
+  [data-slot="button"]:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 4px var(--cdp-lte-focus);
+  }
+
+  body:has([data-mobile-leader="true"]) [data-slot="dialog-content"] {
+    width: calc(100% - 24px);
+    gap: 0;
+    border: 1px solid var(--bs-border-color, var(--border));
+    border-radius: .5rem;
+    background: var(--bs-body-bg, var(--card));
+    box-shadow: var(--bs-box-shadow, 0 12px 28px rgb(0 0 0 / 22%));
+  }
+
+  body:has([data-mobile-leader="true"]) :is([data-slot="dialog-header"], [data-slot="sheet-header"]) {
+    gap: 5px;
+    padding-block: 12px;
+    border-bottom: 1px solid var(--bs-border-color, var(--border));
+    text-align: start;
+  }
+
+  body:has([data-mobile-leader="true"]) :is([data-slot="dialog-footer"], [data-slot="sheet-footer"]) {
+    padding-block: 12px;
+    border-top: 1px solid var(--bs-border-color, var(--border));
+  }
+
+  body:has([data-mobile-leader="true"]) :is([data-slot="dialog-title"], [data-slot="sheet-title"]) {
+    font-size: 1.125rem;
+    line-height: 1.25;
+    font-weight: 650;
+  }
+
+  body:has([data-mobile-leader="true"]) :is([data-slot="dialog-overlay"], [data-slot="sheet-overlay"]) {
+    background: rgb(7 17 32 / 58%);
+    backdrop-filter: none;
+  }
+
+  body:has([data-mobile-leader="true"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"]) {
+    animation-duration: 200ms;
+    animation-timing-function: cubic-bezier(.2, .65, .35, 1);
+  }
+}
+
+@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+  body:has([data-mobile-leader="true"]) :is(
+    [data-slot="dialog-content"], [data-slot="sheet-content"],
+    [data-slot="dialog-overlay"], [data-slot="sheet-overlay"]
+  ) { animation: none !important; }
+
+  [data-mobile-leader="true"] .cdp-content :is(
+    [data-slot="button"], [data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]
+  ) { transition: none !important; }
+}
+
+
+@media (max-width: 767px) {
+  body:has([data-mobile-leader="true"]) [data-cdp-cargos] [data-slot="card-content"] {
+    display: grid;
+    gap: 8px;
+  }
+
+  body:has([data-mobile-leader="true"]) [data-cdp-cargo] {
+    display: grid;
+    justify-content: start;
+    gap: 4px;
+    min-width: 0;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    line-height: 1.4;
+    padding: 4px 0;
+    border: 0;
+    background: transparent !important;
+    color: var(--foreground);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  body:has([data-mobile-leader="true"]) [data-cdp-cargo] > span:last-child {
+    color: var(--muted-foreground);
+    font-weight: 500;
+  }
+
+  body:has([data-mobile-leader="true"]) [data-cdp-cargo] > [aria-hidden="true"] { display: none; }
+}
+
+/* Paleta azul del panel de Casa de Paz y de sus superficies portadas. */
+.dark :is(
+  [data-preview-panel="lider-cdp"],
+  body:has([data-preview-panel="lider-cdp"]) :is(
+    [data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"],
+    [data-slot="select-content"], [data-slot="dropdown-menu-content"]
+  )
+) {
+  --background: #0c172b;
+  --foreground: #f0f5ff;
+  --card: #152742;
+  --card-foreground: #f0f5ff;
+  --popover: #152742;
+  --popover-foreground: #f0f5ff;
+  --muted: #1b3051;
+  --muted-foreground: #b9c9e3;
+  --secondary: #1b3051;
+  --secondary-foreground: #f0f5ff;
+  --accent: #223b61;
+  --accent-foreground: #f0f5ff;
+  --border: #324c70;
+  --input: #3d587d;
+  --bs-body-bg: var(--card);
+  --bs-tertiary-bg: var(--background);
+  --bs-border-color: var(--border);
+  --bs-secondary-color: var(--muted-foreground);
+}
+
+@media (max-width: 767px) {
+  [data-mobile-leader="true"] .cdp-content [data-cdp-report-form="true"] section[data-report-step] {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--card);
+    box-shadow: none;
+  }
+
+  [data-mobile-leader="true"] .cdp-content [data-cdp-report-form="true"] [data-report-section-heading] > div {
+    background: transparent !important;
+    border-bottom-color: var(--border);
+    padding: 12px 14px !important;
+  }
+
+  [data-mobile-leader="true"] .cdp-content [data-cdp-report-form="true"] [data-report-section-heading] > div > div > div:first-child {
+    width: 30px;
+    height: 30px;
+    background: transparent !important;
+  }
+
+  [data-mobile-leader="true"] [data-cdp-report-form="true"]
+  :is([data-slot="input"]:not([type="checkbox"], [type="radio"], [type="file"]), [data-slot="textarea"], [data-slot="select-trigger"]):not(.cdp-report-outlined *) {
+    border: 1px solid var(--input) !important;
+    border-radius: .5rem;
+    background: var(--card);
+    box-shadow: none;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+
+  [data-mobile-leader="true"] [data-cdp-report-form="true"]
+  :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]):focus-visible {
+    border-color: var(--primary) !important;
+    outline-offset: 2px;
+  }
+
+  [data-mobile-leader="true"] [data-cdp-report-form="true"] [data-slot="select-trigger"] {
+    height: auto !important;
+    min-height: 44px;
+    white-space: normal;
+    text-align: start;
+  }
+
+  [data-mobile-leader="true"] [data-cdp-report-form="true"] [data-slot="select-value"] {
+    display: block;
+    min-width: 0;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    -webkit-line-clamp: unset;
+  }
+
+  [data-mobile-leader="true"] [data-cdp-report-form="true"] [data-slot="label"] {
+    font-size: .8125rem;
+    font-weight: 600;
+  }
+
+  [data-mobile-leader="true"] [data-cdp-report-form="true"] .flex-col:has(
+    > [data-slot="label"]:first-child + :is(
+      [data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"],
+      div:has(> [data-slot="input"], > div.relative > [data-slot="input"])
+    )
+  ) {
+    row-gap: 0;
+  }
+
+  [data-mobile-leader="true"] [data-cdp-report-form="true"] .flex-col > [data-slot="label"]:first-child:has(
+    + :is(
+      [data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"],
+      div:has(> [data-slot="input"], > div.relative > [data-slot="input"])
+    )
+  ) {
+    position: relative;
+    align-self: flex-start;
+    margin-inline-start: 10px;
+    margin-bottom: -.575em;
+    z-index: 1;
+    padding-inline: 4px;
+    max-width: calc(100% - 20px);
+    background: var(--card);
+    color: var(--foreground);
+    font-size: .75rem;
+    line-height: 1.15;
+    display: block;
+  }
+
+  [data-mobile-leader="true"] [data-cdp-report-form="true"] .flex-col:focus-within > [data-slot="label"]:first-child {
+    color: var(--primary);
+  }
+}
+
+/* Campos contorneados compartidos del panel móvil y sus portales. */
+@media (max-width: 767px) {
+  :is([data-mobile-leader="true"] .cdp-content, body:has([data-mobile-leader="true"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) :is([data-slot="input"]:not([type="checkbox"], [type="radio"], [type="file"]), [data-slot="textarea"], [data-slot="select-trigger"]):not(.cdp-report-outlined *) {
+    min-height: 48px;
+    border-radius: .5rem;
+    font-size: 16px;
+    line-height: 1.4;
+    color: var(--foreground);
+    background: var(--card);
+    box-shadow: none;
+  }
+
+  :is([data-mobile-leader="true"] .cdp-content, body:has([data-mobile-leader="true"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) div:has(> [data-slot="label"] + :is([data-slot="input"]:not([type="checkbox"], [type="radio"], [type="file"]), [data-slot="textarea"], [data-slot="select-trigger"])) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    row-gap: 0;
+  }
+
+  :is([data-mobile-leader="true"] .cdp-content, body:has([data-mobile-leader="true"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) [data-slot="label"]:has(+ :is([data-slot="input"]:not([type="checkbox"], [type="radio"], [type="file"]), [data-slot="textarea"], [data-slot="select-trigger"])) {
+    position: relative;
+    align-self: flex-start;
+    width: fit-content;
+    max-width: calc(100% - 20px);
+    margin: 0 0 -.575em 10px;
+    padding-inline: 4px;
+    z-index: 1;
+    background: var(--card);
+    color: var(--foreground);
+    font-size: .75rem;
+    font-weight: 600;
+    line-height: 1.15;
+    white-space: normal;
+  }
+
+  :is([data-mobile-leader="true"] .cdp-content, body:has([data-mobile-leader="true"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) div:focus-within > [data-slot="label"]:has(+ :is([data-slot="input"]:not([type="checkbox"], [type="radio"], [type="file"]), [data-slot="textarea"], [data-slot="select-trigger"])) {
+    color: var(--primary);
+  }
+
+  :is([data-mobile-leader="true"] .cdp-content, body:has([data-mobile-leader="true"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) [data-slot="select-trigger"] {
+    min-width: 0;
+    height: auto;
+    white-space: normal;
+    text-align: start;
+  }
+
+  :is([data-mobile-leader="true"] .cdp-content, body:has([data-mobile-leader="true"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) [data-slot="select-value"] {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    -webkit-line-clamp: unset;
+  }
+}
+
+@layer adminlte {
+  @media (max-width: 767px) {
+    :is([data-mobile-leader="true"] .cdp-content, body:has([data-mobile-leader="true"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) :is([data-slot="input"]:not([type="checkbox"], [type="radio"], [type="file"]), [data-slot="textarea"], [data-slot="select-trigger"]):not(.cdp-report-outlined *) {
+      border: 1px solid var(--input) !important;
+      box-shadow: none !important;
+    }
+
+    :is([data-mobile-leader="true"] .cdp-content, body:has([data-mobile-leader="true"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) :is([data-slot="input"]:not([type="checkbox"], [type="radio"], [type="file"]), [data-slot="textarea"], [data-slot="select-trigger"]):not(.cdp-report-outlined *):focus-visible {
+      border-color: var(--primary) !important;
+      outline: 2px solid var(--ring);
+      outline-offset: 1px;
+    }
+  }
+}
+
+
+/* El estado activo se pinta sobre el borde existente. */
+@layer adminlte {
+  @media (max-width: 767px) {
+    :is([data-mobile-leader="true"] .cdp-content, body:has([data-mobile-leader="true"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) :is([data-slot="input"]:not([type="checkbox"], [type="radio"], [type="file"]), [data-slot="textarea"], [data-slot="select-trigger"]) {
+      outline: none !important;
+      box-shadow: none !important;
+    }
+
+    :is([data-mobile-leader="true"] .cdp-content, body:has([data-mobile-leader="true"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) :is([data-slot="input"]:not([type="checkbox"], [type="radio"], [type="file"]), [data-slot="textarea"], [data-slot="select-trigger"]):not(.cdp-report-outlined *):is(:hover, :focus-visible) {
+      border-color: var(--primary) !important;
+    }
+
+    :is([data-mobile-leader="true"] .cdp-content, body:has([data-mobile-leader="true"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) .cdp-report-outlined,
+    :is([data-mobile-leader="true"] .cdp-content, body:has([data-mobile-leader="true"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) .cdp-report-text-preview {
+      outline: none !important;
+      box-shadow: none !important;
+    }
+
+    :is([data-mobile-leader="true"] .cdp-content, body:has([data-mobile-leader="true"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) .cdp-report-outlined:is(:hover, :focus-within),
+    :is([data-mobile-leader="true"] .cdp-content, body:has([data-mobile-leader="true"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) .cdp-report-text-preview:is(:hover, :focus-visible) {
+      border-color: var(--primary) !important;
+    }
+  }
+}
+

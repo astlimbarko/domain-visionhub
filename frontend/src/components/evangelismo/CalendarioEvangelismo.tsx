@@ -6,7 +6,7 @@ import { aISO, esHoy, grillaMesRecortada, nombresDias } from '@/utils/calendario
 // Verde suave para "hubo actividad" -- distinto del azul de "día
 // seleccionado" (rediseño 2026-09-09, ver frontend-style: azul es para
 // calendario/estados seleccionados, verde para progreso/actividad positiva).
-const VERDE_ACTIVIDAD = 'var(--chart-2)';
+const COLOR_ACTIVIDAD = 'var(--cdp-evangelismo-activity, var(--chart-2))';
 
 interface Props {
   anio: number;
@@ -37,15 +37,15 @@ export function CalendarioEvangelismo({ anio, mes, evangelizados, diaSeleccionad
   }, [evangelizados]);
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border/60">
-      <div className="grid grid-cols-7 border-b border-border/70 text-center text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+    <div data-calendario-evangelismo className="overflow-hidden rounded-xl border border-border/60">
+      <div data-calendario-semana className="grid grid-cols-7 border-b border-border/70 text-center text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
         {nombresDias().map((d, i) => (
           <div key={d} className={cn('py-2.5', esFinDeSemana(i) && 'text-muted-foreground/60')}>
             {d}
           </div>
         ))}
       </div>
-      <div className="grid grid-cols-7">
+      <div data-calendario-dias className="grid grid-cols-7">
         {celdas.map(({ fecha, delMes }, idx) => {
           const fechaISO = aISO(fecha);
           const columna = idx % 7;
@@ -66,6 +66,9 @@ export function CalendarioEvangelismo({ anio, mes, evangelizados, diaSeleccionad
               key={fechaISO}
               type="button"
               onClick={() => onSeleccionarDia(fechaISO)}
+              aria-label={fecha.toLocaleDateString('es-BO', { dateStyle: 'full' }) + (hayActividad ? ', con evangelismo' : '')}
+              aria-pressed={seleccionado}
+              aria-current={hoy ? "date" : undefined}
               className={cn(
                 'group relative flex min-h-16 flex-col items-center justify-start gap-1.5 border-b border-r border-border/70 p-1.5 text-left transition-colors duration-150 last:border-r-0 sm:min-h-24 sm:p-2.5',
                 esFinDeSemana(columna) && 'bg-muted/20',
@@ -75,7 +78,7 @@ export function CalendarioEvangelismo({ anio, mes, evangelizados, diaSeleccionad
                 seleccionado
                   ? { backgroundColor: `color-mix(in oklab, ${AZUL} 10%, transparent)`, boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${AZUL} 35%, transparent)` }
                   : hayActividad
-                    ? { backgroundColor: `color-mix(in oklab, ${VERDE_ACTIVIDAD} ${8 + intensidad * 10}%, transparent)` }
+                    ? { backgroundColor: `color-mix(in oklab, ${COLOR_ACTIVIDAD} ${8 + intensidad * 10}%, transparent)` }
                     : undefined
               }
             >
@@ -93,11 +96,12 @@ export function CalendarioEvangelismo({ anio, mes, evangelizados, diaSeleccionad
                   pesado en la mayoría de los días con actividad). */}
               {hayActividad &&
                 (cantidad === 1 ? (
-                  <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: VERDE_ACTIVIDAD }} />
+                  <span data-calendario-actividad className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: COLOR_ACTIVIDAD }} />
                 ) : (
                   <span
+                    data-calendario-actividad
                     className="rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-white"
-                    style={{ backgroundColor: VERDE_ACTIVIDAD }}
+                    style={{ backgroundColor: COLOR_ACTIVIDAD }}
                   >
                     {cantidad}
                   </span>

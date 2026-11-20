@@ -1,0 +1,23 @@
+@media (max-width: 767px) {
+  [data-preview-panel="lider-cdp"] .cdp-content:has(.cdp-evangelismo-banner) {
+    --cdp-evangelismo-gutter: 20px;
+    padding-top: 0;
+    padding-inline: var(--cdp-evangelismo-gutter);
+  }
+
+  .cdp-evangelismo-banner {
+    margin-inline: calc(-1 * var(--cdp-evangelismo-gutter));
+    padding: 26px var(--cdp-evangelismo-gutter);
+    overflow-wrap: anywhere;
+  }
+
+  .cdp-evangelismo-banner > img {
+    object-position: 72% center;
+  }
+}
+
+@media (max-width: 480px) {
+  [data-preview-panel="lider-cdp"] .cdp-content:has(.cdp-evangelismo-banner) {
+    --cdp-evangelismo-gutter: 12px;
+  }
+}

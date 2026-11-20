@@ -70,6 +70,7 @@ interface Props {
    * sentido en "Asistentes nuevos" -- regulares/niños clasifican gente que
    * ya está en el sistema, no crean personas. */
   permitirAgregarNueva?: boolean;
+  contorneado?: boolean;
   onAgregarNueva?: (datos: DatosPersonaNueva) => void;
   /** KAN-438: personas nuevas ya agregadas a este mismo reporte (todavía sin
    * guardar) -- se comparan en el cliente contra el mini-formulario de
@@ -158,6 +159,7 @@ export function BuscadorPersonaMultiple({
   asisteCdpPorPersona,
   onAsisteCdpChange,
   permitirAgregarNueva,
+  contorneado = false,
   onAgregarNueva,
   visitasNuevasExistentes,
   resultadosBusquedaGlobal,
@@ -401,21 +403,32 @@ export function BuscadorPersonaMultiple({
     }
   }
 
+  const campoBusqueda = (
+    <div className="relative">
+      <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground/60" />
+      <Input
+        className="h-10 rounded-xl pl-9 text-sm"
+        placeholder={placeholder}
+        value={texto}
+        onChange={(e) => {
+          setTexto(e.target.value);
+          onTextoCambia?.(e.target.value);
+        }}
+        onFocus={() => setAbierto(true)}
+      />
+    </div>
+  );
+
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
         <div className="relative flex-1" ref={contenedorRef}>
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground/60" />
-          <Input
-            className="h-10 rounded-xl pl-9 text-sm"
-            placeholder={placeholder}
-            value={texto}
-            onChange={(e) => {
-              setTexto(e.target.value);
-              onTextoCambia?.(e.target.value);
-            }}
-            onFocus={() => setAbierto(true)}
-          />
+          {contorneado ? (
+            <fieldset className="cdp-report-outlined min-w-0">
+              <legend>{titulo}</legend>
+              {campoBusqueda}
+            </fieldset>
+          ) : campoBusqueda}
 
         {abierto && (
           <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-xl border border-border bg-popover shadow-lg">

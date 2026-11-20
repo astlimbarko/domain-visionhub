@@ -1,3 +1,10 @@
+import { CargandoVistaCdp, useCargaInicialCdp } from '@/preview-ui/mobile-cdp/CargandoVistaCdp';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import { EvangelismoBanner } from '@/components/evangelismo/EvangelismoBanner';
+import { LEADER_MOBILE_QUERY } from '@/preview-ui/mobile-cdp/menu-context';
+import '@/preview-ui/mobile-cdp/evangelismo-banner.css';
+import '@/preview-ui/mobile-cdp/evangelismo-mobile.css';
+import type { ReactNode } from 'react';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -65,11 +72,36 @@ import { aISO, fechaLegible, nombreMes } from '@/utils/calendario-fechas';
 // distingan a simple vista, no un solo tono repetido en toda la pantalla.
 const { AZUL, VERDE, NARANJA, MORADO, ROSA, CELESTE } = EVANGELISMO_COLOR;
 
+function DetalleEvangelismo({ titulo, children }: { titulo: string; children: ReactNode }) {
+  return (
+    <details name="cdp-evangelismo-resumen" className="cdp-evangelismo-detail">
+      <summary>{titulo}<ChevronRight size={18} aria-hidden="true" /></summary>
+      <div className="cdp-evangelismo-detail-body">{children}</div>
+    </details>
+  );
+}
+
+const POR_PAGINA = 5;
+
+function Paginas({ pagina, total, cambiar }: { pagina: number; total: number; cambiar: (pagina: number) => void }) {
+  const paginas = Math.ceil(total / POR_PAGINA);
+  if (paginas <= 1) return null;
+  return (
+    <nav className="cdp-evangelismo-pagination" aria-label="Páginas de evangelizados">
+      <Button variant="outline" size="sm" disabled={pagina === 0} onClick={() => cambiar(pagina - 1)}>Anterior</Button>
+      <span aria-live="polite">{pagina + 1} de {paginas}</span>
+      <Button variant="outline" size="sm" disabled={pagina === paginas - 1} onClick={() => cambiar(pagina + 1)}>Siguiente</Button>
+    </nav>
+  );
+}
+
 export function Evangelismo() {
   const personaId = useAuthStore((s) => s.personaId);
   const iglesiaActivaId = useAuthStore((s) => s.iglesiaActivaId) ?? undefined;
   const { contextoActivo } = useContextoActivo();
   const rolUI = contextoActivo?.rolUI ?? null;
+  const anchoMovil = useMediaQuery(LEADER_MOBILE_QUERY);
+  const bannerMovilCdp = anchoMovil && rolUI === 'LIDER_CDP';
   // El sublíder ya puede registrar evangelizados (decisión del owner,
   // 2026-09-04, revierte la restricción de solo-lectura del 2026-07-31).
   // La meta propia se mantiene bloqueada para este rol.
@@ -84,13 +116,15 @@ export function Evangelismo() {
   // a las ramas de Red/iglesia-completa de más abajo, que si no siempre
   // muestran el panel agregado en vez de la CdP puntual que se inspecciona.
   const estadoNav = location.state as { casaDePazId?: string; casaDePazEtiqueta?: string } | null;
-  const cdpInspeccionada = estadoNav?.casaDePazId;
+  const cdpDelContexto = contextoActivo?.alcance === 'CDP' ? contextoActivo.cdpId : undefined;
+  // El acceso desde Inicio manda el ID de la casa activa como contexto.
+  const cdpInspeccionada = estadoNav?.casaDePazId !== cdpDelContexto ? estadoNav?.casaDePazId : undefined;
   // "Nuevo evangelizado" (INSERT en evangelismo) exige fn_puede_reportar_cdp,
   // que NO incluye Líder/Sublíder de Red -- solo Pastor/Supervisor (operativo
   // de la iglesia) o el propio Líder/Sublíder de esa CdP. Se oculta el botón
   // para no mostrar una acción que el backend va a rechazar.
   const puedeRegistrarInspeccionando = rolUI === 'SUPERVISOR' || rolUI === 'PASTOR';
-  const cdpActiva = cdpInspeccionada ?? (contextoActivo?.alcance === 'CDP' ? contextoActivo.cdpId : undefined);
+  const cdpActiva = cdpInspeccionada ?? cdpDelContexto;
   const redIdActiva = contextoActivo?.alcance === 'CDP' ? contextoActivo.redId : undefined;
   const { data: redes = [] } = useRedes(iglesiaActivaId);
   const colorRedInfo = redes.find((r) => r.id === redIdActiva)?.color;
@@ -105,6 +139,14 @@ export function Evangelismo() {
   const [dialogoAbierto, setDialogoAbierto] = useState(false);
   const [metaLocal, setMetaLocal] = useState<string>('');
   const [diaSeleccionado, setDiaSeleccionado] = useState<string | null>(null);
+
+  const [paginaMes, setPaginaMes] = useState(0);
+  const [paginaDia, setPaginaDia] = useState(0);
+
+  function seleccionarDia(fecha: string | null) {
+    setDiaSeleccionado(fecha);
+    setPaginaDia(0);
+  }
 
   const desde = aISO(new Date(anio, mes, 1));
   const hasta = aISO(new Date(anio, mes + 1, 0));
@@ -136,18 +178,33 @@ export function Evangelismo() {
     const f = new Date(anio, mes - 1, 1);
     setAnio(f.getFullYear());
     setMes(f.getMonth());
+    setPaginaMes(0);
+    seleccionarDia(null);
   }
 
   function irMesSiguiente() {
     const f = new Date(anio, mes + 1, 1);
     setAnio(f.getFullYear());
     setMes(f.getMonth());
+    setPaginaMes(0);
+    seleccionarDia(null);
   }
 
   const evangelizadosDelDiaSeleccionado = useMemo(() => {
     if (!diaSeleccionado) return [];
     return evangelizados.filter((e) => e.fecha === diaSeleccionado);
   }, [evangelizados, diaSeleccionado]);
+
+  const tiposDelDia = new Map<string, number>();
+  for (const persona of evangelizadosDelDiaSeleccionado) {
+    const tipo = persona.tipo_evangelismo_nombre || "Sin tipo";
+    tiposDelDia.set(tipo, (tiposDelDia.get(tipo) ?? 0) + 1);
+  }
+
+  const mesVisible = Math.min(paginaMes, Math.max(0, Math.ceil(evangelizados.length / POR_PAGINA) - 1));
+  const diaVisible = Math.min(paginaDia, Math.max(0, Math.ceil(evangelizadosDelDiaSeleccionado.length / POR_PAGINA) - 1));
+  const personasMes = bannerMovilCdp ? evangelizados.slice(mesVisible * POR_PAGINA, (mesVisible + 1) * POR_PAGINA) : evangelizados;
+  const personasDia = bannerMovilCdp ? evangelizadosDelDiaSeleccionado.slice(diaVisible * POR_PAGINA, (diaVisible + 1) * POR_PAGINA) : evangelizadosDelDiaSeleccionado;
 
   // El día con más evangelizados del mes (para la card de resumen junto al calendario).
   const mejorDia = useMemo(() => {
@@ -221,6 +278,9 @@ export function Evangelismo() {
   // Mismo motivo que en Calendario.tsx: un Líder de Red puro no tiene CdP
   // propia (misCasas vacío), así que sin esta rama caía siempre en el
   // placeholder de abajo pese a tener "Evangelismo" en su menú.
+  const cargandoVista = useCargaInicialCdp(bannerMovilCdp, cargandoCasas || cargandoTasa || cargandoLista, '/evangelismo-banner.png', '/icono-evangelismo.svg');
+  if (cargandoVista) return <CargandoVistaCdp />;
+
   if (rolUI === 'LIDER_RED' && !cdpInspeccionada) {
     if (contextoActivo?.alcance !== 'RED') {
       return (
@@ -273,199 +333,75 @@ export function Evangelismo() {
       ? { texto: `${variacionPct > 0 ? '+' : ''}${variacionPct}% vs. mes pasado`, tendencia: tendenciaCard }
       : null;
 
-  return (
-    <div ref={contenedorRef} className="flex flex-col gap-6">
-      <VolverAlDashboard />
-      {/* Mismo encabezado "Hero" que Perfil de Casa de Paz (GestionSubliderVista.tsx)
-          -- pedido del owner, 2026-08-02: las páginas de la vista de Sublíder/Líder
-          de CdP deben verse como parte de la misma sección, no como pantallas sueltas. */}
-      <div
-        className="relative overflow-hidden rounded-3xl p-6 text-white shadow-xl shadow-[var(--brand-navy)]/25 sm:p-8"
-        style={{ background: colorRed ? gradienteHeroColor(colorRed) : GRADIENTE_HERO }}
-      >
-        <div className="pointer-events-none absolute -top-16 -right-10 h-52 w-52 rounded-full bg-white/15 blur-3xl" />
-        <div className="relative flex flex-col gap-6">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div className="flex items-start gap-4">
-              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl shadow-lg shadow-black/25" style={{ background: colorRed ? degradadoIdentidadColor(colorRed) : DEGRADADO_IDENTIDAD }}>
-                <HeartHandshake className="h-8 w-8 text-white" />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <span className="text-[13px] font-medium text-white/60">Evangelismo</span>
-                <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{cdpNombreActiva ?? 'Casa de Paz'}</h1>
-              </div>
-            </div>
-            {/* Oculto para Líder/Sublíder de Red inspeccionando una CdP ajena --
-                fn_puede_reportar_cdp no los incluye, el INSERT rebotaría por RLS. */}
-            {(!cdpInspeccionada || puedeRegistrarInspeccionando) && (
-              <Button
-                onClick={() => setDialogoAbierto(true)}
-                className="h-10 shrink-0 gap-2 rounded-xl border border-white/25 bg-white/10 px-4 text-white backdrop-blur-sm hover:bg-white/20"
-              >
-                <Plus className="h-4 w-4" />
-                Nuevo evangelizado
-              </Button>
+  const accionNuevoEvangelizado = (
+    <Button
+      onClick={() => setDialogoAbierto(true)}
+      className="h-10 shrink-0 gap-2 rounded-xl border border-white/25 bg-white/10 px-4 text-white backdrop-blur-sm hover:bg-white/20"
+    >
+      <Plus className="h-4 w-4" />
+      Nuevo evangelizado
+    </Button>
+  );
+  const puedeAgregarEvangelizado = !cdpInspeccionada || puedeRegistrarInspeccionando;
+  const datosBanner = (
+    <div className="grid grid-cols-2 gap-x-4 gap-y-5 border-t border-white/10 pt-5 sm:grid-cols-3">
+      <HeroDato icon={CalendarRange} label="Mes" valor={nombreMes(anio, mes)} />
+      <HeroDato icon={Target} label="Evangelizados" valor={String(evangelizadosActual)} />
+      <HeroDato
+        icon={Flag}
+        label="Meta"
+        valor={
+          tasa?.meta != null ? (
+            <span className="flex items-center gap-2">
+              {tasa.meta}
+              {/* Antes esto solo se distinguía en una nota chica más abajo -- el
+                  owner reportó que a simple vista no se notaba que la meta no era
+                  propia (2026-08-03). Este badge la hace visible de un vistazo. */}
+              {esMetaAsignada(tasa.origen) && (
+                <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold tracking-wide text-white/90 uppercase backdrop-blur-sm">
+                  {quienAsignoMeta(tasa.origen)}
+                </span>
+              )}
+            </span>
+          ) : (
+            'Sin definir'
+          )
+        }
+        dot={tasa?.meta != null ? 'var(--chart-4)' : undefined}
+        valorClase={tasa?.meta != null ? 'text-[var(--chart-4)]' : 'text-white/70'}
+      />
+    </div>
+  );
+
+  const desglosePorTipo = (
+        <section className="cdp-evangelismo-types overflow-hidden rounded-2xl border border-border/60 bg-card">
+          {!bannerMovilCdp && <TarjetaHeader icon={Users} color={CELESTE} titulo="Por tipo de persona" descripcion="Desglose de este mes" />}
+          <div className="flex flex-col gap-2 p-5">
+            {tiposEvangelismo.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Sin tipos configurados.</p>
+            ) : (
+              porTipoEvangelismo.map((t) => (
+                <div key={t.nombre} className="cdp-evangelismo-type-row flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-muted/40">
+                  <span
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+                    style={{ background: `color-mix(in oklab, ${t.color} 14%, transparent)` }}
+                  >
+                    <Users className="h-4 w-4" style={{ color: t.color }} />
+                  </span>
+                  <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
+                    <span className="truncate text-sm font-medium text-foreground">{t.nombre}</span>
+                    <span className="text-lg font-bold tabular-nums text-foreground">{t.cantidad}</span>
+                  </div>
+                </div>
+              ))
             )}
           </div>
+        </section>
+  );
 
-          <div className="grid grid-cols-2 gap-x-4 gap-y-5 border-t border-white/10 pt-5 sm:grid-cols-3">
-            <HeroDato icon={CalendarRange} label="Mes" valor={nombreMes(anio, mes)} />
-            <HeroDato icon={Target} label="Evangelizados" valor={String(evangelizadosActual)} />
-            <HeroDato
-              icon={Flag}
-              label="Meta"
-              valor={
-                tasa?.meta != null ? (
-                  <span className="flex items-center gap-2">
-                    {tasa.meta}
-                    {/* Antes esto solo se distinguía en una nota chica más abajo -- el
-                        owner reportó que a simple vista no se notaba que la meta no era
-                        propia (2026-08-03). Este badge la hace visible de un vistazo. */}
-                    {esMetaAsignada(tasa.origen) && (
-                      <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold tracking-wide text-white/90 uppercase backdrop-blur-sm">
-                        {quienAsignoMeta(tasa.origen)}
-                      </span>
-                    )}
-                  </span>
-                ) : (
-                  'Sin definir'
-                )
-              }
-              dot={tasa?.meta != null ? 'var(--chart-4)' : undefined}
-              valorClase={tasa?.meta != null ? 'text-[var(--chart-4)]' : 'text-white/70'}
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Barra combinada: intro chica del módulo + navegador de mes + PDF, en
-          una sola fila (2026-09-09, pedido explícito de Matías: eran 2
-          bloques separados y sumaban scroll sin aportar información nueva --
-          se fusionan para bajar la altura total de la pantalla). La cita
-          bíblica (Marcos 16:15) volvió el 2026-09-10 pero oculta en celular;
-          el owner reportó que en mobile no se veía nada -- se integra ahora
-          como una 3ra línea truncada bajo el subtítulo, visible en toda
-          pantalla, en vez de un bloque aparte de 2 líneas solo en desktop:
-          agrega una sola línea de alto en vez del bloque completo. */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-border/60 bg-muted/20 p-3 sm:flex-row sm:items-center sm:gap-4 sm:p-2 sm:pl-4">
-        <div className="flex min-w-0 items-center gap-2.5">
-          {/* NARANJA acá, no MORADO -- el morado del módulo se reserva para
-              la card "Meta vigente" únicamente (2026-09-10, regla del owner:
-              un color por sección, esta pantalla se había pasado de morado). */}
-          <span
-            className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:flex"
-            style={{ background: `color-mix(in oklab, ${NARANJA} 12%, white)` }}
-          >
-            <Users className="h-4 w-4" style={{ color: NARANJA }} />
-          </span>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-bold tracking-tight text-foreground">Evangelismo</p>
-            <p className="truncate text-[11px] text-muted-foreground">Llevando el mensaje de esperanza a más personas</p>
-            <p className="truncate text-[11px] text-muted-foreground/80 italic">
-              "Id por todo el mundo y predicad el evangelio a toda criatura." — Marcos 16:15
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 sm:ml-auto">
-          <Button variant="ghost" size="icon" className="rounded-xl" onClick={irMesAnterior} aria-label="Mes anterior">
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
-          <span className="flex w-32 items-center justify-center gap-1.5 text-center text-sm font-semibold tracking-tight capitalize">
-            {nombreMes(anio, mes)}
-            {actualizandoLista && !cargandoLista && <Spinner className="h-3 w-3 text-muted-foreground" />}
-          </span>
-          <Button variant="ghost" size="icon" className="rounded-xl" onClick={irMesSiguiente} aria-label="Mes siguiente">
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-          <DescargarPdfButton contenedorRef={contenedorRef} nombreArchivo="evangelismo" />
-        </div>
-      </div>
-
-      {/* Pestañas (2026-09-09, pedido de Matías: seguía siendo mucho scroll,
-          sobre todo en móvil) -- mismo patrón que ya usa el Dashboard de CdP
-          (Tabs de shadcn/radix) para el mismo problema. "Resumen" agrupa
-          métricas/meta/tipo/gráfico; "Calendario" queda solo, es el bloque
-          más alto de la pantalla y ahora no compite con el resto. */}
-      <Tabs defaultValue="resumen">
-        {/* min-w-0 + truncate en cada trigger (2026-09-10, mismo fix ya usado
-            en DashboardLiderCdp.tsx para este mismo problema): un grid-item
-            sin min-w-0 no se achica más allá del ancho de su contenido
-            (whitespace-nowrap de TabsTrigger), así que en mobile "Testimonios
-            Elite" se salía de su columna y se solapaba con las otras 2
-            pestañas ("atropellada"). Con min-w-0 el trigger se achica al
-            ancho real de la columna y el texto se corta con "…" en vez de
-            desbordar. */}
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="resumen" className="min-w-0 gap-1.5">
-            <LayoutGrid /> <span className="truncate">Resumen</span>
-          </TabsTrigger>
-          <TabsTrigger value="calendario" className="min-w-0 gap-1.5">
-            <CalendarRange /> <span className="truncate">Calendario</span>
-          </TabsTrigger>
-          <TabsTrigger value="elite" className="min-w-0 gap-1.5">
-            <Sparkles /> <span className="truncate">Testimonios Elite</span>
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="resumen">
-      {/* 3 métricas protagonistas -- reemplaza el KpiCard+DonutRing de antes
-          por el mismo lenguaje "SaaS pastel" que ya usa el Dashboard de CdP
-          (CardIndicadorPastel, 2026-09-08). Un solo número grande por card,
-          sin competir entre sí por atención. */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {cargandoTasa ? (
-          <>
-            <Skeleton className="h-[164px] w-full rounded-2xl" />
-            <Skeleton className="h-[164px] w-full rounded-2xl" />
-            <Skeleton className="h-[164px] w-full rounded-2xl" />
-          </>
-        ) : (
-          <>
-            <CardIndicadorPastel
-              icon={UserPlus}
-              label="Evangelizados este mes"
-              color={AZUL}
-              valor={evangelizadosActual}
-              descripcion={tasa?.meta != null ? `${tasa.tasa}% de la meta de ${tasa.meta}` : `${evangelizadosAnterior} el mes pasado`}
-              variacion={variacionCard}
-            />
-            <CardIndicadorPastel
-              icon={Target}
-              label="Meta vigente"
-              color={MORADO}
-              valor={tasa?.meta ?? '—'}
-              descripcion={
-                tasa?.meta == null
-                  ? 'Todavía sin definir'
-                  : esMetaAsignada(tasa.origen)
-                    ? metaAsignadaCumplida
-                      ? '¡Meta cumplida!'
-                      : `Faltan ${tasa.meta - evangelizadosActual} · asignada por ${quienAsignoMeta(tasa.origen)}`
-                    : 'Meta propia de tu Casa de Paz'
-              }
-            />
-            <CardIndicadorPastel
-              icon={Flame}
-              label="Racha actual"
-              color={NARANJA}
-              valor={rachaDias}
-              descripcion={
-                rachaDias > 0
-                  ? `día${rachaDias === 1 ? '' : 's'} seguidos con evangelismo`
-                  : mejorDia
-                    ? `Mejor día: ${mejorDia.cantidad} el ${fechaLegible(mejorDia.fecha)}`
-                    : 'Sin actividad este mes'
-              }
-            />
-          </>
-        )}
-      </div>
-
-      {/* Editor de meta: mismo control de siempre (Input + Guardar de la meta
-          propia, estado de la meta de Red), solo reubicado -- ya no hace
-          falta que compita visualmente con las 3 cards de arriba. */}
-      <div className="flex flex-col gap-2">
-        <p className="px-1 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">Ajustá tu meta</p>
+  const editorMetas = (
+      <div className="cdp-evangelismo-goals flex flex-col gap-2">
+        {!bannerMovilCdp && <p className="px-1 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">Ajustá tu meta</p>}
         {cargandoTasa ? (
           <Skeleton className="h-24 w-full rounded-xl" />
         ) : (
@@ -490,6 +426,7 @@ export function Evangelismo() {
                 </div>
                 <div className="flex items-center gap-2">
                   <Input
+                    aria-label="Meta propia"
                     id="meta_propia"
                     type="number"
                     min={1}
@@ -555,36 +492,179 @@ export function Evangelismo() {
             </div>
           )}
       </div>
+  );
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-        <section className="overflow-hidden rounded-2xl border border-border/60 bg-card">
-          <TarjetaHeader icon={Users} color={CELESTE} titulo="Por tipo de persona" descripcion="Desglose de este mes" />
-          <div className="flex flex-col gap-2 p-5">
-            {tiposEvangelismo.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Sin tipos configurados.</p>
-            ) : (
-              porTipoEvangelismo.map((t) => (
-                <div key={t.nombre} className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-muted/40">
-                  <span
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
-                    style={{ background: `color-mix(in oklab, ${t.color} 14%, transparent)` }}
-                  >
-                    <Users className="h-4 w-4" style={{ color: t.color }} />
-                  </span>
-                  <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
-                    <span className="truncate text-sm font-medium text-foreground">{t.nombre}</span>
-                    <span className="text-lg font-bold tabular-nums text-foreground">{t.cantidad}</span>
-                  </div>
+  return (
+    <div ref={contenedorRef} className="flex flex-col gap-6" data-cdp-evangelismo={bannerMovilCdp || undefined}>
+      <VolverAlDashboard />
+      {bannerMovilCdp ? (
+        <EvangelismoBanner movilCdp subtitulo={cdpNombreActiva ?? "Casa de Paz"} />
+      ) : (
+        <div
+          className="relative overflow-hidden rounded-3xl p-6 text-white shadow-xl shadow-[var(--brand-navy)]/25 sm:p-8"
+          style={{ background: colorRed ? gradienteHeroColor(colorRed) : GRADIENTE_HERO }}
+        >
+          <div className="pointer-events-none absolute -top-16 -right-10 h-52 w-52 rounded-full bg-white/15 blur-3xl" />
+          <div className="relative flex flex-col gap-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+              <div className="flex items-start gap-4">
+                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl shadow-lg shadow-black/25" style={{ background: colorRed ? degradadoIdentidadColor(colorRed) : DEGRADADO_IDENTIDAD }}>
+                  <HeartHandshake className="h-8 w-8 text-white" />
                 </div>
-              ))
-            )}
-          </div>
-        </section>
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-[13px] font-medium text-white/60">Evangelismo</span>
+                  <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{cdpNombreActiva ?? 'Casa de Paz'}</h1>
+                </div>
+              </div>
+              {/* Oculto para Líder/Sublíder de Red inspeccionando una CdP ajena --
+                  fn_puede_reportar_cdp no los incluye, el INSERT rebotaría por RLS. */}
+              {puedeAgregarEvangelizado && accionNuevoEvangelizado}
+            </div>
 
-        <section className="overflow-hidden rounded-2xl border border-border/60 bg-card lg:col-span-2">
+            {datosBanner}
+          </div>
+        </div>
+      )}
+
+      {/* Barra combinada: intro chica del módulo + navegador de mes + PDF, en
+          una sola fila (2026-09-09, pedido explícito de Matías: eran 2
+          bloques separados y sumaban scroll sin aportar información nueva --
+          se fusionan para bajar la altura total de la pantalla). La cita
+          bíblica (Marcos 16:15) volvió el 2026-09-10 pero oculta en celular;
+          el owner reportó que en mobile no se veía nada -- se integra ahora
+          como una 3ra línea truncada bajo el subtítulo, visible en toda
+          pantalla, en vez de un bloque aparte de 2 líneas solo en desktop:
+          agrega una sola línea de alto en vez del bloque completo. */}
+      <div className="cdp-evangelismo-toolbar flex flex-col gap-3 rounded-2xl border border-border/60 bg-muted/20 p-3 sm:flex-row sm:items-center sm:gap-4 sm:p-2 sm:pl-4">
+        <div className="flex min-w-0 items-center gap-2.5">
+          {/* NARANJA acá, no MORADO -- el morado del módulo se reserva para
+              la card "Meta vigente" únicamente (2026-09-10, regla del owner:
+              un color por sección, esta pantalla se había pasado de morado). */}
+          <span
+            className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:flex"
+            style={{ background: `color-mix(in oklab, ${NARANJA} 12%, white)` }}
+          >
+            <Users className="h-4 w-4" style={{ color: NARANJA }} />
+          </span>
+          <div className="min-w-0">
+            {!bannerMovilCdp && <p className="truncate text-sm font-bold tracking-tight text-foreground">Evangelismo</p>}
+            <p className="cdp-evangelismo-intro truncate text-[11px] text-muted-foreground">Llevando el mensaje de esperanza a más personas</p>
+            <p className="cdp-evangelismo-quote truncate text-[11px] text-muted-foreground/80 italic">
+              "Id por todo el mundo y predicad el evangelio a toda criatura." — Marcos 16:15
+            </p>
+          </div>
+        </div>
+        <div className="cdp-evangelismo-period flex items-center gap-2 sm:ml-auto">
+          <Button variant="ghost" size="icon" className="rounded-xl" onClick={irMesAnterior} aria-label="Mes anterior">
+            <ChevronLeft className="h-4 w-4" />
+          </Button>
+          <span aria-live={bannerMovilCdp ? "polite" : undefined} className="flex w-32 items-center justify-center gap-1.5 text-center text-sm font-semibold tracking-tight capitalize">
+            {nombreMes(anio, mes)}
+            {actualizandoLista && !cargandoLista && <Spinner className="h-3 w-3 text-muted-foreground" />}
+          </span>
+          <Button variant="ghost" size="icon" className="rounded-xl" onClick={irMesSiguiente} aria-label="Mes siguiente">
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+          {!bannerMovilCdp && <DescargarPdfButton contenedorRef={contenedorRef} nombreArchivo="evangelismo" />}
+        </div>
+        {bannerMovilCdp && (
+          <div className="cdp-evangelismo-controls">
+            {puedeAgregarEvangelizado && accionNuevoEvangelizado}
+            <DescargarPdfButton contenedorRef={contenedorRef} nombreArchivo="evangelismo" />
+          </div>
+        )}
+      </div>
+
+      {/* Pestañas (2026-09-09, pedido de Matías: seguía siendo mucho scroll,
+          sobre todo en móvil) -- mismo patrón que ya usa el Dashboard de CdP
+          (Tabs de shadcn/radix) para el mismo problema. "Resumen" agrupa
+          métricas/meta/tipo/gráfico; "Calendario" queda solo, es el bloque
+          más alto de la pantalla y ahora no compite con el resto. */}
+      <Tabs defaultValue="resumen">
+        {/* min-w-0 + truncate en cada trigger (2026-09-10, mismo fix ya usado
+            en DashboardLiderCdp.tsx para este mismo problema): un grid-item
+            sin min-w-0 no se achica más allá del ancho de su contenido
+            (whitespace-nowrap de TabsTrigger), así que en mobile "Testimonios
+            Elite" se salía de su columna y se solapaba con las otras 2
+            pestañas ("atropellada"). Con min-w-0 el trigger se achica al
+            ancho real de la columna y el texto se corta con "…" en vez de
+            desbordar. */}
+        <TabsList aria-label="Secciones de Evangelismo" className="grid w-full grid-cols-3">
+          <TabsTrigger value="resumen" className="min-w-0 gap-1.5">
+            <LayoutGrid /> <span className="truncate">Resumen</span>
+          </TabsTrigger>
+          <TabsTrigger value="calendario" className="min-w-0 gap-1.5">
+            <CalendarRange /> <span className="truncate">Calendario</span>
+          </TabsTrigger>
+          <TabsTrigger value="elite" className="min-w-0 gap-1.5">
+            <Sparkles /> <span className="truncate">{bannerMovilCdp ? "Testimonios" : "Testimonios Elite"}</span>
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="resumen">
+      {/* 3 métricas protagonistas -- reemplaza el KpiCard+DonutRing de antes
+          por el mismo lenguaje "SaaS pastel" que ya usa el Dashboard de CdP
+          (CardIndicadorPastel, 2026-09-08). Un solo número grande por card,
+          sin competir entre sí por atención. */}
+      <div className="cdp-evangelismo-metrics grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {cargandoTasa ? (
+          <>
+            <Skeleton className="h-[164px] w-full rounded-2xl" />
+            <Skeleton className="h-[164px] w-full rounded-2xl" />
+            <Skeleton className="h-[164px] w-full rounded-2xl" />
+          </>
+        ) : (
+          <>
+            <CardIndicadorPastel compacto={bannerMovilCdp}
+              icon={UserPlus}
+              label={bannerMovilCdp ? "Personas registradas" : "Evangelizados este mes"}
+              color={AZUL}
+              valor={evangelizadosActual}
+              descripcion={tasa?.meta != null ? `${tasa.tasa}% de la meta de ${tasa.meta}` : `${evangelizadosAnterior} el mes pasado`}
+              variacion={variacionCard}
+            />
+            <CardIndicadorPastel compacto={bannerMovilCdp}
+              icon={Target}
+              label="Meta vigente"
+              color={MORADO}
+              valor={tasa?.meta ?? '—'}
+              descripcion={
+                tasa?.meta == null
+                  ? 'Todavía sin definir'
+                  : esMetaAsignada(tasa.origen)
+                    ? metaAsignadaCumplida
+                      ? '¡Meta cumplida!'
+                      : `Faltan ${tasa.meta - evangelizadosActual} · asignada por ${quienAsignoMeta(tasa.origen)}`
+                    : 'Meta propia de tu Casa de Paz'
+              }
+            />
+            <CardIndicadorPastel compacto={bannerMovilCdp}
+              icon={Flame}
+              label="Racha actual"
+              color={NARANJA}
+              valor={rachaDias}
+              descripcion={
+                rachaDias > 0
+                  ? `día${rachaDias === 1 ? '' : 's'} seguidos con evangelismo`
+                  : mejorDia
+                    ? `Mejor día: ${mejorDia.cantidad} el ${fechaLegible(mejorDia.fecha)}`
+                    : 'Sin actividad este mes'
+              }
+            />
+          </>
+        )}
+      </div>
+
+      {/* Editor de meta: mismo control de siempre (Input + Guardar de la meta
+          propia, estado de la meta de Red), solo reubicado -- ya no hace
+          falta que compita visualmente con las 3 cards de arriba. */}
+      {!bannerMovilCdp && editorMetas}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        {!bannerMovilCdp && desglosePorTipo}
+        <section className="overflow-hidden rounded-2xl border border-border/60 bg-card lg:col-span-2" data-evangelizados-mes={bannerMovilCdp || undefined}>
           <TarjetaHeader
             icon={HeartHandshake}
-            color={VERDE}
+            color={bannerMovilCdp ? "#ffb600" : VERDE}
             titulo="Evangelizados del mes"
             descripcion={`${evangelizados.length} en ${nombreMes(anio, mes)}`}
           />
@@ -593,7 +673,7 @@ export function Evangelismo() {
             {!cargandoLista && evangelizados.length === 0 && (
               <p className="text-sm text-muted-foreground">Nadie registrado todavía este mes.</p>
             )}
-            {!cargandoLista && evangelizados.length > 0 && (
+            {!bannerMovilCdp && !cargandoLista && evangelizados.length > 0 && (
               <Suspense fallback={<Skeleton className="h-56 w-full rounded-xl" />}>
                 <EvangelismoTrendChart anio={anio} mes={mes} evangelizados={evangelizados} />
               </Suspense>
@@ -601,8 +681,8 @@ export function Evangelismo() {
             {/* Alto fijo con scroll propio: la lista no debe estirar la card entera
                 cuando hay muchos evangelizados -- el resto del layout no se entera. */}
             {evangelizados.length > 0 && (
-              <div className="flex max-h-48 flex-col gap-1 overflow-y-auto pr-1">
-                {evangelizados.map((e) => (
+              <div className="cdp-evangelismo-people flex max-h-48 flex-col gap-1 overflow-y-auto pr-1">
+                {personasMes.map((e) => (
                   <div key={e.id} className="flex items-center justify-between gap-2 rounded-xl px-1 py-1.5 text-sm hover:bg-muted/50">
                     <PersonaNombreLink personaId={e.persona_id} className="min-w-0 truncate font-medium">{e.nombre_completo}</PersonaNombreLink>
                     <span className="shrink-0 text-xs text-muted-foreground">{fechaLegible(e.fecha)}</span>
@@ -610,22 +690,41 @@ export function Evangelismo() {
                 ))}
               </div>
             )}
+            {bannerMovilCdp && <Paginas pagina={mesVisible} total={evangelizados.length} cambiar={setPaginaMes} />}
           </div>
         </section>
       </div>
+      {bannerMovilCdp && (
+        <div className="cdp-evangelismo-disclosures">
+          <DetalleEvangelismo titulo="Ver y ajustar las metas">{editorMetas}</DetalleEvangelismo>
+          <DetalleEvangelismo titulo="Ver por tipo de persona">{desglosePorTipo}</DetalleEvangelismo>
+          {!cargandoLista && evangelizados.length > 0 && (
+            <DetalleEvangelismo titulo="Ver gráfico del mes">
+              <div className="cdp-evangelismo-chart">
+                <div className="cdp-evangelismo-chart-key" aria-label="Series del gráfico">
+                  <span>Personas por día</span>
+                </div>
+                <Suspense fallback={<Skeleton className="h-56 w-full rounded-xl" />}>
+                <EvangelismoTrendChart anio={anio} mes={mes} evangelizados={evangelizados} ondas />
+                </Suspense>
+              </div>
+            </DetalleEvangelismo>
+          )}
+        </div>
+      )}
         </TabsContent>
 
         <TabsContent value="calendario">
       {/* Calendario: qué días se salió a evangelizar, con el detalle de a quién se ganó ese día */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-        <section className="overflow-hidden rounded-2xl border border-border/60 bg-card lg:col-span-2">
+        <section data-cdp-calendar-card={bannerMovilCdp || undefined} className="overflow-hidden rounded-2xl border border-border/60 bg-card lg:col-span-2">
           <TarjetaHeader
             icon={CalendarRange}
-            color={AZUL}
+            color={bannerMovilCdp ? "#ff9826" : AZUL}
             titulo="Calendario de evangelismo"
-            descripcion="Días en los que se registró al menos un evangelizado"
+            descripcion={bannerMovilCdp ? "Tocá un día para ver su actividad" : "Días en los que se registró al menos un evangelizado"}
           />
-          <div className="p-4">
+          <div className="cdp-evangelismo-calendar p-4">
             {cargandoLista ? (
               <Skeleton className="h-80 w-full rounded-2xl" />
             ) : (
@@ -634,16 +733,19 @@ export function Evangelismo() {
                 mes={mes}
                 evangelizados={evangelizados}
                 diaSeleccionado={diaSeleccionado}
-                onSeleccionarDia={setDiaSeleccionado}
+                onSeleccionarDia={seleccionarDia}
               />
+            )}
+            {bannerMovilCdp && !cargandoLista && (
+              <p className="cdp-evangelismo-legend"><span aria-hidden="true" />Hubo evangelismo</p>
             )}
           </div>
         </section>
 
-        <section className="overflow-hidden rounded-2xl border border-border/60 bg-card">
+        <section data-cdp-calendar-card={bannerMovilCdp || undefined} className="overflow-hidden rounded-2xl border border-border/60 bg-card">
           <TarjetaHeader
             icon={HeartHandshake}
-            color={AZUL}
+            color={bannerMovilCdp ? "#ffb600" : AZUL}
             titulo={diaSeleccionado ? fechaLegible(diaSeleccionado) : 'Resumen del mes'}
             descripcion={
               diaSeleccionado
@@ -652,7 +754,7 @@ export function Evangelismo() {
             }
             accion={
               diaSeleccionado && (
-                <Button variant="ghost" size="sm" className="shrink-0 gap-1 text-xs" onClick={() => setDiaSeleccionado(null)}>
+                <Button variant="ghost" size="sm" className="shrink-0 gap-1 text-xs" onClick={() => seleccionarDia(null)}>
                   <ChevronLeft className="h-3.5 w-3.5" />
                   Resumen
                 </Button>
@@ -663,10 +765,15 @@ export function Evangelismo() {
           <div className="p-5">
           {diaSeleccionado ? (
             <div className="flex flex-col gap-2.5">
+              {bannerMovilCdp && tiposDelDia.size > 0 && (
+                <p className="text-sm text-muted-foreground">
+                  {Array.from(tiposDelDia, ([tipo, cantidad]) => `${cantidad} · ${tipo}`).join(" / ")}
+                </p>
+              )}
               {evangelizadosDelDiaSeleccionado.length === 0 ? (
                 <p className="text-sm text-muted-foreground">Nadie registrado este día.</p>
               ) : (
-                evangelizadosDelDiaSeleccionado.map((e) => (
+                personasDia.map((e) => (
                   <div key={e.id} className="flex items-start gap-2 text-sm">
                     <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full" style={{ backgroundColor: `color-mix(in oklab, ${AZUL} 15%, transparent)` }}>
                       <HeartHandshake className="h-3.5 w-3.5" style={{ color: AZUL }} />
@@ -683,6 +790,7 @@ export function Evangelismo() {
                   </div>
                 ))
               )}
+              {bannerMovilCdp && <Paginas pagina={diaVisible} total={evangelizadosDelDiaSeleccionado.length} cambiar={setPaginaDia} />}
             </div>
           ) : (
             <div className="flex flex-col gap-4">
@@ -758,7 +866,7 @@ export function Evangelismo() {
         </TabsContent>
 
         <TabsContent value="elite">
-          <TestimoniosElite casaDePazId={cdpActiva as string} />
+          <TestimoniosElite casaDePazId={cdpActiva as string} movil={bannerMovilCdp} />
         </TabsContent>
       </Tabs>
 
@@ -766,12 +874,14 @@ export function Evangelismo() {
           Achicada a una tira de una sola línea (2026-09-09, pedido de
           Matías: "muchos cuadros, mucho scroll" -- ya no es una card con su
           propio borde/ícono circular, solo un renglón discreto de cierre). */}
-      <div className="flex items-center gap-2 rounded-xl px-4 py-2.5" style={{ background: `color-mix(in oklab, ${ROSA} 6%, white)` }}>
-        <Heart className="h-3.5 w-3.5 shrink-0" style={{ color: ROSA }} />
-        <p className="truncate text-[12.5px] text-muted-foreground">
-          <span className="font-semibold text-foreground">Cada persona cuenta</span> — tu obediencia hoy puede transformar una vida para siempre.
-        </p>
-      </div>
+      {!bannerMovilCdp && (
+        <div className="flex items-center gap-2 rounded-xl px-4 py-2.5" style={{ background: `color-mix(in oklab, ${ROSA} 6%, white)` }}>
+          <Heart className="h-3.5 w-3.5 shrink-0" style={{ color: ROSA }} />
+          <p className="truncate text-[12.5px] text-muted-foreground">
+            <span className="font-semibold text-foreground">Cada persona cuenta</span> — tu obediencia hoy puede transformar una vida para siempre.
+          </p>
+        </div>
+      )}
 
       {cdpActiva && (
         <NuevoEvangelizadoDialog

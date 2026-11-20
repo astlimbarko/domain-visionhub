@@ -1,0 +1,237 @@
+@media (max-width: 767px) {
+  [data-cdp-personas="true"] > h1 {
+    margin: 0 0 12px; font-size: 1.375rem; line-height: 1.2; font-weight: 730;
+  }
+
+  [data-cdp-personas="true"] > [data-slot="tabs"] > [data-slot="tabs-list"] { background: var(--muted); border-radius: 14px; }
+  [data-cdp-personas="true"] [role="tab"][data-state="active"] { font-weight: 700; box-shadow: inset 0 -2px #8463cb; }
+
+  [data-cdp-personas-lista="true"], [data-cdp-membresia="true"] { min-width: 0; gap: 14px; }
+
+  [data-cdp-personas-lista="true"] .cdp-personas-resumen {
+    padding: 14px; border: 1px solid var(--border); border-radius: 16px; background: var(--card) !important;
+  }
+
+  [data-cdp-personas-lista="true"] .cdp-personas-resumen > div[aria-hidden],
+  [data-cdp-personas-lista="true"] .cdp-personas-resumen > div:first-child { display: none; }
+  [data-cdp-personas-lista="true"] .cdp-personas-resumen > div:last-child { gap: 10px; }
+  [data-cdp-personas-lista="true"] .cdp-personas-resumen h2 { color: var(--foreground); font-size: 1.5rem; }
+  [data-cdp-personas-lista="true"] .cdp-personas-resumen p { color: var(--muted-foreground); letter-spacing: 0; }
+  [data-cdp-personas-lista="true"] .cdp-personas-resumen button { min-height: 36px; background: var(--muted); color: var(--foreground); }
+  [data-cdp-personas-lista="true"] .cdp-personas-resumen button[aria-pressed="true"] { outline: 1px solid var(--primary); }
+
+  [data-cdp-personas-lista="true"] .cdp-personas-busqueda { display: grid; min-width: 0; }
+  [data-cdp-personas="true"] input { font-size: 16px; }
+  .cdp-personas-filtros { border: 1px solid var(--border); border-radius: 14px; background: var(--card); }
+  .cdp-personas-filtros > summary { min-height: 44px; padding: 11px 14px; font-weight: 650; cursor: pointer; }
+  .cdp-personas-filtros > div { display: grid; gap: 10px; padding: 0 12px 12px; min-width: 0; }
+  [data-cdp-personas="true"] .cdp-personas-filtros [role="combobox"] { width: 100%; min-width: 0; }
+
+  [data-cdp-personas-lista="true"] .cdp-personas-miembros > div:first-child p:first-child,
+  [data-cdp-membresia="true"] > section > div:first-child p:first-child { color: var(--foreground) !important; }
+  [data-cdp-personas-lista="true"] .cdp-personas-miembros > div:last-child { padding: 4px 12px 12px; gap: 0; }
+  [data-cdp-personas-lista="true"] .cdp-personas-fila { min-height: 58px; border: 0; border-radius: 0; box-shadow: none; }
+  [data-cdp-personas-lista="true"] .cdp-personas-fila + .cdp-personas-fila { border-top: 1px solid var(--border); }
+  [data-cdp-personas-lista="true"] .cdp-personas-fila p:first-child { flex-wrap: wrap; white-space: normal; }
+  [data-cdp-personas-lista="true"] .cdp-personas-fila p:first-child > span:first-child { white-space: normal; overflow-wrap: anywhere; }
+
+  [data-cdp-membresia="true"] .cdp-membresia-acciones { flex-wrap: wrap; }
+  [data-cdp-membresia="true"] .cdp-membresia-acciones button { min-height: 44px; }
+  [data-cdp-membresia="true"] .cdp-membresia-scroll { display: none; }
+  [data-cdp-membresia="true"] > section > div:last-child { padding: 12px; min-width: 0; }
+
+}
+
+@media (max-width: 767px) {
+  .cdp-personas-identidad { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .cdp-personas-identidad img { flex-shrink: 0; }
+  .cdp-personas-identidad h1 { margin: 0; font-size: 1.375rem; line-height: 1.2; font-weight: 730; }
+  .cdp-personas-tabs > [data-slot="tabs-list"] { background: var(--muted); border-radius: 14px; }
+  [data-cdp-personas-lista="true"] .cdp-personas-resumen > div:last-child { gap: 12px; }
+  [data-cdp-personas-lista="true"] .cdp-personas-resumen h2 { color: var(--foreground) !important; }
+  [data-cdp-personas-lista="true"] .cdp-personas-resumen p { color: var(--muted-foreground) !important; }
+
+  [data-cdp-personas-lista="true"] .cdp-personas-estados {
+    gap: 0;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+
+  [data-cdp-personas-lista="true"] .cdp-personas-estados button {
+    flex: 1 1 auto;
+    justify-content: center;
+    border-radius: 0;
+    background: transparent;
+    color: var(--foreground) !important;
+  }
+
+  [data-cdp-personas-lista="true"] .cdp-personas-estados button + button { border-inline-start: 1px solid var(--border); }
+  [data-cdp-personas-lista="true"] .cdp-personas-estados button[aria-pressed="true"] {
+    background: var(--accent);
+    outline-offset: -1px;
+  }
+}
+
+@media (max-width: 767px) {
+  [data-cdp-personas-lista="true"] .cdp-personas-resumen {
+    padding: 8px 10px;
+    border-color: #ddd7f0;
+    background: #f1edf9 !important;
+  }
+
+  .dark [data-cdp-personas-lista="true"] .cdp-personas-resumen {
+    border-color: #453e60;
+    background: #29243c !important;
+  }
+
+  [data-cdp-personas-lista="true"] .cdp-personas-resumen > div:last-child {
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 10px;
+  }
+
+  [data-cdp-personas-lista="true"] .cdp-personas-resumen > div:last-child > div:first-child > div {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+  }
+
+  [data-cdp-personas-lista="true"] .cdp-personas-resumen h2 { font-size: 1.125rem; }
+  [data-cdp-personas-lista="true"] .cdp-personas-resumen p { margin: 0; font-size: .75rem; }
+
+  [data-cdp-personas-lista="true"] .cdp-personas-estados {
+    margin-inline-start: auto;
+    background: var(--card);
+  }
+
+  [data-cdp-personas-lista="true"] .cdp-personas-estados button {
+    min-height: 36px;
+    padding-inline: 8px;
+    font-size: .75rem;
+  }
+}
+
+@media (max-width: 767px) {
+  [data-cdp-personas-lista="true"] .cdp-personas-nueva {
+    min-height: 48px;
+    border: 1px solid #684eaa;
+    padding-inline: 14px;
+    background: #5a4095;
+    color: #fff;
+    font-weight: 650;
+    box-shadow: 0 3px 8px rgb(70 46 115 / 18%);
+  }
+
+  .dark [data-cdp-personas-lista="true"] .cdp-personas-nueva {
+    border-color: #896dc3;
+    background: #694ca8;
+  }
+
+  [data-cdp-personas-lista="true"] .cdp-personas-nueva > svg {
+    width: 24px;
+    height: 24px;
+    padding: 4px;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 18%);
+    stroke-width: 2.4;
+  }
+
+  [data-cdp-personas-lista="true"] .cdp-personas-nueva:hover { filter: brightness(1.1); }
+}
+
+.cdp-personas-paginacion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+  color: var(--muted-foreground);
+  font-size: .75rem;
+}
+
+.cdp-personas-paginacion button { min-height: 44px; }
+
+@media (max-width: 767px) {
+  .dark :is([data-slot="dialog-content"], [data-slot="sheet-content"]) [data-button-scope="cdp-personas"] {
+    color: #f4f6fb;
+  }
+
+  .dark :is([data-slot="dialog-content"], [data-slot="sheet-content"]) [data-button-scope="cdp-personas"][data-variant="default"] {
+    border-color: #896dc3;
+    background: #694ca8 !important;
+    color: #fff !important;
+  }
+
+  .dark :is([data-slot="dialog-content"], [data-slot="sheet-content"]) [data-button-scope="cdp-personas"][data-variant="destructive"] {
+    color: #ffc2ca;
+  }
+
+  .dark :is([data-slot="dialog-content"], [data-slot="sheet-content"]) [data-button-scope="cdp-personas"][data-variant="link"] {
+    color: #cdbbfa;
+  }
+}
+
+@media (max-width: 767px) {
+  [data-cdp-membresia="true"] .cdp-membresia-fila-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  [data-cdp-membresia="true"] .cdp-membresia-fila-acciones button { min-height: 44px; }
+  [data-cdp-membresia="true"] .cdp-membresia-paginacion button { min-width: 44px; min-height: 44px; }
+}
+
+@media (max-width: 767px) {
+  .cdp-membresia-lista { display: grid; gap: 10px; min-width: 0; }
+
+  .cdp-membresia-orden {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 12px;
+    background: var(--muted);
+  }
+
+  .cdp-membresia-orden button { flex: 1; min-height: 44px; }
+  .cdp-membresia-orden button[aria-pressed="true"] { background: var(--card); color: var(--foreground); }
+
+  .cdp-membresia-persona {
+    min-width: 0;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px;
+    background: var(--background);
+  }
+
+  .cdp-membresia-resumen-persona { display: grid; grid-template-columns: 38px minmax(0, 1fr); align-items: start; gap: 9px; }
+  .cdp-membresia-avatar {
+    display: grid;
+    place-items: center;
+    height: 38px;
+    border-radius: 50%;
+    background: color-mix(in srgb, #8463cb 18%, var(--card));
+    color: var(--foreground);
+    font-weight: 700;
+  }
+
+  .cdp-membresia-resumen-persona h3 { margin: 0; font-size: 1rem; line-height: 1.25; font-weight: 700; overflow-wrap: anywhere; }
+  .cdp-membresia-etiquetas { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+  .cdp-membresia-etiquetas span { border-radius: 6px; padding: 2px 6px; background: var(--muted); color: var(--foreground); font-size: .75rem; }
+  .cdp-membresia-etiquetas [data-completa="true"] { background: #dcefe7; color: #21513f; }
+  .dark .cdp-membresia-etiquetas [data-completa="true"] { background: #203c34; color: #c4eddb; }
+  .cdp-membresia-cumple { display: flex; align-items: center; gap: 4px; margin: 5px 0 0; color: var(--muted-foreground); font-size: .75rem; }
+
+  [data-cdp-membresia="true"] .cdp-membresia-fila-acciones { justify-content: space-between; border-top: 1px solid var(--border); padding-top: 6px; margin-top: 10px; }
+  .cdp-membresia-detalles { display: grid; gap: 0; margin: 8px 0 0; }
+  .cdp-membresia-detalles > div { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); align-items: center; gap: 6px; padding-block: 6px; border-top: 1px solid var(--border); }
+  .cdp-membresia-detalles dt { color: var(--muted-foreground); font-size: .75rem; }
+  .cdp-membresia-detalles dd { min-width: 0; margin: 0; overflow-wrap: anywhere; font-size: .875rem; }
+  .cdp-membresia-detalles dd > div { flex-wrap: wrap; justify-content: flex-start; }
+}

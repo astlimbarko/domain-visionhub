@@ -111,6 +111,7 @@ export function DashboardHero({
   const fondoSello = color ? degradadoIdentidadColor(color) : DEGRADADO_IDENTIDAD;
   return (
     <div
+      data-dashboard-hero
       className="relative overflow-hidden rounded-3xl px-6 py-6 text-white shadow-xl shadow-[var(--brand-navy)]/25 sm:px-8"
       style={{ background: fondo }}
     >
