@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -7,14 +7,15 @@ import { Input } from '@/components/ui/input';
 import { CampoOtp } from '@/components/shared/CampoOtp';
 import { supabase } from '@/services/supabase';
 import { aISO, inicioSemanaISO } from '@/utils/calendario-fechas';
-import type { RedEstructura } from './types';
 
 interface VistaPrevia {
   casa_de_paz_id: string; casa_nombre: string;
   red_origen_id: string; red_origen_nombre: string;
   red_destino_id: string; red_destino_nombre: string; fecha_efectiva: string;
   integrantes: number; reportes_origen: number; reportes_destino: number; otp_requerido: boolean;
+  iglesia_origen_nombre?: string; iglesia_destino_nombre?: string;
 }
+interface Destino { id: string; nombre: string; iglesia_id: string; iglesia_nombre: string }
 
 function errorTraslado(error: unknown): string {
   const raw = error && typeof error === 'object' && 'message' in error ? String(error.message) : '';
@@ -24,15 +25,26 @@ function errorTraslado(error: unknown): string {
   if (raw.includes('HISTORIA_REQUIERE_REVISION')) return 'Hay reportes sin una pertenencia histórica comprobable. Deben revisarse antes de trasladar; no se cambió la casa.';
   if (raw.includes('FECHA_DEBE_SER_LUNES')) return 'Elegí un lunes que no sea posterior a hoy.';
   if (raw.includes('MISMA_IGLESIA')) return 'Este traslado solo admite redes activas de la misma iglesia.';
+  if (raw.includes('GRUPO_DISTINTO')) return 'La red debe pertenecer a la misma madre o a uno de sus satélites vigentes.';
+  if (raw.includes('MEMBRESIA_ESPECIAL')) return 'Esta casa tiene una configuración especial de membresía que debe revisarse antes del traslado.';
   if (raw.includes('ESTADO') || raw.includes('CDP_INEXISTENTE')) return 'La casa o su pertenencia cambió. Cerrá y revisá nuevamente antes de trasladar.';
   return 'No se pudo confirmar la operación. Revisá la conexión; si reintentás el mismo traslado no se duplicará.';
 }
 
-export function TrasladarCasaDialog({ open, onOpenChange, casaId, redActualId, redes, onTrasladada }: {
-  open: boolean; onOpenChange: (open: boolean) => void; casaId: string; redActualId: string | null;
-  redes: RedEstructura[]; onTrasladada: () => void;
+export function TrasladarCasaDialog({ open, onOpenChange, casaId, onTrasladada }: {
+  open: boolean; onOpenChange: (open: boolean) => void; casaId: string;
+  onTrasladada: () => void;
 }) {
   const queryClient = useQueryClient();
+  const destinos = useQuery({
+    queryKey: ['estructura', 'destinos-traslado', casaId],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('fn_destinos_traslado_cdp', { p_cdp_id: casaId });
+      if (error) throw error;
+      return (data ?? []) as Destino[];
+    },
+    enabled: open,
+  });
   const [destino, setDestino] = useState('');
   const [fecha, setFecha] = useState(() => inicioSemanaISO(aISO(new Date())));
   const [motivo, setMotivo] = useState('');
@@ -80,9 +92,11 @@ export function TrasladarCasaDialog({ open, onOpenChange, casaId, redActualId, r
         <label className="block space-y-1 text-sm">Red de destino
           <select value={destino} onChange={(e) => setDestino(e.target.value)} disabled={ocupado} className="h-10 w-full rounded-md border border-input bg-background px-3">
             <option value="">Elegir red</option>
-            {redes.filter((r) => !r.eliminada && r.id !== redActualId).map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}
+            {(destinos.data ?? []).map((r) => <option key={r.id} value={r.id}>{r.nombre} · {r.iglesia_nombre}</option>)}
           </select>
         </label>
+        {destinos.isLoading && <p className="text-xs text-muted-foreground">Consultando redes autorizadas…</p>}
+        {destinos.error && <p role="alert" className="text-sm text-destructive">No se pudieron consultar las redes autorizadas. Cerrá y volvé a intentar.</p>}
         <label className="block space-y-1 text-sm">Desde el lunes
           <Input type="date" value={fecha} max={aISO(new Date())} onChange={(e) => setFecha(e.target.value)} disabled={ocupado} />
         </label>
@@ -93,6 +107,7 @@ export function TrasladarCasaDialog({ open, onOpenChange, casaId, redActualId, r
       </div> : <div className="space-y-3 text-sm">
         <p className="font-medium">{vista.casa_nombre}</p>
         <p>{vista.red_origen_nombre} → {vista.red_destino_nombre}</p>
+        {vista.iglesia_origen_nombre && <p className="text-muted-foreground">{vista.iglesia_origen_nombre} → {vista.iglesia_destino_nombre}</p>}
         <p>Desde el lunes {vista.fecha_efectiva.split('-').reverse().join('/')}</p>
         <p>Se conservan {vista.integrantes} integrantes. Los {vista.reportes_origen} reportes anteriores quedan en {vista.red_origen_nombre}; los {vista.reportes_destino} del corte en adelante cuentan en {vista.red_destino_nombre}.</p>
         <p className="text-muted-foreground">La casa completa conserva todos sus reportes. No se vuelve a inscribir a sus personas.</p>

@@ -1,5 +1,12 @@
 # Punto de pausa — 19/11/2026
 
+> ACTUALIZACIÓN tras retomar por autorización expresa de Gonzalo: paquete madre/
+> satélites instalado como 20261120002204, sin trasladar aún Ana María. Once tablas
+> protegidas idénticas antes/después. V1 local 5179 HTTP 200, sin publicar; V2 intacta.
+> Ver MADRE-SATELITES-IMPLEMENTACION.md para estado actual, pruebas, límites y pasos.
+> Pendiente vista previa con sesión real de Gonzalo y luego verificación de mudanza.
+> El texto de pausa de abajo es antecedente histórico y no una pausa vigente.
+
 Registro Jira confirmado el 19/11/2026:
 [KAN-516](https://visionhubsc.atlassian.net/browse/KAN-516). Estado En curso por
 avance parcial, con PAUSA operativa explícita; no cerrar por haber completado

@@ -63,7 +63,7 @@ interface DepartamentoFila {
   color: string;
   color_nombre: string;
 }
-interface CargoEntidadFila { persona_id: string; cargo_id: string; red_id?: string; casa_de_paz_id?: string; departamento_id?: string }
+interface CargoEntidadFila { persona_id: string; cargo_id: string; red_id?: string; casa_de_paz_id?: string; departamento_id?: string; persona?: PersonaFila }
 interface UsuarioRolFila {
   usuario_id: string;
   correo: string;
@@ -175,12 +175,7 @@ export async function obtenerEstructuraOrganizacional(
         .eq('iglesia_id', iglesiaId)
         .is('fecha_fin', null)
         .is('fecha_eliminacion', null),
-      supabase
-        .from('casa_de_paz_cargo')
-        .select('casa_de_paz_id, persona_id, cargo_id')
-        .eq('iglesia_id', iglesiaId)
-        .is('fecha_fin', null)
-        .is('fecha_eliminacion', null),
+      supabase.rpc('fn_cargos_cdp_sede_grupo', { p_iglesia_id: iglesiaId }),
       supabase
         .from('departamento_cargo')
         .select('departamento_id, persona_id, cargo_id')
@@ -277,8 +272,11 @@ export async function obtenerEstructuraOrganizacional(
       .in('id', personaIds)
       .is('fecha_eliminacion', null);
     if (error) throw error;
+    const perfilesCargos = ((cargosCdpResultado.data ?? []) as CargoEntidadFila[])
+      .flatMap((cargo) => cargo.persona ? [cargo.persona] : []);
+    const perfiles = new Map([...perfilesCargos, ...((data ?? []) as PersonaFila[])].map((p) => [p.id, p]));
     personas = new Map(
-      ((data ?? []) as PersonaFila[]).map((persona) => {
+      [...perfiles.values()].map((persona) => {
         const correo = persona.correo ?? correoPorPersonaId.get(persona.id) ?? null;
         return [
           persona.id,

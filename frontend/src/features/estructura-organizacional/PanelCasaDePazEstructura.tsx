@@ -25,7 +25,6 @@ import { notificarAsignacionCargoCdp } from './estructura.service';
 import { textoLegibleSobre } from './contraste';
 import type { CargoCdpCodigo, PersonaBusqueda } from '@/types/casas-de-paz.types';
 import type { CasaDePazEstructura } from './types';
-import type { RedEstructura } from './types';
 import { TrasladarCasaDialog } from './TrasladarCasaDialog';
 
 /** Color de respaldo cuando la Red de la CdP no tiene un color propio configurado (sigue en '#FFFFFF' o no se pudo resolver). */
@@ -56,7 +55,6 @@ interface Props {
    * tener, eso ya no bloquea -- KAN-189). */
   puedeEliminarPorCompleto: boolean;
   puedeTrasladar?: boolean;
-  redesDestino?: RedEstructura[];
   onClose: () => void;
 }
 
@@ -87,7 +85,7 @@ function manejarErrorCargo(e: unknown, generico: string) {
   toast.error(legible || generico);
 }
 
-export function PanelCasaDePazEstructura({ iglesiaId, casaDePaz, colorRed, abrirAnadirSubliderAlAbrir, otpRequerido, puedeEliminarPorCompleto, puedeTrasladar, redesDestino = [], onClose }: Props) {
+export function PanelCasaDePazEstructura({ iglesiaId, casaDePaz, colorRed, abrirAnadirSubliderAlAbrir, otpRequerido, puedeEliminarPorCompleto, puedeTrasladar, onClose }: Props) {
   const queryClient = useQueryClient();
   // KAN-95: banner superior pintado con el color real de la Red (la CdP no
   // tiene color propio), con el mismo criterio de contraste de texto que ya
@@ -628,7 +626,7 @@ export function PanelCasaDePazEstructura({ iglesiaId, casaDePaz, colorRed, abrir
         )}
       </aside>
 
-      {trasladando && <TrasladarCasaDialog open onOpenChange={setTrasladando} casaId={casaDePaz.id} redActualId={casaDePaz.redId} redes={redesDestino} onTrasladada={onClose} />}
+      {trasladando && <TrasladarCasaDialog open onOpenChange={setTrasladando} casaId={casaDePaz.id} onTrasladada={onClose} />}
       <ConfirmarQuitarDialog
         open={confirmandoEliminar}
         onOpenChange={(abierto) => { setConfirmandoEliminar(abierto); if (!abierto) setOtpEliminar(''); }}

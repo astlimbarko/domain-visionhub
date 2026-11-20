@@ -271,7 +271,15 @@ export async function obtenerCamposObligatorios(iglesiaId: string): Promise<Camp
  * server-side que el evento sea MEGA_FIESTA, de la misma fecha y de la
  * misma Red que esta CdP -- no se duplica esa validación acá.
  */
+async function resolverSedeNuevaCelebracion(casaDePazId: string, fechaReunion: string): Promise<string> {
+  const { data, error } = await supabase.rpc('fn_sede_reporte_cdp', { p_cdp_id: casaDePazId, p_fecha: fechaReunion });
+  if (error) throw error;
+  if (typeof data !== 'string') throw new Error('No se pudo determinar la sede de esta celebración.');
+  return data;
+}
+
 export async function crearReporteMegafiesta(datos: NuevoReporteMegafiesta): Promise<ResultadoReporteMegafiesta> {
+  datos = { ...datos, iglesia_id: await resolverSedeNuevaCelebracion(datos.casa_de_paz_id, datos.fecha_reunion) };
   await comprobarSemanaDisponible(datos.casa_de_paz_id, datos.fecha_reunion);
   const { data: eventoMegafiestaId, error: errorEvento } = await supabase.rpc('fn_megafiesta_obtener_o_crear', {
     p_casa_de_paz_id: datos.casa_de_paz_id,
@@ -901,6 +909,7 @@ export async function crearReunionNoRealizada(datos: {
   fecha_reunion: string;
   motivo: string;
 }): Promise<{ id: string }> {
+  datos = { ...datos, iglesia_id: await resolverSedeNuevaCelebracion(datos.casa_de_paz_id, datos.fecha_reunion) };
   await comprobarSemanaDisponible(datos.casa_de_paz_id, datos.fecha_reunion);
   const { data, error } = await supabase
     .from('casa_de_paz_reporte')
@@ -1022,6 +1031,7 @@ async function reemplazarTestimoniosCategorizados(reporteId: string, testimonios
 }
 
 export async function crearReporte(datos: NuevoReporte): Promise<ResultadoReporte> {
+  datos = { ...datos, iglesia_id: await resolverSedeNuevaCelebracion(datos.casa_de_paz_id, datos.fecha_reunion) };
   await comprobarSemanaDisponible(datos.casa_de_paz_id, datos.fecha_reunion);
   const { data: reporte, error: errorReporte } = await supabase
     .from('casa_de_paz_reporte')

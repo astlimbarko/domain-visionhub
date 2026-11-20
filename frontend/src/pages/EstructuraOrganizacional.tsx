@@ -608,7 +608,6 @@ function ContenidoEstructura({ iglesiaId, nombreInicial, rolUI }: ContenidoProps
               // CdP) lo necesita para su trabajo normal.
               puedeEliminarPorCompleto={rolUI === 'SUPER_ADMIN'}
               puedeTrasladar={rolUI === 'SUPER_ADMIN' || rolUI === 'SUPERVISOR' || rolUI === 'PASTOR'}
-              redesDestino={data.redes}
               onClose={() => {
                 setCasaDePazSeleccionadaId(null);
                 setAbrirAnadirSubliderDirecto(false);
