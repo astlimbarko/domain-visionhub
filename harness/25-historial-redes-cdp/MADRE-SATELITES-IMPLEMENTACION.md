@@ -1,5 +1,11 @@
 # KAN-516 — ampliación para trasladar Ana María a Daniel
 
+**Actualización final 19/11/2026:** traslado ejecutado y comprobado; ticket
+[KAN-517](https://visionhubsc.atlassian.net/browse/KAN-517) en DONE/Finalizada.
+Ana María ya está en Daniel/Montero desde 09/11, con 40 integrantes y su historia
+intacta. Evidencia: avance-ana-maria-2026-11-19.md. Lo que figura como estado
+previo más abajo es antecedente de la preparación. No repetir la mudanza.
+
 ## Alcance confirmado con Gonzalo
 
 Objetivo inmediato: misma Casa de Paz de Ana María, Apostólica/Santa Cruz →
@@ -114,11 +120,11 @@ El archivo 10 conserva únicamente helpers de grupo/permisos necesarios.
 - [x] Ensayo PostgreSQL 17.6 con políticas y triggers reales en tablas escritas (esquema parcial).
 - [x] Reversión antes del cruce ensayada; se bloquea si ya hubo una mudanza entre sedes.
 - [x] Paquete instalado como 20261120002204_cdp_traslado_madre_satelites; 11 tablas con huellas idénticas antes/después y campos originales de auditoría conservados.
-- [ ] Vista previa y ejecución autenticada de Ana María; verificación posterior.
+- [x] Vista previa, confirmación autorizada con sesión real y verificación posterior de Ana María. Auditoría 204a0f60-03a0-40fe-a10b-babd1cf7f991; KAN-517 DONE.
 
 ## Estado comprobado después de instalar, 19/11/2026 Bolivia
 
-Ana María todavía SC/Apostólica: 40 integrantes, 12 reportes (11 anteriores al
+Estado previo a confirmar: Ana María SC/Apostólica, 40 integrantes, 12 reportes (11 anteriores al
 09/11 y uno desde el corte). Mariana continúa SC/Apostólica: 19 integrantes y
 11 reportes. No se reejecutó Mariana ni se trasladó automáticamente Ana María.
 No se publicaron cambios V1 y V2 permanece intacta. Servidor V1 local reiniciado

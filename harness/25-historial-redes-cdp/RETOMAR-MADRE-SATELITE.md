@@ -1,5 +1,11 @@
 # Punto de pausa — 19/11/2026
 
+> ESTADO MÁS RECIENTE: Ana María ya fue trasladada a Daniel/Montero desde
+> 09/11/2026. Confirmación autorizada en V1 local y datos protegidos verificados.
+> KAN-517 DONE/Finalizada. Ver avance-ana-maria-2026-11-19.md. KAN-516 sigue abierto
+> por restantes cambios. No repetir Mariana/Ana María ni ejecutar reversión SQL 19.
+> V1 sin publicar; V2 y master intactas. Los checkpoints pendientes abajo son historia.
+
 > ACTUALIZACIÓN tras retomar por autorización expresa de Gonzalo: paquete madre/
 > satélites instalado como 20261120002204, sin trasladar aún Ana María. Once tablas
 > protegidas idénticas antes/después. V1 local 5179 HTTP 200, sin publicar; V2 intacta.

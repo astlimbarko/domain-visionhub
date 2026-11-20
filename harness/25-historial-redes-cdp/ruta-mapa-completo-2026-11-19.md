@@ -1,5 +1,10 @@
 # Ruta del mapa completo — revisión del 19/11/2026
 
+**Estado más reciente:** Mariana y Ana María aplicadas y verificadas. Ana María
+ya está en Daniel/Montero desde 09/11/2026; conserva 40 miembros y sus reportes.
+Ticket específico KAN-517 DONE; auditoría 204a0f60-03a0-40fe-a10b-babd1cf7f991.
+Ver avance-ana-maria-2026-11-19.md. KAN-516 permanece en curso por resto del mapa.
+
 Actualización de cierre: Mariana fue trasladada por Gonzalo en V1 local y verificada
 en la base: Apostólica desde el 09/11/2026, misma casa/miembros/reportes/asistencias,
 una sola auditoría. Los estados "pendiente" del análisis inicial más abajo se
@@ -30,13 +35,13 @@ La revisión de producción fue de solo lectura. No se modificó frontend.
 
 | Red | Situación comprobada | Acción pendiente |
 | --- | --- | --- |
-| Apostólica | Blanca ya es líder de red. Ana María conserva su casa aquí. Mariana ya fue recibida: 8 casas, incluida Marly. | Trasladar la casa de Ana María a Daniel. Aclarar Marly, ausente del mapa. No modificar Lenin. |
+| Apostólica | Blanca ya es líder de red. Mariana recibida y Ana María trasladada a Daniel: 7 casas, incluida Marly. | Aclarar Marly, ausente del mapa. No modificar Lenin. |
 | Kairos | Viviana continúa como líder. Mariana ya pasó a Apostólica; quedan 5 casas. María José figura dentro de la casa de Gerson, sin casa propia. | Definir si María José abre una casa y quiénes pasan con ella; confirmar identidad por registros duplicados. |
 | Yeshua | Carolina ya es líder de red. Hay 6 casas; no se encontró una casa propia de Carolina ni una casa vigente de Elna. | Aclarar la tarjeta Carolina/Camila: casa nueva o sustitución. Camila candidata pertenece actualmente a Sara. |
 | Olam | Yanine y las 6 casas principales coinciden con el mapa. | Los nombres acompañantes no autorizan por sí solos nuevos cargos: confirmar David, Alfredo y cuál Roberto, y si son líderes o sublíderes. |
 | Vino Nuevo | Yolanda sigue como líder. Hay 7 casas: dos encabezadas por Yolanda; el mapa muestra una sola tarjeta de ella. | Aclarar ambas casas. No fusionarlas ni eliminar una por inferencia. Confirmar función de Yolanda junto a Zenón. |
 | Fares | Lineme y sus 5 casas coinciden en estructura. | Sin traslado identificado; conservar los registros existentes. |
-| Daniel | Ana María ya es líder de red; Marcia conserva su casa. Actualmente tiene 4 casas. | Recibir casa de Ana María. Definir tarjeta Franco: existe Franco Medrano y existe Francisco Cabrera Rojas, personas distintas. Francisco pertenece a la casa de Ana María y no tiene cuenta. |
+| Daniel | Ana María líder de red y su casa ya recibida desde 09/11; Marcia conserva su casa. Actualmente 5 casas. | Crear nueva casa de Francisco Cabrera según aclaración, sin confundirlo con Franco Medrano; confirmar identidad de Mery. Francisco continúa miembro de la misma casa de Ana María, ahora en Daniel, sin cuenta. |
 | Shekinah | Carmen Rosa y sus 4 casas coinciden en estructura. | Sin traslado identificado; conservar registros existentes. |
 
 Base consultada: 45 casas activas en ambas iglesias. El mapa tiene 46 tarjetas;
@@ -48,7 +53,7 @@ No se detectaron otras casas no eliminadas inactivas o sin relación vigente en 
 - Liderazgo Apostólica: Ana María → Blanca, aplicado anteriormente desde el 09/11.
 - Liderazgo Daniel: Marcia → Ana María, aplicado anteriormente desde el 09/11.
 - Mariana: casa `d6d69d2c-7b4d-4095-bf18-e202be90ff4c`, Kairos → Apostólica; aplicado y verificado desde el 09/11/2026.
-- Ana María: casa `c8a2eb28-eed6-4acb-8e9b-e472055f377e`, Apostólica/Santa Cruz → Daniel/Montero; pendiente.
+- Ana María: casa `c8a2eb28-eed6-4acb-8e9b-e472055f377e`, Apostólica/Santa Cruz → Daniel/Montero; aplicada y verificada desde 09/11/2026, KAN-517 DONE.
 - Mariana conserva 19 membresías vigentes y tiene 11 reportes en la revisión actual.
 - Ana María conserva 40 membresías vigentes y tiene 12 reportes en la revisión actual.
 
