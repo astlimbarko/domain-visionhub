@@ -13,6 +13,25 @@ pendientes. Ver avance-mariana-2026-11-19.md.
 
 ## Aclaración posterior de Gonzalo
 
+### Mensajes de Daniel aportados por Gonzalo, 19/11 18:16–18:18
+
+- Majo conserva la casa EXISTENTE de Gerson; Gerson abre otra casa NUEVA.
+  La casa anterior conserva ID, membresías e historia salvo salidas confirmadas.
+  No crear otra casa para Majo ni llevar todos los miembros automáticamente con Gerson.
+- Carolina abre casa NUEVA en Yeshua según el mapa; Camila Mamani será sublíder.
+  No es Camila Caumol, por lo que se descarta esa candidata de Sara/Yeshua.
+- Daniel informa que Camila venía de Gerson/Kairos. No se encontró identidad
+  inequívoca: la coincidencia parcial Laura Camila Mancilla Mamani está en
+  Montero sin historial de membresías, por lo que no se puede asumir que sea ella.
+- Majo tiene dos fichas muy similares en casa de Gerson: dd841367… con cuenta y
+  cargo SUBLIDER_CDP; 1d3d796b… incluye MaJo, sin cuenta y cargo ANFITRION.
+  Falta aclarar la identidad/ficha; no fusionar ni escoger solo por nombre.
+- Faltan listas concretas de personas que pasan a cada casa nueva y destino de
+  los sublíderes actuales, además de la identidad completa de Camila.
+- Mariana Kairos→Apostólica ya fue aplicado y comprobado: no repetir.
+- Aclaración analizada y contrastada SOLO LECTURA; no ejecuta nuevos cambios.
+- Sigue vigente el corte general 09/11/2026 ya indicado por Gonzalo.
+
 Francisco Cabrera Rojas tendrá una casa nueva en Daniel y se trasladará con su
 esposa Mery Pérez. No reemplaza una casa existente. Consulta de solo lectura:
 Francisco no tiene correo registrado ni cuenta. Se encontró Rosmery Perez
@@ -36,8 +55,8 @@ La revisión de producción fue de solo lectura. No se modificó frontend.
 | Red | Situación comprobada | Acción pendiente |
 | --- | --- | --- |
 | Apostólica | Blanca ya es líder de red. Mariana recibida y Ana María trasladada a Daniel: 7 casas, incluida Marly. | Aclarar Marly, ausente del mapa. No modificar Lenin. |
-| Kairos | Viviana continúa como líder. Mariana ya pasó a Apostólica; quedan 5 casas. María José figura dentro de la casa de Gerson, sin casa propia. | Definir si María José abre una casa y quiénes pasan con ella; confirmar identidad por registros duplicados. |
-| Yeshua | Carolina ya es líder de red. Hay 6 casas; no se encontró una casa propia de Carolina ni una casa vigente de Elna. | Aclarar la tarjeta Carolina/Camila: casa nueva o sustitución. Camila candidata pertenece actualmente a Sara. |
+| Kairos | Majo se queda con la casa existente de Gerson según Daniel; Gerson abre una nueva. Operación aún no aplicada. | Resolver dos fichas de Majo e indicar quiénes pasan con Gerson, incluidos sublíderes actuales. Conservar casa e historia anteriores con Majo. |
+| Yeshua | Carolina ya es líder de red. Daniel confirma casa nueva de Carolina y Camila Mamani como sublíder; no es Camila Caumol. | Identificar ficha exacta de Camila Mamani y lista de integrantes de la casa nueva; su procedencia Gerson/Kairos aún no se comprobó inequívocamente en registros. |
 | Olam | Yanine y las 6 casas principales coinciden con el mapa. | Los nombres acompañantes no autorizan por sí solos nuevos cargos: confirmar David, Alfredo y cuál Roberto, y si son líderes o sublíderes. |
 | Vino Nuevo | Yolanda sigue como líder. Hay 7 casas: dos encabezadas por Yolanda; el mapa muestra una sola tarjeta de ella. | Aclarar ambas casas. No fusionarlas ni eliminar una por inferencia. Confirmar función de Yolanda junto a Zenón. |
 | Fares | Lineme y sus 5 casas coinciden en estructura. | Sin traslado identificado; conservar los registros existentes. |
@@ -114,10 +133,12 @@ Antes de ejecutar se tomará otra lectura, incluyendo asistencia y fechas de cad
 
 ## Aclaraciones pendientes de Gonzalo
 
-1. Franco del mapa: ¿Francisco Cabrera Rojas o Franco Medrano? ¿Casa nueva o
-   reemplazo? Si es nueva, lista exacta de integrantes y quién conserva la casa original.
-2. María José y Carolina/Camila: ¿casas nuevas o reemplazos? Identidad y listas
-   exactas de integrantes; función de cada acompañante en las tarjetas.
+1. Francisco Cabrera Rojas ya fue confirmado: casa nueva en Daniel con su esposa
+   Mery, sin correo/cuenta por ahora. Falta confirmar que Rosmery Perez es Mery.
+   Ana María conserva su casa; no mover reportes antiguos a la nueva casa.
+2. Majo conserva casa de Gerson y Gerson abre nueva; Carolina abre nueva con
+   Camila Mamani como sublíder. Falta ficha correcta de Majo, identidad completa
+   de Camila y listas exactas de traslados, incluidos sublíderes actuales.
 3. ¿Se mantiene Marly en Apostólica y se conservan ambas casas de Yolanda?
 4. Confirmar cargos e identidades de los nombres acompañantes cuando se solicite
    modificar sus cargos; no inferir coliderazgo por el dibujo.
