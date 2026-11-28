@@ -239,7 +239,7 @@ export function GestionSubliderVista() {
             <div className="cdp-perfil-identidad">
               <img src={withBasePath('/mobile-cdp/icono-miembros.svg')} alt="" width={52} height={52} />
               <div>
-                <p>Perfil de Casa de Paz</p>
+                <p>{esLider ? 'Líder de Casa de Paz' : 'Perfil de Casa de Paz'}</p>
                 <h1>{nombreCdpActiva ?? 'Casa de Paz'}</h1>
               </div>
             </div>

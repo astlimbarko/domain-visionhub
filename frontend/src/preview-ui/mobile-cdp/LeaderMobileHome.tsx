@@ -213,7 +213,7 @@ export function LeaderMobileHome({
                         />
                       </button>
                       <div className="identity-details">
-                        {esSublider && <p className="identity-role">Sublíder de Casa de Paz</p>}
+                        <p className="identity-role">{esSublider ? 'Sublíder de Casa de Paz' : 'Líder de Casa de Paz'}</p>
                         <h1>{name}</h1>
                         {isError && (
                           <button type="button" onClick={() => refetch()}>
