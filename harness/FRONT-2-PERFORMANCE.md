@@ -110,3 +110,26 @@ paginarlo de verdad en el servidor hay que acordar una API con filtros, orden,
 conteo global y agregados. No se cambió el backend ni se recortaron resultados.
 LCP/INP/CLS de sesiones reales, carga concurrente de Supabase y configuración
 de caché/compresión del hosting requieren una etapa específica posterior.
+
+## Regresión de posición del sidebar con modales
+
+El scroll lock de Radix añade `overflow: hidden` a body. Un sidebar sticky
+puede cambiar entonces de ancestro de scroll: con la página a 545 px,
+su borde y logo saltaban exactamente -545 px al abrir Dialog y se restauraban
+al cerrarlo. Medir solamente con la página arriba no detectaba el error.
+
+El sidebar de Casa de Paz es fixed desde 768 px; desktop-workspace reserva
+su ancho. No se desactivan el scroll lock, el foco del modal ni el scroll interno.
+
+Después del build QA, ejecutar desde frontend:
+
+```sh
+node scripts/performance/check-sidebar-modal.cjs
+```
+
+La prueba inicia y cierra su propio preview, intercepta servicios externos y
+compara scroll de ventana, borde del menú, scroll interno y posición del logo
+antes/durante/después. Cubre 768/900/1440 px, viewport de 500 px de alto y
+claro/oscuro. `MEASURE_ONLY=1` imprime la medición sin exigir estabilidad,
+para diagnosticar futuras regresiones. La validación normal debe pasar sin
+esa variable.
