@@ -1,3 +1,4 @@
+import { usaDisenoCasaDePaz } from '@/preview-ui/cdp-presentation';
 import { CargandoVistaCdp, useCargaInicialCdp } from '@/preview-ui/mobile-cdp/CargandoVistaCdp';
 import { EMBLEMAS_CDP } from '@/preview-ui/mobile-cdp/emblemas';
 import { withBasePath } from '@/utils/base-path';
@@ -77,7 +78,7 @@ export function HistorialAsistencia() {
   const { contextoActivo } = useContextoActivo();
   const rolUI = contextoActivo?.rolUI;
   const anchoMovil = useMediaQuery(LEADER_SHARED_DESIGN_QUERY);
-  const movil = anchoMovil && rolUI === 'LIDER_CDP';
+  const movil = anchoMovil && usaDisenoCasaDePaz(rolUI);
   const cdpActiva = contextoActivo?.alcance === 'CDP' ? contextoActivo.cdpId : undefined;
 
   const hoy = new Date();

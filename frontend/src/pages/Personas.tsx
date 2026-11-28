@@ -1,3 +1,4 @@
+import { usaDisenoCasaDePaz } from '@/preview-ui/cdp-presentation';
 import { usePersonasDeCdp } from '@/hooks/usePersonas';
 import { CargandoVistaCdp, useCargaInicialCdp } from '@/preview-ui/mobile-cdp/CargandoVistaCdp';
 import '@/preview-ui/mobile-cdp/personas-cdp.css';
@@ -183,7 +184,7 @@ export function Personas() {
   // El backend (fn_es_rol_superior_de_cdp) ya permite ver el roster de
   // cualquier CdP de la propia Red/iglesia, no hacía falta tocar nada ahí.
   const cdpInspeccionada = (location.state as { casaDePazId?: string } | null)?.casaDePazId;
-  const cdpMovil = movil && contextoActivo?.rolUI === 'LIDER_CDP' && contextoActivo.alcance === 'CDP'
+  const cdpMovil = movil && usaDisenoCasaDePaz(contextoActivo?.rolUI) && contextoActivo?.alcance === 'CDP'
     && (!cdpInspeccionada || cdpInspeccionada === contextoActivo.cdpId) ? contextoActivo.cdpId : undefined;
   const { isLoading: cargandoMiembros } = usePersonasDeCdp(cdpMovil);
   const cargandoVista = useCargaInicialCdp(!!cdpMovil, cargando || cargandoMiembros, EMBLEMAS_CDP.personas);

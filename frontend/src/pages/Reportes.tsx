@@ -1,3 +1,4 @@
+import { usaDisenoCasaDePaz } from '@/preview-ui/cdp-presentation';
 import { CargandoVistaCdp, useCargaInicialCdp } from '@/preview-ui/mobile-cdp/CargandoVistaCdp';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { LEADER_MOBILE_QUERY, LEADER_SHARED_DESIGN_QUERY } from '@/preview-ui/mobile-cdp/menu-context';
@@ -201,7 +202,7 @@ export function Reportes() {
   const contextoCdp = contextoActivo?.alcance === 'CDP' ? contextoActivo : null;
   const vistaMovil = useMediaQuery(LEADER_MOBILE_QUERY);
   const disenoCompartido = useMediaQuery(LEADER_SHARED_DESIGN_QUERY);
-  const heroLiderMovil = disenoCompartido && contextoActivo?.rolUI === 'LIDER_CDP';
+  const heroLiderMovil = disenoCompartido && usaDisenoCasaDePaz(contextoActivo?.rolUI);
   // KAN-391: Líder de Red y Supervisor (y por encima) siempre ven de qué CdP
   // viene un asistente encontrado por búsqueda global -- el criterio
   // configurable REPORTE_MOSTRAR_ORIGEN_ASISTENTE solo aplica a Líder/
@@ -2125,7 +2126,7 @@ export function Reportes() {
       // KAN-367: Pastor / Supervisor de la Visión en Acción -- pueden pedir
       // autorización puntual (justificación + OTP) para editar igual.
       return (
-        <div data-ui-report={contextoActivo?.rolUI === 'LIDER_CDP' ? 'leader' : undefined} className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+        <div data-ui-report={usaDisenoCasaDePaz(contextoActivo?.rolUI) ? 'leader' : undefined} className="mx-auto flex w-full max-w-3xl flex-col gap-6">
           <DashboardHero
             icon={ClipboardList}
             eyebrow="Editar reporte"
@@ -2171,7 +2172,7 @@ export function Reportes() {
     }
     if (!activado) {
       return (
-        <div data-ui-report={contextoActivo?.rolUI === 'LIDER_CDP' ? 'leader' : undefined} className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+        <div data-ui-report={usaDisenoCasaDePaz(contextoActivo?.rolUI) ? 'leader' : undefined} className="mx-auto flex w-full max-w-3xl flex-col gap-6">
           <DashboardHero
             icon={ClipboardList}
             eyebrow="Editar reporte"
@@ -2221,7 +2222,7 @@ export function Reportes() {
 
   return (
     <ButtonScope.Provider value={heroLiderMovil ? 'cdp-report' : undefined}>
-    <div data-cdp-report-form={heroLiderMovil || undefined} data-ui-report={contextoActivo?.rolUI === 'LIDER_CDP' ? 'leader' : undefined} className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div data-cdp-report-form={heroLiderMovil || undefined} data-ui-report={usaDisenoCasaDePaz(contextoActivo?.rolUI) ? 'leader' : undefined} className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       {heroLiderMovil ? (
         <header className="cdp-report-mobile-hero">
           <h1>{modoEdicion ? 'Editar reporte' : 'Reporte de Casa de Paz'}</h1>

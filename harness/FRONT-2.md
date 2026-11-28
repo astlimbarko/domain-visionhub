@@ -74,3 +74,32 @@ Toda sesión debe cumplir la regla permanente de registro en Jira de `AGENTS.md`
 | [KAN-515](https://visionhubsc.atlassian.net/browse/KAN-515) | Regla permanente de Jira y documentación compartida |
 
 El registro retrospectivo del 2026-11-19 refleja esta conversación y sus evidencias; no presume el estado de trabajos posteriores o ajenos al chat. Revisar Jira al retomar. No se ejecutó deploy ni merge a master.
+
+## Presentación compartida de Sublíder de Casa de Paz (2026-11-28)
+
+Por solicitud de Matías, Sublíder reutiliza la familia visual existente del Líder:
+Perfil, Personas/Membresía, Reportes, Historial de reportes, Asistencia,
+Evangelismo y Calendario, en móvil/tablet/PC y claro/oscuro.
+
+`usaDisenoCasaDePaz` es solo un selector de presentación. El contexto activo,
+las rutas habilitadas, los handlers y sus condiciones de permisos se conservan.
+La entrada del sublíder sigue siendo Perfil; no se agrega Dashboard al rol.
+Membresía permanece dentro de Personas y los SVG/estilos se comparten, sin copias.
+
+Se mantienen las acciones exclusivas de líder detrás de sus condiciones
+originales y la protección experimental de escrituras de Sublíder. Se añadieron
+solo consultas de lectura explícitas para los datos del perfil, calendario,
+membresía y búsquedas que necesita la presentación. No se cambió Supabase.
+
+Validaciones locales con red interceptada:
+
+```sh
+node scripts/check-subleader-transport.cjs
+node node_modules/vite/bin/vite.js build --config scripts/performance/vite.config.ts --base=/v2/
+node scripts/performance/check-subleader.cjs
+```
+
+El segundo chequeo recorre siete secciones y Membresía, con AppShell y el
+controlador de tema reales, a 390/900/1440 px en ambos temas. Verifica ausencia
+de desbordes, errores JS, escrituras y controles exclusivos del líder. El
+transporte se prueba aparte con fetch simulado. Este bloque aún no se desplegó.

@@ -15,6 +15,17 @@ const readRpcs = new Set([
   'fn_puede_editar_reporte_cdp', 'fn_puede_anular_reporte_cdp', 'fn_mi_cdp_perfil',
 ]);
 
+// Read-only lookups needed by the shared CdP presentation. Keep the
+// experimental write fence for the subleader; never reuse the leader bypass.
+const subleaderReadRpcs = new Set([
+  'fn_etiqueta_cdp', 'fn_listar_redes', 'fn_listar_cdp', 'fn_cargo_vigente_cdp',
+  'fn_cdp_historial_horario', 'fn_cdp_horario_actual', 'fn_cdp_historial_lider',
+  'fn_eventos_cdp', 'fn_cumpleanos_cdp', 'fn_proximos_cdp',
+  'fn_listar_estados', 'fn_afirmacion_buscar_membresia', 'fn_afirmacion_estadisticas_personas',
+  'fn_buscar_personas_reporte', 'fn_buscar_personas_similares',
+  'fn_es_rol_superior_de_cdp',
+]);
+
 export async function readOnlyFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   let request = new Request(input, init);
   const url = new URL(request.url);
@@ -36,7 +47,9 @@ export async function readOnlyFetch(input: RequestInfo | URL, init?: RequestInit
     } else if (['/auth/v1/user', '/auth/v1/settings'].includes(url.pathname) && method === 'GET') {
       allowed = true;
     } else if (url.pathname.startsWith('/rest/v1/rpc/')) {
-      allowed = ['GET', 'POST'].includes(method) && readRpcs.has(decodeURIComponent(url.pathname.slice('/rest/v1/rpc/'.length)));
+      const name = decodeURIComponent(url.pathname.slice('/rest/v1/rpc/'.length));
+      allowed = ['GET', 'POST'].includes(method) && (readRpcs.has(name)
+        || state.isAuthenticated && state.contextoActivo?.rolUI === 'SUBLIDER_CDP' && subleaderReadRpcs.has(name));
     } else if (url.pathname.startsWith('/rest/v1/') && ['GET', 'HEAD'].includes(method)) {
       allowed = true;
     } else if (url.pathname.startsWith('/storage/v1/object/') && ['GET', 'HEAD'].includes(method)) {

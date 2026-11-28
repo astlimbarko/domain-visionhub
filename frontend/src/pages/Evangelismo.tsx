@@ -1,3 +1,4 @@
+import { usaDisenoCasaDePaz } from '@/preview-ui/cdp-presentation';
 import { Sprout, HandHeart, UserRoundPlus } from 'lucide-react';
 import { CdpEmblem } from '@/preview-ui/CdpEmblem';
 import { CargandoVistaCdp, useCargaInicialCdp } from '@/preview-ui/mobile-cdp/CargandoVistaCdp';
@@ -103,7 +104,7 @@ export function Evangelismo() {
   const { contextoActivo } = useContextoActivo();
   const rolUI = contextoActivo?.rolUI ?? null;
   const anchoMovil = useMediaQuery(LEADER_SHARED_DESIGN_QUERY);
-  const bannerMovilCdp = anchoMovil && rolUI === 'LIDER_CDP';
+  const bannerMovilCdp = anchoMovil && usaDisenoCasaDePaz(rolUI);
   // El sublíder ya puede registrar evangelizados (decisión del owner,
   // 2026-09-04, revierte la restricción de solo-lectura del 2026-07-31).
   // La meta propia se mantiene bloqueada para este rol.

@@ -1,3 +1,4 @@
+import { usaDisenoCasaDePaz } from '@/preview-ui/cdp-presentation';
 import { CdpEmblem } from '@/preview-ui/CdpEmblem';
 import { CargandoVistaCdp, useCargaInicialCdp } from '@/preview-ui/mobile-cdp/CargandoVistaCdp';
 import { EMBLEMAS_CDP } from '@/preview-ui/mobile-cdp/emblemas';
@@ -51,7 +52,7 @@ export function Calendario() {
   const rolUI = contextoActivo?.rolUI ?? null;
   const esMobile = useEsMobile();
   const anchoMovilLider = useMediaQuery(LEADER_SHARED_DESIGN_QUERY);
-  const calendarioMovil = anchoMovilLider && rolUI === 'LIDER_CDP';
+  const calendarioMovil = anchoMovilLider && usaDisenoCasaDePaz(rolUI);
   const detalleEnPanel = esMobile || calendarioMovil;
   const botonDia = useRef<HTMLElement | null>(null);
 

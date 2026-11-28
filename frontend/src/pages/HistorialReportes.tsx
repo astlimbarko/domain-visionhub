@@ -1,3 +1,4 @@
+import { usaDisenoCasaDePaz } from '@/preview-ui/cdp-presentation';
 import { CargandoVistaCdp, useCargaInicialCdp } from '@/preview-ui/mobile-cdp/CargandoVistaCdp';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { LEADER_SHARED_DESIGN_QUERY } from '@/preview-ui/mobile-cdp/menu-context';
@@ -52,7 +53,7 @@ export function HistorialReportes() {
   const { contextoActivo } = useContextoActivo();
   const rolUI = contextoActivo?.rolUI;
   const anchoMovil = useMediaQuery(LEADER_SHARED_DESIGN_QUERY);
-  const historialMovil = anchoMovil && rolUI === 'LIDER_CDP';
+  const historialMovil = anchoMovil && usaDisenoCasaDePaz(rolUI);
   const [pestana, setPestana] = useState('recientes');
   const location = useLocation();
   const navigate = useNavigate();

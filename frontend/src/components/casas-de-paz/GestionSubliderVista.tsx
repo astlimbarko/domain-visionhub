@@ -1,3 +1,4 @@
+import { usaDisenoCasaDePaz } from '@/preview-ui/cdp-presentation';
 import { CargandoVistaCdp, useCargaInicialCdp } from '@/preview-ui/mobile-cdp/CargandoVistaCdp';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { LEADER_SHARED_DESIGN_QUERY } from '@/preview-ui/mobile-cdp/menu-context';
@@ -72,7 +73,7 @@ export function GestionSubliderVista() {
   const cdpActiva = contextoCdp?.cdpId;
   const esLider = contextoCdp?.rolUI === 'LIDER_CDP';
   const anchoMovil = useMediaQuery(LEADER_SHARED_DESIGN_QUERY);
-  const perfilMovil = anchoMovil && esLider;
+  const perfilMovil = anchoMovil && usaDisenoCasaDePaz(contextoCdp?.rolUI);
 
   const [mostrarAsignar, setMostrarAsignar] = useState(false);
   const [mostrarAnfitrion, setMostrarAnfitrion] = useState(false);

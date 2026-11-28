@@ -1,3 +1,4 @@
+import { usaDisenoCasaDePaz } from '@/preview-ui/cdp-presentation';
 import { ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -15,7 +16,7 @@ import { useAuthStore } from '@/store/auth.store';
 export function VolverAlDashboard() {
   const navigate = useNavigate();
   const rol = useAuthStore((s) => s.contextoActivo?.rolUI ?? s.rolActivo);
-  if (rol === 'LIDER_CDP') return null;
+  if (usaDisenoCasaDePaz(rol)) return null;
   return (
     <Button
       variant="ghost"
