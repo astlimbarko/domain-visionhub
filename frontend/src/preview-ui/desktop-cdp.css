@@ -53,8 +53,12 @@
   }
 
   [data-preview-panel="lider-cdp"] [data-cdp-part="sidebar"] {
-    position: sticky;
+    /* Scroll locks add overflow:hidden to body. Sticky would then attach to
+       that ancestor and jump by window.scrollY when a modal opens. */
+    position: fixed;
     top: 0;
+    inset-inline-start: 0;
+    z-index: 20;
     height: 100dvh;
     align-self: flex-start;
     overflow-y: auto;
@@ -68,6 +72,9 @@
     --foreground: var(--pc-ink);
     --muted-foreground: var(--pc-muted);
     --border: var(--pc-border);
+  }
+  [data-preview-panel="lider-cdp"] [data-cdp-part="desktop-workspace"] {
+    margin-inline-start: var(--cdp-sidebar-width);
   }
   [data-preview-panel="lider-cdp"] [data-cdp-part="sidebar"] > div:first-child {
     min-height: 72px;

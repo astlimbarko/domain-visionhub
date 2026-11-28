@@ -824,7 +824,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           opacidad para que el contraste con las cards blancas se note de
           verdad. Pedido general de fondo, no específico de una pantalla
           (este wrapper es compartido por toda la app). */}
-      <div className={cn('flex min-w-0 flex-1 flex-col', esOscuro && esPanelAdmin ? 'bg-[#12172a]' : 'bg-muted/80')}>
+      <div data-cdp-part="desktop-workspace" className={cn('flex min-w-0 flex-1 flex-col', esOscuro && esPanelAdmin ? 'bg-[#12172a]' : 'bg-muted/80')}>
         {/* Barra superior delgada — solo en desktop; en móvil las acciones de
             cuenta viven en el pie del drawer. */}
         <header data-cdp-part="desktop-header"
