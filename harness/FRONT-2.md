@@ -105,3 +105,5 @@ El segundo chequeo recorre siete secciones y Membresía, con AppShell y el
 controlador de tema reales, a 390/900/1440 px en ambos temas. Verifica ausencia
 de desbordes, errores JS, escrituras y controles exclusivos del líder. El
 transporte se prueba aparte con fetch simulado. Este bloque aún no se desplegó.
+
+Actualización 2026-11-28: Matías autorizó y se publicó este bloque en /v2/ (617019f), incluido Inicio del sublíder e identificador dentro del banner. V1 sin cambios; controles de escritura experimentales conservados.
