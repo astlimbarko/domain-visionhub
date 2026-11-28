@@ -7,7 +7,7 @@
     <circle cx="32" cy="32" r="30" fill="url(#tone)"/>
     <path d="M-4 43C13 39 19 16 39 10c10-3 19-2 29 1V0H0Z" fill="#fff" opacity=".14"/>
     <path d="M0 55c16 0 27-4 39-15 8-8 16-14 29-17v42H0Z" fill="#fff" opacity=".13"/>
-    <g fill="none" stroke="#3b2900" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+    <g fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
       <rect x="18" y="21" width="28" height="26" rx="4"/>
       <path d="M18 29h28m-21-12v8m14-8v8"/>
       <circle cx="25" cy="35" r="1"/><circle cx="32" cy="35" r="1"/><circle cx="39" cy="35" r="1"/>

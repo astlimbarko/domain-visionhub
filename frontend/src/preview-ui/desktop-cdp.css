@@ -10,7 +10,11 @@
 :is([data-preview-panel="lider-cdp"], body:has([data-preview-panel="lider-cdp"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) .cdp-emblem-legacy { display: none; }
 [data-preview-panel="lider-cdp"] .cdp-emblem { display: inline-flex; flex-shrink: 0; }
 [data-preview-panel="lider-cdp"] .cdp-evangelismo-metric-icon:has(.cdp-emblem-switch) { background: transparent; }
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
+  [data-preview-panel="lider-cdp"] > div.flex { flex-direction: row; }
+  [data-preview-panel="lider-cdp"] [data-cdp-part="sidebar"],
+  [data-preview-panel="lider-cdp"] [data-cdp-part="desktop-header"] { display: flex; }
+  [data-preview-panel="lider-cdp"] [data-cdp-part="mobile-header"] { display: none; }
   [data-preview-panel="lider-cdp"] :is([data-slot="button"], [role="tab"]) > svg.lucide {
     stroke-width: 1.75;
   }
@@ -49,6 +53,13 @@
   }
 
   [data-preview-panel="lider-cdp"] [data-cdp-part="sidebar"] {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    align-self: flex-start;
+    overflow-y: auto;
+    transition: none;
+    animation: none;
     width: var(--cdp-sidebar-width);
     padding: 20px 12px;
     background: var(--pc-surface) !important;
@@ -269,7 +280,7 @@
 
 
 /* Identidad compartida con el panel móvil. */
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   [data-preview-panel="lider-cdp"] {
     --pc-page: #f6f8ff;
     --pc-ink: #061438;
@@ -381,7 +392,7 @@
   }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   [data-preview-panel="lider-cdp"] .cdp-desktop-identity {
     --banner-edge: polygon(0 0, 100% 0, 100% 63%, 90% 59.4%, 80% 57.8%, 70% 58%, 60% 59.8%, 50% 62.9%, 40% 67.5%, 30% 73.2%, 20% 79.9%, 10% 87.6%, 0 96%);
     position: relative;
@@ -424,10 +435,7 @@
 }
 
 @layer adminlte {
-  @media (min-width: 1024px) {
-    [data-preview-panel="lider-cdp"][data-cdp-sidebar-collapsed="true"] aside[data-cdp-part="sidebar"] {
-      display: none !important;
-    }
+  @media (min-width: 768px) {
     [data-preview-panel="lider-cdp"] .cdp-content [data-slot="tabs-list"] {
       background: var(--pc-surface) !important;
       border-color: var(--pc-border) !important;
@@ -472,7 +480,7 @@
 }
 
 /* Shared section identity, with room for desktop controls and columns. */
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   [data-preview-panel="lider-cdp"] {
     --muted: var(--pc-sidebar-hover);
     --accent: var(--pc-sidebar-selected);

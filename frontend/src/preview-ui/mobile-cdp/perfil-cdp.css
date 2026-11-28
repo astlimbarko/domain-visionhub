@@ -1,4 +1,4 @@
-@media (max-width: 767px), (min-width: 1024px) {
+@media (min-width: 0px) {
   [data-cdp-perfil="true"] { gap: 14px; min-width: 0; }
 
   [data-preview-panel="lider-cdp"] .cdp-content:has([data-cdp-perfil="true"]) {
@@ -63,7 +63,7 @@
   }
 }
 
-@media (max-width: 767px), (min-width: 1024px) {
+@media (min-width: 0px) {
   .cdp-perfil-contexto { align-items: center; }
   .cdp-perfil-red { display: flex; align-items: center; min-width: 0; gap: 5px; }
   .cdp-perfil-red img { flex-shrink: 0; object-fit: contain; }
@@ -72,7 +72,7 @@
   .cdp-perfil-red strong { color: #f5f8ff; font-size: .8125rem; }
 }
 
-@media (max-width: 767px), (min-width: 1024px) {
+@media (min-width: 0px) {
   .cdp-perfil-red { gap: 7px; }
   .cdp-perfil-red strong { font-size: .9375rem; }
   .cdp-perfil-red svg { width: min(100%, 76px); height: 9px; margin-top: 1px; color: #fff; }
@@ -90,7 +90,7 @@
   font-size: .75rem;
 }
 
-@media (max-width: 767px), (min-width: 1024px) {
+@media (min-width: 0px) {
   [data-cdp-perfil="true"] .cdp-perfil-maps-actions {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));

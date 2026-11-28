@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react';
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '../../src/components/ui/dialog';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -30,7 +31,11 @@ const prefix = '/v2/scripts/performance/qa.html';
 function QaContent() {
   const content = <div data-preview-panel="lider-cdp">
     <nav aria-label="QA navigation">{['Dashboard', 'Personas', 'Reportes', 'Calendario'].map(name => <Link key={name} style={{ margin: 12 }} to={`${prefix}/${name.toLowerCase()}`}>{name}</Link>)}</nav>
-    <main className="cdp-content"><h1>Prueba de navegación</h1></main>
+    <main className="cdp-content" style={{ minHeight: 2000 }}><h1>Prueba de navegación</h1>
+      <div style={{ marginTop: 600 }}><Dialog><DialogTrigger>Probar modal</DialogTrigger>
+        <DialogContent><DialogTitle>Prueba modal</DialogTitle><input aria-label="Campo de prueba" /></DialogContent>
+      </Dialog></div>
+    </main>
   </div>;
   return <AppShell>{content}</AppShell>;
 }

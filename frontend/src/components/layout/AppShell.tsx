@@ -278,7 +278,7 @@ const NavLinks = memo(function NavLinks({ onNavigate, navItems, sombreros, oscur
   emblemasCdp?: boolean;
 }) {
   const location = useLocation();
-  const escritorio = useMediaQuery("(min-width: 1024px)");
+  const escritorio = useMediaQuery("(min-width: 768px)");
   const queryClient = useQueryClient();
   const personaId = useAuthStore((s) => s.personaId);
   const iglesiaActivaId = useAuthStore((s) => s.iglesiaActivaId) ?? undefined;
@@ -399,7 +399,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   // owner, 2026-08-04); un solo estado alcanza porque los 2 headers nunca
   // estan visibles a la vez (uno es sm:hidden, el otro hidden sm:flex).
   const [busquedaAbierta, setBusquedaAbierta] = useState(false);
-  const [sidebarContraido, setSidebarContraido] = useState(false);
   const [valorBusqueda, setValorBusqueda] = useState('');
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -453,7 +452,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   // El sidebar se obtiene exclusivamente del contexto elegido. Las demás
   // capacidades permanecen en el selector y nunca se suman a este menú.
   const officialNav = panelContexto?.navItems ?? EMPTY_NAV;
-  const escritorioCdp = useMediaQuery('(min-width: 1024px)') && rolUI === 'LIDER_CDP';
+  const escritorioCdp = useMediaQuery('(min-width: 768px)') && rolUI === 'LIDER_CDP';
   const navItems = useMemo(() => rolUI === 'LIDER_CDP' && !escritorioCdp ? [
     {icon:Home,label:'Inicio',path:ROUTES.DASHBOARD,color:'#2459c4'},
     ...officialNav.map(item=>item.path === ROUTES.DASHBOARD ? {...item,path:`${ROUTES.DASHBOARD}?vista=indicadores`} : item),
@@ -581,7 +580,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <LeaderMobileMenuContext.Provider value={openIsolatedMenu}>
-    <div data-cdp-sidebar-collapsed={escritorioCdp && sidebarContraido || undefined} data-mobile-leader={mobileLeader || undefined} data-mobile-leader-home={mobileLeaderHome || undefined} data-preview-panel={rolUI === 'LIDER_CDP' ? 'lider-cdp' : undefined} className="flex min-h-svh flex-col bg-background">
+    <div data-mobile-leader={mobileLeader || undefined} data-mobile-leader-home={mobileLeaderHome || undefined} data-preview-panel={rolUI === 'LIDER_CDP' ? 'lider-cdp' : undefined} className="flex min-h-svh flex-col bg-background">
       {mobileLeader && cambiandoSeccion && (
         <div data-cdp-navigation-loading style={{ position: "fixed", inset: 0, zIndex: 1600, display: "grid", alignItems: "center", background: "var(--background)" }}>
           <CargandoVistaCdp />
@@ -837,12 +836,6 @@ export function AppShell({ children }: { children: ReactNode }) {
           style={estiloNavbarColor}
         >
           {rolUI === 'LIDER_CDP' && !escritorioCdp && <CasasDePazLogo compact />}
-          {escritorioCdp && <Button type="button" variant="ghost" size="icon"
-            aria-label={sidebarContraido ? 'Mostrar menú lateral' : 'Ocultar menú lateral'}
-            aria-controls="app-desktop-sidebar" aria-expanded={!sidebarContraido}
-            onClick={() => setSidebarContraido(actual => !actual)}>
-            <Menu aria-hidden="true" className="h-5 w-5" />
-          </Button>}
           {!escritorioCdp && <div className="min-w-0 shrink-0">
             {esOscuro ? (
               // El panel de Super Admin es global (gestiona todas las iglesias a

@@ -83,6 +83,8 @@ function mensajeAmigable(e: unknown, generico: string): string {
  * forma limpia de que "Cancelar" realmente descarte cambios.
  */
 export function FichaPersonaSheet({ personaId, onOpenChange }: Props) {
+  const rolActivo = useAuthStore(s => s.contextoActivo?.rolUI ?? s.rolActivo);
+  const permiteCambiarRed = rolActivo !== 'LIDER_CDP' && rolActivo !== 'SUBLIDER_CDP';
   const iglesias = useAuthStore((s) => s.iglesias);
   const { data: ficha, isLoading } = usePersonaFicha(personaId);
   const toggleOculto = useToggleOculto(personaId ?? '');
@@ -159,6 +161,7 @@ export function FichaPersonaSheet({ personaId, onOpenChange }: Props) {
     : [];
 
   function manejarMover(params: { casaDePazDestinoId: string; motivo: string; confirmarCierreCargos: boolean; pin?: string }) {
+    if (!permiteCambiarRed) return;
     moverRed.mutate(params, {
       onSuccess: ({ pendiente }) => {
         toast.success(pendiente ? 'Quedó pendiente de autorización del Líder de Red' : 'Persona trasladada de Red');
@@ -229,7 +232,7 @@ export function FichaPersonaSheet({ personaId, onOpenChange }: Props) {
                       </Button>
                     )
                   )}
-                  {puedeEditar && ficha.casa_de_paz && (
+                  {permiteCambiarRed && puedeEditar && ficha.casa_de_paz && (
                     <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={() => setMostrarMoverRed(true)}>
                       <ArrowRightLeft className="h-3.5 w-3.5" />
                       Cambiar de Red

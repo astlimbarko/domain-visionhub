@@ -152,7 +152,7 @@ function variacionIndicador(pct: number | null | undefined): { texto: string; te
 
 export function DashboardLiderCdp({ casaDePazId, esSublider = false, indicadoresLider = false }: Props) {
   const anchoMovil = useMediaQuery(LEADER_MOBILE_QUERY);
-  const escritorio = useMediaQuery("(min-width: 1024px)") && indicadoresLider && !esSublider;
+  const escritorio = useMediaQuery("(min-width: 768px)") && indicadoresLider && !esSublider;
   const movil = indicadoresLider && anchoMovil && !esSublider;
   const liderQuery = useDashboardLiderCdp(esSublider ? undefined : casaDePazId);
   const subliderQuery = useDashboardSubliderCdp(esSublider ? casaDePazId : undefined);

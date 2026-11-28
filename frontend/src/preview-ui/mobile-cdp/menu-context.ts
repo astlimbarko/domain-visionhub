@@ -6,5 +6,5 @@ export const LeaderMobileMenuContext = createContext<
 >(null);
 export const LEADER_MOBILE_QUERY = "(max-width: 767px)";
 
-/** Shared presentation on phone and desktop; tablet keeps its current layout. */
-export const LEADER_SHARED_DESIGN_QUERY = "(max-width: 767px), (min-width: 1024px)";
+/** Shared presentation at every viewport width. */
+export const LEADER_SHARED_DESIGN_QUERY = "(min-width: 0px)";

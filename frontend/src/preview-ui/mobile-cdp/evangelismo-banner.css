@@ -1,4 +1,4 @@
-@media (max-width: 767px), (min-width: 1024px) {
+@media (min-width: 0px) {
   [data-preview-panel="lider-cdp"] .cdp-content:has(.cdp-evangelismo-banner) {
     --cdp-evangelismo-gutter: 20px;
     padding-top: 0;

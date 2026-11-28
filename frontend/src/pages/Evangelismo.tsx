@@ -1,3 +1,4 @@
+import { Sprout, HandHeart, UserRoundPlus } from 'lucide-react';
 import { CdpEmblem } from '@/preview-ui/CdpEmblem';
 import { CargandoVistaCdp, useCargaInicialCdp } from '@/preview-ui/mobile-cdp/CargandoVistaCdp';
 import useMediaQuery from '@mui/material/useMediaQuery';
@@ -381,13 +382,13 @@ export function Evangelismo() {
             {tiposEvangelismo.length === 0 ? (
               <p className="text-sm text-muted-foreground">Sin tipos configurados.</p>
             ) : (
-              porTipoEvangelismo.map((t) => (
+              porTipoEvangelismo.map((t, index) => (
                 <div key={t.nombre} className="cdp-evangelismo-type-row flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-muted/40">
                   <span
                     className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
                     style={{ background: `color-mix(in oklab, ${t.color} 14%, transparent)` }}
                   >
-                    <Users className="h-4 w-4" style={{ color: t.color }} />
+                    <CdpEmblem icon={[Sprout, HandHeart, UserRoundPlus][index % 3]} size={36} />
                   </span>
                   <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
                     <span className="truncate text-sm font-medium text-foreground">{t.nombre}</span>

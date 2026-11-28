@@ -102,7 +102,7 @@
   white-space: normal;
 }
 
-@media (max-width: 767px), (min-width: 1024px) {
+@media (min-width: 0px) {
   [data-cdp-report-form="true"] .report-section {
     border-radius: 18px;
     box-shadow: none;
@@ -207,7 +207,7 @@
   min-height: 44px;
 }
 
-@media (max-width: 767px), (min-width: 1024px) {
+@media (min-width: 0px) {
   .dark [data-button-scope="cdp-report"] {
     min-height: 44px;
     box-shadow: none;
@@ -259,7 +259,7 @@
   }
 }
 
-@media (max-width: 767px), (min-width: 1024px) {
+@media (min-width: 0px) {
   .cdp-report-outlined {
     margin: 0;
     border: 1px solid var(--input);
@@ -319,7 +319,7 @@
   }
 }
 
-@media (max-width: 767px), (min-width: 1024px) {
+@media (min-width: 0px) {
   :is([data-mobile-leader="true"], [data-preview-panel="lider-cdp"]) [data-cdp-report-form="true"] .cdp-report-outlined
   :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]),
   body:has(:is([data-mobile-leader="true"], [data-preview-panel="lider-cdp"])) .cdp-report-text-editor .cdp-report-outlined
@@ -343,7 +343,7 @@
 
 /* Las declaraciones importantes de las capas tienen prioridad inversa. */
 @layer adminlte {
-  @media (max-width: 767px), (min-width: 1024px) {
+  @media (min-width: 0px) {
     [data-cdp-report-form="true"] .cdp-report-outlined :is(input, textarea, [data-slot="select-trigger"]),
     .cdp-report-text-editor .cdp-report-outlined textarea {
       border: 0 !important;

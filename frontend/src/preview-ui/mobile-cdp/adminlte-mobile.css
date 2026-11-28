@@ -412,7 +412,7 @@
 }
 
 /* Campos contorneados compartidos del panel móvil y sus portales. */
-@media (max-width: 767px), (min-width: 1024px) {
+@media (min-width: 0px) {
   :is(:is([data-mobile-leader="true"], [data-preview-panel="lider-cdp"]) .cdp-content, body:has(:is([data-mobile-leader="true"], [data-preview-panel="lider-cdp"])) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) :is([data-slot="input"]:not([type="checkbox"], [type="radio"], [type="file"]), [data-slot="textarea"], [data-slot="select-trigger"]):not(.cdp-report-outlined *) {
     min-height: 48px;
     border-radius: .5rem;
@@ -466,7 +466,7 @@
 }
 
 @layer adminlte {
-  @media (max-width: 767px), (min-width: 1024px) {
+  @media (min-width: 0px) {
     :is(:is([data-mobile-leader="true"], [data-preview-panel="lider-cdp"]) .cdp-content, body:has(:is([data-mobile-leader="true"], [data-preview-panel="lider-cdp"])) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) :is([data-slot="input"]:not([type="checkbox"], [type="radio"], [type="file"]), [data-slot="textarea"], [data-slot="select-trigger"]):not(.cdp-report-outlined *) {
       border: 1px solid var(--input) !important;
       box-shadow: none !important;
@@ -483,7 +483,7 @@
 
 /* El estado activo se pinta sobre el borde existente. */
 @layer adminlte {
-  @media (max-width: 767px), (min-width: 1024px) {
+  @media (min-width: 0px) {
     :is(:is([data-mobile-leader="true"], [data-preview-panel="lider-cdp"]) .cdp-content, body:has(:is([data-mobile-leader="true"], [data-preview-panel="lider-cdp"])) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) :is([data-slot="input"]:not([type="checkbox"], [type="radio"], [type="file"]), [data-slot="textarea"], [data-slot="select-trigger"]) {
       outline: none !important;
       box-shadow: none !important;
