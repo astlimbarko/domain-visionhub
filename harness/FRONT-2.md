@@ -83,7 +83,9 @@ Evangelismo y Calendario, en móvil/tablet/PC y claro/oscuro.
 
 `usaDisenoCasaDePaz` es solo un selector de presentación. El contexto activo,
 las rutas habilitadas, los handlers y sus condiciones de permisos se conservan.
-La entrada del sublíder sigue siendo Perfil; no se agrega Dashboard al rol.
+Actualización por solicitud de Matías: la entrada del sublíder es Inicio, con los
+cuatro accesos compartidos del líder. La ruta Dashboard muestra ese Inicio para
+el sublíder, incluso con vista=indicadores; no habilita indicadores exclusivos.
 Membresía permanece dentro de Personas y los SVG/estilos se comparten, sin copias.
 
 Se mantienen las acciones exclusivas de líder detrás de sus condiciones

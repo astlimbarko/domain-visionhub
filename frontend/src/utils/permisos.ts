@@ -117,6 +117,7 @@ const RUTAS_LIDER_CDP: string[] = [
 // editar nada de Evangelismo -- eso se aplica en CasasDePaz.tsx y
 // Evangelismo.tsx, no acá.
 const RUTAS_SUBLIDER_CDP: string[] = [
+  ROUTES.DASHBOARD, // Inicio compartido, sin indicadores exclusivos del líder.
   ROUTES.REPORTES,
   ROUTES.REPORTES_EDITAR,
   ROUTES.HISTORIAL_REPORTES,

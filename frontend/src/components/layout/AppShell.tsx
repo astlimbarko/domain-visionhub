@@ -438,7 +438,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   // que robe espacio, sigue mostrando el drawer normal.
   const ocultarSidebarDesktop = contextoActivo?.rolUI === 'LIDER_DEPARTAMENTO' && contextoActivo.departamentoCodigo === 'EVANGELISMO';
   const disenoCdp = usaDisenoCasaDePaz(rolUI);
-  const rutaInicioCdp = rolUI === 'SUBLIDER_CDP' ? ROUTES.CASAS_DE_PAZ : ROUTES.DASHBOARD;
+  const rutaInicioCdp = ROUTES.DASHBOARD;
   const colorNavbarRol = disenoCdp ? undefined : panelContexto?.colorNavbar;
   const navbarClaro = disenoCdp ? false : (panelContexto?.textoNavbarClaro ?? false);
   const estiloNavbarColor = colorNavbarRol ? { backgroundColor: colorNavbarRol } : undefined;
@@ -454,7 +454,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const textoUsuario = nombreCompleto || correo || '';
   // El sidebar se obtiene exclusivamente del contexto elegido. Las demás
   // capacidades permanecen en el selector y nunca se suman a este menú.
-  const officialNav = panelContexto?.navItems ?? EMPTY_NAV;
+  const officialNav = useMemo(() => (panelContexto?.navItems ?? EMPTY_NAV).map(item => rolUI === 'SUBLIDER_CDP' && item.path === ROUTES.DASHBOARD ? { ...item, label: 'Inicio' } : item), [panelContexto?.navItems, rolUI]);
   const escritorioCdp = useMediaQuery('(min-width: 768px)') && disenoCdp;
   const navItems = useMemo(() => rolUI === 'LIDER_CDP' && !escritorioCdp ? [
     {icon:Home,label:'Inicio',path:ROUTES.DASHBOARD,color:'#2459c4'},
@@ -501,7 +501,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => { vigente = false; window.clearTimeout(timer); };
   }, [mobileLeader]);
 
-  const mobileLeaderHome = mobileLeader && rolUI === 'LIDER_CDP' && location.pathname === ROUTES.DASHBOARD && new URLSearchParams(location.search).get('vista') !== 'indicadores';
+  const mobileLeaderHome = mobileLeader && location.pathname === ROUTES.DASHBOARD && (rolUI === 'SUBLIDER_CDP' || new URLSearchParams(location.search).get('vista') !== 'indicadores');
   // El cuerpo (no solo la barra/sidebar) también se oscurece, pero solo en
   // /administracion (y sus subpáginas, ej. /administracion/cuentas-huerfanas
   // -- KAN-424) -- otras páginas (Afirmación, etc.) siguen viviendo con el
@@ -807,7 +807,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {disenoCdp && mobileViewport && !mobileLeaderHome && (
         <nav className="cdp-mobile-nav" data-theme={temaNavegacion} aria-label="Navegación principal">
-          <Link className="cdp-mobile-nav-item" to={rutaInicioCdp}><Home aria-hidden="true" /><span>{rolUI === 'SUBLIDER_CDP' ? 'Perfil' : 'Inicio'}</span></Link>
+          <Link className="cdp-mobile-nav-item" to={rutaInicioCdp}><Home aria-hidden="true" /><span>Inicio</span></Link>
           <button type="button" className="cdp-mobile-nav-item cdp-mobile-nav-menu" aria-expanded={menuAbierto} onClick={() => setMenuAbierto(true)}>
             <LayoutGrid aria-hidden="true" /><span>Menú</span>
           </button>
@@ -817,7 +817,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
       )}
       {disenoCdp && !mobileViewport && <nav className="cdp-bottom-nav" aria-label="Navegación del líder">
-      <Link to={rutaInicioCdp} aria-current={location.pathname === rutaInicioCdp && !location.search.includes('vista=indicadores') ? 'page' : undefined}><Home size={23}/><span>{rolUI === 'SUBLIDER_CDP' ? 'Perfil' : 'Inicio'}</span></Link>
+      <Link to={rutaInicioCdp} aria-current={location.pathname === rutaInicioCdp && !location.search.includes('vista=indicadores') ? 'page' : undefined}><Home size={23}/><span>Inicio</span></Link>
       <button type="button" className="cdp-menu-launch" aria-expanded={menuAbierto} aria-label="Abrir menú del líder" onClick={()=>setMenuAbierto(true)}><span><LayoutGrid size={25}/><strong>Menú</strong></span><span className="cdp-menu-small-label">Menú</span></button>
       <Link to={ROUTES.CALENDARIO} aria-current={location.pathname.startsWith(ROUTES.CALENDARIO) ? 'page' : undefined}><CalendarDays size={23}/><span>Calendario</span></Link></nav>}
       {/* Content */}

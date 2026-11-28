@@ -34,6 +34,7 @@ const origin = 'http://127.0.0.1:18778';
         let data = single ? null : [];
         if (name === 'fn_mi_cdp_perfil') data = { nombre: 'Casa QA', activo: true, modalidad: 'PRESENCIAL', fecha_creacion: '2026-01-01', dia_reunion: 4, hora_reunion: '20:00:00', red_nombre: 'Red QA' };
         if (name === 'fn_listar_redes') data = [{ id: 'red-qa', nombre: 'Red QA', color: '#059669' }];
+        if (name === 'fn_dashboard_sublider_cdp') data = { casa_de_paz: { id: 'casa-qa', red: 'Red QA', red_color: '#059669' } };
         if (name === 'fn_criterio') data = 12;
         if (name === 'fn_config_formulario') data = {};
         if (name === 'fn_es_rol_superior_de_cdp') data = false;
@@ -45,7 +46,10 @@ const origin = 'http://127.0.0.1:18778';
       });
       await page.goto(`${origin}/v2/scripts/performance/qa.html?subleader=1`);
       await page.evaluate(value => document.documentElement.classList.toggle('dark', value), dark);
-      await page.locator('[data-cdp-perfil="true"]').waitFor();
+      await page.locator('[data-leader-mobile-host]').waitFor();
+      assert.equal(await page.locator('.access-card').count(), 4);
+      await page.locator('.identity-role').getByText('Sublíder de Casa de Paz', { exact: true }).waitFor();
+      assert.equal(await page.getByRole('button', {name: 'Papeletas Próximamente'}).isDisabled(), true);
       const nav = page.getByRole('navigation', { name: 'QA navigation' });
       for (const [name, marker] of [
         ['Perfil', '[data-cdp-perfil="true"]'], ['Personas', '[data-cdp-personas="true"]'],
@@ -73,7 +77,7 @@ const origin = 'http://127.0.0.1:18778';
           await page.screenshot({ path: `test-results/subleader-${width}.png`, fullPage: true });
         }
       }
-      assert.equal(await page.locator('aside a[href="/v2/"]').count(), 0, 'Unexpected dashboard route');
+      if (width >= 768) assert.equal(await page.locator('aside').getByRole('link', { name: 'Inicio', exact: true }).count(), 1, 'Inicio must remain available');
       assert.deepEqual(errors, []);
       assert.deepEqual(writes, []);
       assert.deepEqual(await page.evaluate(() => window.__blockedPaths), [], 'Required read blocked by preview fence');

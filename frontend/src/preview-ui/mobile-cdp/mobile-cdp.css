@@ -438,3 +438,20 @@ svg {
   border-radius: var(--cdp-lte-radius, .5rem);
   box-shadow: var(--cdp-lte-shadow, 0 2px 4px rgb(0 0 0 / 8%));
 }
+
+/* En PC el Inicio compartido conserva la navegación del sidebar. */
+.cdp-app-desktop .cdp-header, .cdp-app-desktop .cdp-mobile-nav { display: none; }
+.cdp-app-desktop .cdp-main { padding-bottom: 24px; }
+.cdp-app-desktop .access-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.cdp-app-desktop .access-section { padding: 24px; }
+
+.cdp-app.cdp-app-desktop { width: 100%; min-height: 0; }
+.cdp-app.cdp-app-desktop { padding-bottom: 0; box-shadow: none; }
+.identity-role {
+  margin: 0 0 5px;
+  color: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  opacity: .85;
+}

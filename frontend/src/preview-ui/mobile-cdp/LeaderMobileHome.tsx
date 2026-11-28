@@ -54,7 +54,11 @@ export function LeaderMobileHome({
   cdpId,
   networkName,
   networkColor,
+  escritorio = false,
+  esSublider = false,
 }: {
+  esSublider?: boolean;
+  escritorio?: boolean;
   cdpId: string;
   networkName: string | null;
   networkColor: string | null;
@@ -168,7 +172,7 @@ export function LeaderMobileHome({
           <>
             <style>{styles + navStyles}</style>
             <div
-              className="cdp-app"
+              className={escritorio ? "cdp-app cdp-app-desktop" : "cdp-app"}
               data-theme={dark ? "dark" : "light"}
               ref={surfaceRef}
             >
@@ -209,6 +213,7 @@ export function LeaderMobileHome({
                         />
                       </button>
                       <div className="identity-details">
+                        {esSublider && <p className="identity-role">Sublíder de Casa de Paz</p>}
                         <h1>{name}</h1>
                         {isError && (
                           <button type="button" onClick={() => refetch()}>

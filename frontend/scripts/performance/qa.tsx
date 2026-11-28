@@ -17,6 +17,7 @@ import '../../src/preview-ui/desktop-cdp.css';
 const Personas = lazy(() => import('../../src/pages/Personas').then(m => ({ default: m.Personas })));
 const Reportes = lazy(() => import('../../src/pages/Reportes').then(m => ({ default: m.Reportes })));
 const Calendario = lazy(() => import('../../src/pages/Calendario').then(m => ({ default: m.Calendario })));
+const Dashboard = lazy(() => import('../../src/pages/Dashboard').then(m => ({ default: m.Dashboard })));
 const Perfil = lazy(() => import('../../src/pages/CasasDePaz').then(m => ({ default: m.CasasDePaz })));
 const Evangelismo = lazy(() => import('../../src/pages/Evangelismo').then(m => ({ default: m.Evangelismo })));
 const HistorialReportes = lazy(() => import('../../src/pages/HistorialReportes').then(m => ({ default: m.HistorialReportes })));
@@ -48,7 +49,7 @@ function QaContent() {
   return <AppShell>{content}</AppShell>;
 }
 function QaRoutes() {
-  const links = subleader ? ['Perfil', 'Personas', 'Reportes', 'Calendario', 'Evangelismo', 'Historial-reportes', 'Historial-asistencia'] : ['Dashboard', 'Personas', 'Reportes', 'Calendario'];
+  const links = subleader ? ['Inicio', 'Perfil', 'Personas', 'Reportes', 'Calendario', 'Evangelismo', 'Historial-reportes', 'Historial-asistencia'] : ['Dashboard', 'Personas', 'Reportes', 'Calendario'];
   return <div data-preview-panel="lider-cdp">
     <nav aria-label="QA navigation" style={{ display: 'flex', flexWrap: 'wrap' }}>{links.map(name => <Link key={name} style={{ margin: 12 }} to={prefix+'/'+name.toLowerCase()}>{name}</Link>)}</nav>
     <main className="cdp-content"><Suspense fallback={<CargandoVistaCdp />}><Routes>
@@ -59,7 +60,7 @@ function QaRoutes() {
       <Route path={prefix+'/evangelismo'} element={<Evangelismo />} />
       <Route path={prefix+'/historial-reportes'} element={<HistorialReportes />} />
       <Route path={prefix+'/historial-asistencia'} element={<HistorialAsistencia />} />
-      <Route path="*" element={subleader ? <Perfil /> : <DashboardLiderCdp casaDePazId="casa-qa" indicadoresLider />} />
+      <Route path="*" element={subleader ? <Dashboard /> : <DashboardLiderCdp casaDePazId="casa-qa" indicadoresLider />} />
     </Routes></Suspense></main>
   </div>;
 }

@@ -58,3 +58,8 @@
 - [x] Pruebas de Sublíder con AppShell/tema reales y respuestas interceptadas: siete secciones + Membresía a 390/900/1440 px, claro/oscuro, sin desbordes, errores JS, escrituras ni controles exclusivos del líder. Verifiqué visualmente Perfil y los emblemas compartidos.
 - [x] TypeScript, lint, builds normal/QA, guardia de dependencias iniciales y regresiones de sidebar/caché aprobados. Agregué check-subleader-transport.cjs y check-subleader.cjs reproducibles.
 - [ ] Revisar con sesión real de Sublíder y decidir despliegue de este nuevo bloque. No se publicó. Jira KAN-513 pendiente de sincronización por falta de conector.
+
+- [x] Cambié la entrada de Sublíder de Perfil a Inicio: cuatro accesos compartidos (Reporte, Asistencia, Evangelismo y Papeletas próximamente), mismos SVG, banner y menú móvil. PC conserva sidebar y no duplica cabecera/navegación inferior.
+- [x] Inicio consume la consulta propia del sublíder; la URL de indicadores también conserva su Inicio. Acciones y protección de escrituras sin cambios.
+- [x] Validación de Inicio y siete secciones + Membresía aprobada a 390/900/1440 px en ambos temas, cuatro accesos presentes y Papeletas deshabilitada. TypeScript, lint (advertencias existentes), builds V2/QA y prueba del transporte aprobados. Trabajo local; Jira pendiente de sincronización por falta de conector.
+- [x] Añadí el identificador Sublíder de Casa de Paz dentro del banner de Inicio, encima del nombre, conservando día/hora y sin añadirlo a la cabecera. Despliegue V2 solicitado por Matías en esta sesión.

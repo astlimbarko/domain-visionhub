@@ -94,7 +94,7 @@ function navContexto(contexto: ContextoActivo): NavItem[] {
 
 function rutaInicialContexto(contexto: ContextoActivo): string {
   if (contexto.rolUI === 'SUPER_ADMIN') return ROUTES.ADMINISTRACION;
-  if (contexto.rolUI === 'SUBLIDER_CDP') return ROUTES.CASAS_DE_PAZ;
+  if (contexto.rolUI === 'SUBLIDER_CDP') return ROUTES.DASHBOARD;
   if (contexto.rolUI === 'LIDER_DEPARTAMENTO') {
     return contexto.departamentoCodigo === 'EVANGELISMO' ? ROUTES.EVANGELISMO : ROUTES.AFIRMACION;
   }

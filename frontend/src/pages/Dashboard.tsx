@@ -100,6 +100,7 @@ export function Dashboard() {
     );
   }
 
+  if (contextoActivo.rolUI === 'SUBLIDER_CDP' && contextoActivo.alcance === 'CDP') return <LeaderHome key={contextoActivo.clave} cdpId={contextoActivo.cdpId} esSublider />;
   if (!escritorio && contextoActivo.rolUI === 'LIDER_CDP' && contextoActivo.alcance === 'CDP' && search.get('vista') !== 'indicadores') return <LeaderHome key={contextoActivo.clave} cdpId={contextoActivo.cdpId}/>;
 
   const vistaInicial = vistaInicialParaContexto(contextoActivo);
