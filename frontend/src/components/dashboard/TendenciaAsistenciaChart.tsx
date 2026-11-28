@@ -1,10 +1,13 @@
 import { Area, AreaChart, CartesianGrid, LabelList, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { PuntoTendenciaAsistencia } from '@/types/dashboard.types';
 import type { GranularidadTendencia } from '@/utils/periodo-dashboard';
+import { useId } from 'react';
+import { DesktopChartSummary, DesktopChartTooltip } from './DesktopChartUI';
 
 interface Props {
   datos: PuntoTendenciaAsistencia[];
   granularidad: GranularidadTendencia;
+  escritorio?: boolean;
 }
 
 const MESES_CORTOS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
@@ -42,7 +45,9 @@ function etiquetaLarga(clave: string, granularidad: GranularidadTendencia): stri
 }
 
 /** Tendencia de asistencia agrupada según el período elegido en el header del dashboard, con estadísticas reales para facilitar la lectura. */
-export function TendenciaAsistenciaChart({ datos, granularidad }: Props) {
+export function TendenciaAsistenciaChart({ datos, granularidad, escritorio = false }: Props) {
+  const fillId = useId().replaceAll(':', '');
+  const color = escritorio ? 'var(--pc-chart-attendance)' : '#6366f1';
   if (!datos || datos.length < 2) {
     return <p className="text-sm text-muted-foreground">Todavía no hay suficientes reportes para mostrar una tendencia.</p>;
   }
@@ -59,7 +64,12 @@ export function TendenciaAsistenciaChart({ datos, granularidad }: Props) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap gap-x-6 gap-y-2 text-[12px]">
+      {escritorio ? <DesktopChartSummary items={[
+        { label: 'Promedio', value: String(promedio), note: 'asistentes por período' },
+        { label: 'Máximo', value: String(maximo), note: etiquetaCorta(puntoMax.clave, granularidad) },
+        { label: 'Mínimo', value: String(minimo), note: etiquetaCorta(puntoMin.clave, granularidad) },
+        { label: 'Variación', value: variacion === null ? '—' : `${variacion > 0 ? '+' : ''}${variacion}%`, note: 'entre el primer y último período' },
+      ]} /> : <div className="flex flex-wrap gap-x-6 gap-y-2 text-[12px]">
         <div>
           <p className="text-muted-foreground">Promedio</p>
           <p className="font-semibold text-foreground">{promedio} asistentes</p>
@@ -85,15 +95,15 @@ export function TendenciaAsistenciaChart({ datos, granularidad }: Props) {
             </p>
           </div>
         )}
-      </div>
+      </div>}
 
       <div className="h-80 w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={datos} margin={{ top: 20, right: 12, left: -20, bottom: 0 }}>
+          <AreaChart accessibilityLayer data={datos} margin={escritorio ? { top: 20, right: 16, left: 0, bottom: 0 } : { top: 20, right: 12, left: -20, bottom: 0 }}>
             <defs>
-              <linearGradient id="tendenciaAsistenciaFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#6366f1" stopOpacity={0.28} />
-                <stop offset="100%" stopColor="#6366f1" stopOpacity={0} />
+              <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={color} stopOpacity={escritorio ? .18 : .28} />
+                <stop offset="100%" stopColor={color} stopOpacity={0} />
               </linearGradient>
             </defs>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
@@ -104,9 +114,13 @@ export function TendenciaAsistenciaChart({ datos, granularidad }: Props) {
               fontSize={11}
               tickLine={false}
               axisLine={false}
+              interval={escritorio ? 'preserveStartEnd' : 'preserveEnd'}
             />
-            <YAxis stroke="var(--muted-foreground)" fontSize={11} tickLine={false} axisLine={false} width={28} allowDecimals={false} />
-            <Tooltip
+            <YAxis stroke="var(--muted-foreground)" fontSize={11} tickLine={false} axisLine={false} width={escritorio ? 40 : 28} allowDecimals={false} />
+            {escritorio ? <Tooltip content={({ active, payload, label }) => (
+              <DesktopChartTooltip active={active} label={etiquetaLarga(String(label ?? ''), granularidad)}
+                items={(payload ?? []).map(p => ({ name: 'Promedio de asistencia', value: `${p.value ?? 0} asistentes` }))} />
+            )} /> : <Tooltip
               labelFormatter={(label) => etiquetaLarga(String(label), granularidad)}
               formatter={(value) => [`${value} asistentes`, 'Promedio']}
               contentStyle={{
@@ -117,19 +131,20 @@ export function TendenciaAsistenciaChart({ datos, granularidad }: Props) {
                 color: 'var(--popover-foreground)',
               }}
               labelStyle={{ color: 'var(--muted-foreground)' }}
-            />
+            />}
             <ReferenceLine y={promedio} stroke="var(--muted-foreground)" strokeDasharray="4 4" strokeOpacity={0.6} />
             <Area
               type="monotone"
               dataKey="promedioAsistencia"
               name="Promedio de asistencia"
-              stroke="#6366f1"
-              strokeWidth={2.5}
-              fill="url(#tendenciaAsistenciaFill)"
-              dot={{ r: 3, fill: '#6366f1' }}
+              stroke={color}
+              strokeWidth={escritorio ? 3 : 2.5}
+              fill={`url(#${fillId})`}
+              dot={escritorio ? false : { r: 3, fill: '#6366f1' }}
               activeDot={{ r: 5 }}
+              isAnimationActive={!escritorio}
             >
-              <LabelList dataKey="promedioAsistencia" position="top" style={{ fontSize: 11, fill: 'var(--muted-foreground)' }} />
+              {!escritorio && <LabelList dataKey="promedioAsistencia" position="top" style={{ fontSize: 11, fill: 'var(--muted-foreground)' }} />}
             </Area>
           </AreaChart>
         </ResponsiveContainer>

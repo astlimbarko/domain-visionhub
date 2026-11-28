@@ -1,5 +1,6 @@
+import { CdpEmblem } from '@/preview-ui/CdpEmblem';
 import { withBasePath } from '@/utils/base-path';
-import { useMemo, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useDeferredValue, useMemo, useState, type ReactNode } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useLocation } from 'react-router-dom';
 import { Phone, Plus, Search, UserRound, Users, X } from 'lucide-react';
@@ -17,8 +18,7 @@ import {
 } from '@/components/ui/select';
 import { TarjetaHeader } from '@/components/shared/SeccionPerfil';
 import { AZUL, VERDE, AMBAR, MORADO } from '@/components/dashboard/DashboardUI';
-import { FichaPersonaSheet } from '@/components/personas/FichaPersonaSheet';
-import { CrearPersonaDialog } from '@/components/personas/CrearPersonaDialog';
+import { LogoSpinner } from '@/components/ui/logo-spinner';
 import { VolverAlDashboard } from '@/components/shared/VolverAlDashboard';
 import { useAuthStore } from '@/store/auth.store';
 import { useContextoActivo } from '@/hooks/useContextoActivo';
@@ -26,6 +26,9 @@ import { usePersonasDeCdp } from '@/hooks/usePersonas';
 import { useEdadMinimaCreyente } from '@/hooks/useReporte';
 import type { PersonaDeCdp } from '@/types/persona.types';
 import { OPCIONES_RANGO_MIEMBRO, type RangoMiembro } from '@/types/membresia-extendida.types';
+
+const FichaPersonaSheet = lazy(() => import('@/components/personas/FichaPersonaSheet').then(m => ({ default: m.FichaPersonaSheet })));
+const CrearPersonaDialog = lazy(() => import('@/components/personas/CrearPersonaDialog').then(m => ({ default: m.CrearPersonaDialog })));
 
 /**
  * Filtro con el que se puede abrir esta pantalla desde afuera (dashboard del
@@ -107,6 +110,7 @@ export function PersonasDeCdpVista({ casaDePazId, compacto = false, membresia }:
   );
 
   const [texto, setTexto] = useState('');
+  const textoDiferido = useDeferredValue(texto);
   const [estados, setEstados] = useState<string[]>(() => (filtroInicial?.tipo === 'ESTADO' ? filtroInicial.siglas : []));
   const [soloBautizados, setSoloBautizados] = useState(() => filtroInicial?.tipo === 'BAUTIZADO');
   const [rangoFiltro, setRangoFiltro] = useState<'TODOS' | RangoMiembro>(() =>
@@ -169,7 +173,7 @@ export function PersonasDeCdpVista({ casaDePazId, compacto = false, membresia }:
   }, [personas]);
 
   const filtradas = useMemo(() => {
-    const q = texto.trim().toLowerCase();
+    const q = textoDiferido.trim().toLowerCase();
     const resultado = personas.filter((p: PersonaDeCdp) => {
       if (q && !p.nombre_completo.toLowerCase().includes(q) && !(p.ci ?? '').toLowerCase().includes(q)) return false;
       if (estados.length > 0 && (!p.estado_sigla || !estados.includes(p.estado_sigla))) return false;
@@ -193,7 +197,7 @@ export function PersonasDeCdpVista({ casaDePazId, compacto = false, membresia }:
       });
     }
     return ordenadas;
-  }, [personas, texto, estados, soloBautizados, rangoFiltro, soloSublideres, soloMenores, soloConMinisterio, edadMinimaCreyente, orden]);
+  }, [personas, textoDiferido, estados, soloBautizados, rangoFiltro, soloSublideres, soloMenores, soloConMinisterio, edadMinimaCreyente, orden]);
   const totalPaginas = Math.max(1, Math.ceil(filtradas.length / MIEMBROS_POR_PAGINA));
   const paginaActual = Math.min(pagina, totalPaginas);
   const visiblesLista = compacto
@@ -252,7 +256,7 @@ export function PersonasDeCdpVista({ casaDePazId, compacto = false, membresia }:
       {esLiderCdp && (
         <div className="flex justify-end">
           <Button onClick={() => setMostrarCrear(true)} className="cdp-personas-nueva gap-2 rounded-2xl bg-primary text-primary-foreground font-semibold shadow-md shadow-primary/20 hover:bg-primary/90">
-            <Plus className="h-4 w-4" /> Nueva persona
+            <CdpEmblem icon={Plus} label="Nueva persona" size={28} fallback={<Plus className="h-4 w-4" />} /> Nueva persona
           </Button>
         </div>
       )}
@@ -375,8 +379,9 @@ export function PersonasDeCdpVista({ casaDePazId, compacto = false, membresia }:
         </div>
       </section>
 
-      <FichaPersonaSheet personaId={seleccionadaId} onOpenChange={(open) => !open && setSeleccionadaId(undefined)} />
-      {esLiderCdp && (
+      <Suspense fallback={<div role="status" aria-label="Cargando formulario" className="fixed inset-0 z-50 grid place-items-center bg-background/70"><LogoSpinner size={56} /></div>}>
+      {seleccionadaId && <FichaPersonaSheet personaId={seleccionadaId} onOpenChange={(open) => !open && setSeleccionadaId(undefined)} />}
+      {esLiderCdp && mostrarCrear && (
         <CrearPersonaDialog
           open={mostrarCrear}
           onOpenChange={setMostrarCrear}
@@ -385,6 +390,7 @@ export function PersonasDeCdpVista({ casaDePazId, compacto = false, membresia }:
           onCreada={(id) => setSeleccionadaId(id)}
         />
       )}
+      </Suspense>
     </>
   );
 

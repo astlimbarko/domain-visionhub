@@ -1,6 +1,6 @@
 import { CargandoVistaCdp, useCargaInicialCdp } from '@/preview-ui/mobile-cdp/CargandoVistaCdp';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { LEADER_MOBILE_QUERY } from '@/preview-ui/mobile-cdp/menu-context';
+import { LEADER_SHARED_DESIGN_QUERY } from '@/preview-ui/mobile-cdp/menu-context';
 import { EMBLEMAS_CDP } from '@/preview-ui/mobile-cdp/emblemas';
 import { withBasePath } from '@/utils/base-path';
 import '@/preview-ui/mobile-cdp/historial-reportes.css';
@@ -51,7 +51,7 @@ function semanasVentana(hoy: Date, n: number): { inicio: string; fin: string }[]
 export function HistorialReportes() {
   const { contextoActivo } = useContextoActivo();
   const rolUI = contextoActivo?.rolUI;
-  const anchoMovil = useMediaQuery(LEADER_MOBILE_QUERY);
+  const anchoMovil = useMediaQuery(LEADER_SHARED_DESIGN_QUERY);
   const historialMovil = anchoMovil && rolUI === 'LIDER_CDP';
   const [pestana, setPestana] = useState('recientes');
   const location = useLocation();

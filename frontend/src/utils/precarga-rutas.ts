@@ -27,6 +27,30 @@ const CHUNK_POR_RUTA: Partial<Record<string, () => Promise<unknown>>> = {
   [ROUTES.ADMINISTRACION]: () => import('@/pages/Administracion'),
 };
 
+// Share in-flight imports; failed downloads remain retryable.
+const modulos = new Map<string, Promise<unknown>>();
+function prepararModulo(path: string) {
+  const cargar = CHUNK_POR_RUTA[path];
+  if (!cargar) return Promise.resolve();
+  const existente = modulos.get(path);
+  if (existente) return existente;
+  const promesa = cargar().catch(() => { modulos.delete(path); });
+  modulos.set(path, promesa);
+  return promesa;
+}
+
+export function permitePrecargaAutomatica() {
+  const conexion = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  return navigator.onLine && !conexion?.saveData && !['slow-2g', '2g', '3g'].includes(conexion?.effectiveType ?? '');
+}
+
+function esperarTiempoLibre() {
+  return new Promise<void>(resolve => {
+    if ('requestIdleCallback' in window) window.requestIdleCallback(() => resolve());
+    else setTimeout(resolve, 1500);
+  });
+}
+
 // Casas de Paz (vista de líder/sublíder), Evangelismo y Reportes arrancan
 // pidiendo "mis casas de paz" antes de poder pedir cualquier otra cosa
 // (cdpActiva). Precargar eso de entrada le saca un viaje de ida y vuelta a
@@ -47,7 +71,8 @@ const RUTAS_CON_MIS_CASAS = new Set<string>([
  * el cambio de sección deja de sentirse con retraso.
  */
 export function precargarRuta(path: string, queryClient: QueryClient, personaId: string | null, iglesiaId: string | undefined) {
-  void CHUNK_POR_RUTA[path]?.().catch(() => {});
+  path = path.split('?')[0];
+  void prepararModulo(path);
 
   if (RUTAS_CON_MIS_CASAS.has(path) && personaId) {
     queryClient.prefetchQuery({
@@ -84,7 +109,8 @@ export async function precargarPanelCdp(debeContinuar: () => boolean) {
     ROUTES.EVANGELISMO, ROUTES.HISTORIAL_ASISTENCIA, ROUTES.HISTORIAL_REPORTES,
   ];
   for (const ruta of rutas) {
-    if (!debeContinuar()) return;
-    await CHUNK_POR_RUTA[ruta]?.().catch(() => {});
+    await esperarTiempoLibre();
+    if (!debeContinuar() || !permitePrecargaAutomatica()) return;
+    await prepararModulo(ruta);
   }
 }

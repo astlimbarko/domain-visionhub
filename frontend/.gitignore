@@ -35,3 +35,4 @@ test-results/
 
 # Build alternativo
 dist-v2
+dist-perf-qa

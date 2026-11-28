@@ -412,8 +412,8 @@
 }
 
 /* Campos contorneados compartidos del panel móvil y sus portales. */
-@media (max-width: 767px) {
-  :is([data-mobile-leader="true"] .cdp-content, body:has([data-mobile-leader="true"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) :is([data-slot="input"]:not([type="checkbox"], [type="radio"], [type="file"]), [data-slot="textarea"], [data-slot="select-trigger"]):not(.cdp-report-outlined *) {
+@media (max-width: 767px), (min-width: 1024px) {
+  :is(:is([data-mobile-leader="true"], [data-preview-panel="lider-cdp"]) .cdp-content, body:has(:is([data-mobile-leader="true"], [data-preview-panel="lider-cdp"])) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) :is([data-slot="input"]:not([type="checkbox"], [type="radio"], [type="file"]), [data-slot="textarea"], [data-slot="select-trigger"]):not(.cdp-report-outlined *) {
     min-height: 48px;
     border-radius: .5rem;
     font-size: 16px;
@@ -423,14 +423,14 @@
     box-shadow: none;
   }
 
-  :is([data-mobile-leader="true"] .cdp-content, body:has([data-mobile-leader="true"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) div:has(> [data-slot="label"] + :is([data-slot="input"]:not([type="checkbox"], [type="radio"], [type="file"]), [data-slot="textarea"], [data-slot="select-trigger"])) {
+  :is(:is([data-mobile-leader="true"], [data-preview-panel="lider-cdp"]) .cdp-content, body:has(:is([data-mobile-leader="true"], [data-preview-panel="lider-cdp"])) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) div:has(> [data-slot="label"] + :is([data-slot="input"]:not([type="checkbox"], [type="radio"], [type="file"]), [data-slot="textarea"], [data-slot="select-trigger"])) {
     display: flex;
     flex-direction: column;
     align-items: stretch;
     row-gap: 0;
   }
 
-  :is([data-mobile-leader="true"] .cdp-content, body:has([data-mobile-leader="true"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) [data-slot="label"]:has(+ :is([data-slot="input"]:not([type="checkbox"], [type="radio"], [type="file"]), [data-slot="textarea"], [data-slot="select-trigger"])) {
+  :is(:is([data-mobile-leader="true"], [data-preview-panel="lider-cdp"]) .cdp-content, body:has(:is([data-mobile-leader="true"], [data-preview-panel="lider-cdp"])) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) [data-slot="label"]:has(+ :is([data-slot="input"]:not([type="checkbox"], [type="radio"], [type="file"]), [data-slot="textarea"], [data-slot="select-trigger"])) {
     position: relative;
     align-self: flex-start;
     width: fit-content;
@@ -446,18 +446,18 @@
     white-space: normal;
   }
 
-  :is([data-mobile-leader="true"] .cdp-content, body:has([data-mobile-leader="true"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) div:focus-within > [data-slot="label"]:has(+ :is([data-slot="input"]:not([type="checkbox"], [type="radio"], [type="file"]), [data-slot="textarea"], [data-slot="select-trigger"])) {
+  :is(:is([data-mobile-leader="true"], [data-preview-panel="lider-cdp"]) .cdp-content, body:has(:is([data-mobile-leader="true"], [data-preview-panel="lider-cdp"])) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) div:focus-within > [data-slot="label"]:has(+ :is([data-slot="input"]:not([type="checkbox"], [type="radio"], [type="file"]), [data-slot="textarea"], [data-slot="select-trigger"])) {
     color: var(--primary);
   }
 
-  :is([data-mobile-leader="true"] .cdp-content, body:has([data-mobile-leader="true"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) [data-slot="select-trigger"] {
+  :is(:is([data-mobile-leader="true"], [data-preview-panel="lider-cdp"]) .cdp-content, body:has(:is([data-mobile-leader="true"], [data-preview-panel="lider-cdp"])) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) [data-slot="select-trigger"] {
     min-width: 0;
     height: auto;
     white-space: normal;
     text-align: start;
   }
 
-  :is([data-mobile-leader="true"] .cdp-content, body:has([data-mobile-leader="true"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) [data-slot="select-value"] {
+  :is(:is([data-mobile-leader="true"], [data-preview-panel="lider-cdp"]) .cdp-content, body:has(:is([data-mobile-leader="true"], [data-preview-panel="lider-cdp"])) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) [data-slot="select-value"] {
     min-width: 0;
     white-space: normal;
     overflow-wrap: anywhere;
@@ -466,13 +466,13 @@
 }
 
 @layer adminlte {
-  @media (max-width: 767px) {
-    :is([data-mobile-leader="true"] .cdp-content, body:has([data-mobile-leader="true"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) :is([data-slot="input"]:not([type="checkbox"], [type="radio"], [type="file"]), [data-slot="textarea"], [data-slot="select-trigger"]):not(.cdp-report-outlined *) {
+  @media (max-width: 767px), (min-width: 1024px) {
+    :is(:is([data-mobile-leader="true"], [data-preview-panel="lider-cdp"]) .cdp-content, body:has(:is([data-mobile-leader="true"], [data-preview-panel="lider-cdp"])) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) :is([data-slot="input"]:not([type="checkbox"], [type="radio"], [type="file"]), [data-slot="textarea"], [data-slot="select-trigger"]):not(.cdp-report-outlined *) {
       border: 1px solid var(--input) !important;
       box-shadow: none !important;
     }
 
-    :is([data-mobile-leader="true"] .cdp-content, body:has([data-mobile-leader="true"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) :is([data-slot="input"]:not([type="checkbox"], [type="radio"], [type="file"]), [data-slot="textarea"], [data-slot="select-trigger"]):not(.cdp-report-outlined *):focus-visible {
+    :is(:is([data-mobile-leader="true"], [data-preview-panel="lider-cdp"]) .cdp-content, body:has(:is([data-mobile-leader="true"], [data-preview-panel="lider-cdp"])) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) :is([data-slot="input"]:not([type="checkbox"], [type="radio"], [type="file"]), [data-slot="textarea"], [data-slot="select-trigger"]):not(.cdp-report-outlined *):focus-visible {
       border-color: var(--primary) !important;
       outline: 2px solid var(--ring);
       outline-offset: 1px;
@@ -483,24 +483,24 @@
 
 /* El estado activo se pinta sobre el borde existente. */
 @layer adminlte {
-  @media (max-width: 767px) {
-    :is([data-mobile-leader="true"] .cdp-content, body:has([data-mobile-leader="true"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) :is([data-slot="input"]:not([type="checkbox"], [type="radio"], [type="file"]), [data-slot="textarea"], [data-slot="select-trigger"]) {
+  @media (max-width: 767px), (min-width: 1024px) {
+    :is(:is([data-mobile-leader="true"], [data-preview-panel="lider-cdp"]) .cdp-content, body:has(:is([data-mobile-leader="true"], [data-preview-panel="lider-cdp"])) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) :is([data-slot="input"]:not([type="checkbox"], [type="radio"], [type="file"]), [data-slot="textarea"], [data-slot="select-trigger"]) {
       outline: none !important;
       box-shadow: none !important;
     }
 
-    :is([data-mobile-leader="true"] .cdp-content, body:has([data-mobile-leader="true"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) :is([data-slot="input"]:not([type="checkbox"], [type="radio"], [type="file"]), [data-slot="textarea"], [data-slot="select-trigger"]):not(.cdp-report-outlined *):is(:hover, :focus-visible) {
+    :is(:is([data-mobile-leader="true"], [data-preview-panel="lider-cdp"]) .cdp-content, body:has(:is([data-mobile-leader="true"], [data-preview-panel="lider-cdp"])) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) :is([data-slot="input"]:not([type="checkbox"], [type="radio"], [type="file"]), [data-slot="textarea"], [data-slot="select-trigger"]):not(.cdp-report-outlined *):is(:hover, :focus-visible) {
       border-color: var(--primary) !important;
     }
 
-    :is([data-mobile-leader="true"] .cdp-content, body:has([data-mobile-leader="true"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) .cdp-report-outlined,
-    :is([data-mobile-leader="true"] .cdp-content, body:has([data-mobile-leader="true"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) .cdp-report-text-preview {
+    :is(:is([data-mobile-leader="true"], [data-preview-panel="lider-cdp"]) .cdp-content, body:has(:is([data-mobile-leader="true"], [data-preview-panel="lider-cdp"])) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) .cdp-report-outlined,
+    :is(:is([data-mobile-leader="true"], [data-preview-panel="lider-cdp"]) .cdp-content, body:has(:is([data-mobile-leader="true"], [data-preview-panel="lider-cdp"])) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) .cdp-report-text-preview {
       outline: none !important;
       box-shadow: none !important;
     }
 
-    :is([data-mobile-leader="true"] .cdp-content, body:has([data-mobile-leader="true"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) .cdp-report-outlined:is(:hover, :focus-within),
-    :is([data-mobile-leader="true"] .cdp-content, body:has([data-mobile-leader="true"]) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) .cdp-report-text-preview:is(:hover, :focus-visible) {
+    :is(:is([data-mobile-leader="true"], [data-preview-panel="lider-cdp"]) .cdp-content, body:has(:is([data-mobile-leader="true"], [data-preview-panel="lider-cdp"])) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) .cdp-report-outlined:is(:hover, :focus-within),
+    :is(:is([data-mobile-leader="true"], [data-preview-panel="lider-cdp"]) .cdp-content, body:has(:is([data-mobile-leader="true"], [data-preview-panel="lider-cdp"])) :is([data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"])) .cdp-report-text-preview:is(:hover, :focus-visible) {
       border-color: var(--primary) !important;
     }
   }

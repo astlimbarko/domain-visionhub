@@ -93,6 +93,11 @@ export default defineConfig({
             // asignación a los grupos de abajo. tiny-invariant/use-sync-...
             // son deps de recharts pero también livianas y compartidas.
             { name: 'vendor-utils', test: /node_modules[\\/](clsx|tailwind-merge|class-variance-authority|tiny-invariant|use-sync-external-store)[\\/]/ },
+            { name: 'vendor-runtime', test: /node_modules[\\/](@babel[\\/]runtime|core-js|core-js-pure)[\\/]/ },
+            // MUI is used by the app shell. Keep it away from the catch-all
+            // containing lazy-page dependencies, or importing the theme also
+            // downloads chart/PDF bridges before the user opens those features.
+            { name: 'vendor-mui', test: /node_modules[\\/](@mui|@emotion|@popperjs|stylis|react-transition-group|dom-helpers)[\\/]/ },
             // Libs livianas que SÍ se usan en el arranque (Toaster=sonner,
             // tema=next-themes, stores=zustand, editor de foto=react-easy-crop
             // vía Cuenta que es eager). Sacarlas del catch-all 'vendor' de

@@ -1,3 +1,4 @@
+import { CdpEmblem } from '@/preview-ui/CdpEmblem';
 import { Box, Card, CardActionArea, CardContent, Typography } from '@mui/material';
 import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
@@ -57,8 +58,8 @@ export function CardIndicadorPastel({ icon: Icon, label, color, valor, descripci
       <CardContent sx={{ p: 2.5, '&:last-child': { pb: 2.5 } }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2 }}>
           <Box sx={{ display: 'grid', placeItems: 'center', width: 36, height: 36, borderRadius: 1.5,
-            color, bgcolor: `color-mix(in srgb, ${color} 12%, var(--card))` }}>
-            <Icon size={19} aria-hidden="true" />
+            color, bgcolor: 'transparent' }}>
+            <CdpEmblem icon={Icon} label={label} />
           </Box>
           <Typography component="h3" variant="body2" sx={{ fontWeight: 600, color: 'var(--foreground)' }}>{label}</Typography>
         </Box>
@@ -81,7 +82,7 @@ export function CardIndicadorPastel({ icon: Icon, label, color, valor, descripci
     const contenidoMovil = (
       <>
         <span className="cdp-indicadores-cifra-iconos" aria-hidden="true">
-          <Icon size={18} />
+          <CdpEmblem icon={Icon} label={label} size={24} />
           {onClick && <ChevronRight size={16} />}
         </span>
         <strong>{valor}</strong>
@@ -103,7 +104,7 @@ export function CardIndicadorPastel({ icon: Icon, label, color, valor, descripci
   if (compacto && !onClick) {
     return (
       <div className="cdp-evangelismo-metric">
-        <span aria-hidden="true" className="cdp-evangelismo-metric-icon"><Icon size={18} /></span>
+        <span aria-hidden="true" className="cdp-evangelismo-metric-icon"><CdpEmblem icon={Icon} label={label} size={36} fallback={<Icon size={18} />} /></span>
         <div>
           <p className="cdp-evangelismo-metric-label">{label}</p>
           <p className="cdp-evangelismo-metric-note">{descripcion}</p>

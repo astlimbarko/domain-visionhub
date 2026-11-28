@@ -1,3 +1,4 @@
+import { withBasePath } from '@/utils/base-path';
 import { Link } from 'react-router-dom';
 import { CalendarDays, Clock3, MapPin, Users, ClipboardCheck, Network, HeartHandshake, ReceiptText, ChevronRight } from 'lucide-react';
 import { useCargoVigenteCdp, useCdpPerfil, useDomicilioCdp } from '@/hooks/useCasasDePaz';
@@ -6,7 +7,7 @@ import { iniciales } from '@/components/shared/AvatarIniciales';
 import { getContrastRatio } from '@mui/material/styles';
 import { ROUTES } from '@/utils/constants';
 import { useAuthStore } from '@/store/auth.store';
-export function LeaderIdentity({ cdpId, color, red }: { cdpId: string; color: string | null; red: string | null }) {
+export function LeaderIdentity({ cdpId, color, red, desktop = false }: { cdpId: string; color: string | null; red: string | null; desktop?: boolean }) {
  const {data: lideres, isLoading, isError} = useCargoVigenteCdp(cdpId, 'LIDER_CDP');
  const lider = lideres?.[0];
  const {data: perfil} = useCdpPerfil(cdpId);
@@ -23,6 +24,43 @@ export function LeaderIdentity({ cdpId, color, red }: { cdpId: string; color: st
  const dias=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
  const redName=perfil?.red_nombre || red;
  const nombre=lider?.nombre_completo || (isLoading ? 'Cargando líder…' : isError ? 'No se pudo cargar el líder' : 'Líder sin asignar');
+ if (desktop) {
+
+   return (
+     <section className="cdp-desktop-identity" aria-label="Tu Casa de Paz">
+       <img className="cdp-desktop-banner-ribbon" src={withBasePath("/mobile-cdp/hero-ribbon-v3.png")} alt="" />
+       <div className="cdp-desktop-persona">
+         <Link className="leader-avatar" to={lider?.persona_id === personaId ? ROUTES.CUENTA : ROUTES.CASAS_DE_PAZ}
+           aria-label={`Ver perfil de ${nombre}`}>
+           {foto && <img src={foto} alt="" onError={event => { event.currentTarget.style.display = 'none'; }} />}
+           <span>{lider?.nombre_completo ? iniciales(lider.nombre_completo) : <Users />}</span>
+         </Link>
+         <div>
+           <h2>{nombre}</h2>
+           <p><MapPin size={16} aria-hidden="true" />{domicilio?.zona || 'Zona sin registrar'}</p>
+         </div>
+       </div>
+       <div className="cdp-desktop-red">
+         <div className="cdp-desktop-red-marca">
+           <img src={withBasePath('/mobile-cdp/network-emblem.png')} width={64} height={64} alt="" />
+           <div>
+             <span>Red</span>
+             <strong>{redName?.replace(/^red\s+/i, '') || 'Sin asignar'}</strong>
+             <svg viewBox="0 0 120 16" preserveAspectRatio="none" aria-hidden="true">
+               <path d="M2 8 Q12 -2 22 8 T42 8 T62 8 T82 8 T102 8 T118 8"
+                 fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+             </svg>
+           </div>
+         </div>
+         <p><CalendarDays size={16} aria-hidden="true" />
+           {perfil?.dia_reunion != null ? dias[perfil.dia_reunion] : 'Día sin definir'}
+           <span aria-hidden="true">·</span><Clock3 size={16} aria-hidden="true" />
+           {perfil?.hora_reunion?.slice(0, 5) || 'Horario sin definir'}
+         </p>
+       </div>
+     </section>
+   );
+ }
  return <><section className="leader-identity" style={{backgroundColor:background,backgroundImage:gradient,color:foreground}} aria-label="Tu Casa de Paz">
   <svg className="leader-wave leader-wave-top" viewBox="0 0 1200 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H1200V8C960 60 760 60 570 32S200 -5 0 48Z"/></svg>
  <div className="leader-red"><Network size={22}/><span>{redName ? (/^red\b/i.test(redName) ? redName : 'Red '+redName) : 'Casa de Paz'}</span></div>

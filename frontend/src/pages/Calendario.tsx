@@ -1,8 +1,9 @@
+import { CdpEmblem } from '@/preview-ui/CdpEmblem';
 import { CargandoVistaCdp, useCargaInicialCdp } from '@/preview-ui/mobile-cdp/CargandoVistaCdp';
 import { EMBLEMAS_CDP } from '@/preview-ui/mobile-cdp/emblemas';
 import { withBasePath } from '@/utils/base-path';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { LEADER_MOBILE_QUERY } from '@/preview-ui/mobile-cdp/menu-context';
+import { LEADER_SHARED_DESIGN_QUERY } from '@/preview-ui/mobile-cdp/menu-context';
 import '@/preview-ui/mobile-cdp/calendario-cdp.css';
 import { useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -49,7 +50,7 @@ export function Calendario() {
   const { contextoActivo } = useContextoActivo();
   const rolUI = contextoActivo?.rolUI ?? null;
   const esMobile = useEsMobile();
-  const anchoMovilLider = useMediaQuery(LEADER_MOBILE_QUERY);
+  const anchoMovilLider = useMediaQuery(LEADER_SHARED_DESIGN_QUERY);
   const calendarioMovil = anchoMovilLider && rolUI === 'LIDER_CDP';
   const detalleEnPanel = esMobile || calendarioMovil;
   const botonDia = useRef<HTMLElement | null>(null);
@@ -303,7 +304,7 @@ export function Calendario() {
       <div className="calendario-cdp-acciones flex justify-end gap-2">
         <DescargarPdfButton contenedorRef={contenedorRef} nombreArchivo="calendario" />
         <Button onClick={() => setDialogoAbierto(true)} className="calendario-cdp-nuevo gap-2 rounded-xl shadow-sm shadow-primary/20 active:scale-[0.98]">
-          <Plus className="h-4 w-4" />
+          <CdpEmblem icon={Plus} label="Nuevo evento" size={28} fallback={<Plus className="h-4 w-4" />} />
           Nuevo evento
         </Button>
       </div>

@@ -201,11 +201,11 @@ export function useReportesRecientes(casaDePazIds: string[]) {
 }
 
 /** Testimonios ya guardados en los reportes semanales de una CdP -- card "Testimonio" del dashboard del Líder de CdP. */
-export function useTestimoniosCdp(casaDePazId: string | undefined, desde?: string, hasta?: string) {
+export function useTestimoniosCdp(casaDePazId: string | undefined, desde?: string, hasta?: string, habilitado = true) {
   return useQuery({
     queryKey: ['reporte', 'testimonios', casaDePazId, desde, hasta],
     queryFn: () => obtenerTestimoniosCdp(casaDePazId as string, desde, hasta),
-    enabled: !!casaDePazId,
+    enabled: !!casaDePazId && habilitado,
   });
 }
 
@@ -228,11 +228,11 @@ export function useUltimaFechaReporteRed(casaDePazIds: string[]) {
   });
 }
 
-export function useHistorialReportes(casaDePazId: string | undefined, desde: string, hasta: string) {
+export function useHistorialReportes(casaDePazId: string | undefined, desde: string, hasta: string, habilitado = true) {
   return useQuery({
     queryKey: ['reporte', 'historial-fechas', casaDePazId, desde, hasta],
     queryFn: () => obtenerFechasReportadas(casaDePazId as string, desde, hasta),
-    enabled: !!casaDePazId,
+    enabled: !!casaDePazId && habilitado,
     placeholderData: keepPreviousData,
   });
 }
@@ -340,11 +340,11 @@ export function useConvertirReunionNoRealizadaEnReporte(casaDePazId: string | un
 }
 
 /** KAN-393: semanas "reunión no realizada" del rango visible del calendario. */
-export function useReunionesNoRealizadas(casaDePazId: string | undefined, desde: string, hasta: string) {
+export function useReunionesNoRealizadas(casaDePazId: string | undefined, desde: string, hasta: string, habilitado = true) {
   return useQuery({
     queryKey: ['reporte', 'reuniones-no-realizadas', casaDePazId, desde, hasta],
     queryFn: () => obtenerReunionesNoRealizadas(casaDePazId as string, desde, hasta),
-    enabled: !!casaDePazId,
+    enabled: !!casaDePazId && habilitado,
     placeholderData: keepPreviousData,
   });
 }

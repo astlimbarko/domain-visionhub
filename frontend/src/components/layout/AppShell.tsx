@@ -24,7 +24,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { LogOut, X, Home, CalendarDays, LayoutGrid, Menu, ChevronDown, UserCog, Repeat, LifeBuoy, Search, ArrowLeft, Handshake } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { precargarPanelCdp, precargarRuta } from '@/utils/precarga-rutas';
+import { permitePrecargaAutomatica, precargarPanelCdp, precargarRuta } from '@/utils/precarga-rutas';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import {
@@ -260,6 +260,8 @@ function GrupoNavAcordeon({
 }
 
 const EMBLEMAS_MENU_CDP: Partial<Record<string, string>> = {
+  [ROUTES.DASHBOARD]: EMBLEMAS_CDP.dashboard,
+  [ROUTES.CASAS_DE_PAZ]: EMBLEMAS_CDP.perfil,
   [ROUTES.REPORTES]: EMBLEMAS_CDP.reporte,
   [ROUTES.HISTORIAL_REPORTES]: EMBLEMAS_CDP.historialReportes,
   [ROUTES.HISTORIAL_ASISTENCIA]: EMBLEMAS_CDP.asistencia,
@@ -276,6 +278,7 @@ const NavLinks = memo(function NavLinks({ onNavigate, navItems, sombreros, oscur
   emblemasCdp?: boolean;
 }) {
   const location = useLocation();
+  const escritorio = useMediaQuery("(min-width: 1024px)");
   const queryClient = useQueryClient();
   const personaId = useAuthStore((s) => s.personaId);
   const iglesiaActivaId = useAuthStore((s) => s.iglesiaActivaId) ?? undefined;
@@ -291,7 +294,7 @@ const NavLinks = memo(function NavLinks({ onNavigate, navItems, sombreros, oscur
 
   function renderItem({ icon: Icon, label, path, color }: NavItem) {
     const [pathname, query] = path.split('?');
-    const inicioLider = emblemasCdp && contextoActivo?.rolUI === 'LIDER_CDP' && path === ROUTES.DASHBOARD;
+    const inicioLider = emblemasCdp && contextoActivo?.rolUI === 'LIDER_CDP' && path === ROUTES.DASHBOARD && !escritorio;
     const activo = (location.pathname === pathname || location.pathname.startsWith(`${pathname}/`)) && (query ? location.search === `?${query}` : !inicioLider || !location.search.includes('vista=indicadores'));
 
     // Chip de color vivo por sección: el ícono en su color sobre una pastilla
@@ -332,7 +335,7 @@ const NavLinks = memo(function NavLinks({ onNavigate, navItems, sombreros, oscur
                   setContextoActivo(s.contexto);
                   onNavigate?.();
                 }}
-                onMouseEnter={() => precargar(path)} onFocus={() => precargar(path)}
+                onMouseEnter={() => precargar(path)} onFocus={() => precargar(path)} onPointerDown={() => precargar(path)}
                 className={cn(
                   'truncate rounded-xl py-2 pr-3 pl-[44px] text-[13px] transition-all',
                   oscuro
@@ -349,7 +352,7 @@ const NavLinks = memo(function NavLinks({ onNavigate, navItems, sombreros, oscur
 
     return (
       <Link key={path} to={path} aria-current={activo ? 'page' : undefined} onClick={onNavigate}
-        onMouseEnter={() => precargar(path)} onFocus={() => precargar(path)}
+        onMouseEnter={() => precargar(path)} onFocus={() => precargar(path)} onPointerDown={() => precargar(path)}
         className={cn(
           'flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-medium transition-all',
           oscuro
@@ -396,6 +399,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   // owner, 2026-08-04); un solo estado alcanza porque los 2 headers nunca
   // estan visibles a la vez (uno es sm:hidden, el otro hidden sm:flex).
   const [busquedaAbierta, setBusquedaAbierta] = useState(false);
+  const [sidebarContraido, setSidebarContraido] = useState(false);
   const [valorBusqueda, setValorBusqueda] = useState('');
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -454,7 +458,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     {icon:Home,label:'Inicio',path:ROUTES.DASHBOARD,color:'#2459c4'},
     ...officialNav.map(item=>item.path === ROUTES.DASHBOARD ? {...item,path:`${ROUTES.DASHBOARD}?vista=indicadores`} : item),
     {icon:Handshake,label:'Colaborar',path:ROUTES.COLABORAR,color:'#526176'},
-  ] : officialNav, [rolUI, officialNav, escritorioCdp]);
+  ] : escritorioCdp ? officialNav.filter(item => item.path !== ROUTES.MEMBRESIA_CDP) : officialNav, [rolUI, officialNav, escritorioCdp]);
 
   // Correo de soporte con contexto prellenado (rol, iglesia, sección) --
   // decisión del owner (15-gestion-administrativa, OQ-SOPORTE): facilita que
@@ -482,17 +486,16 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [cambiandoSeccion, location.pathname, location.search]);
 
   useEffect(() => {
-    if (!mobileLeader) return;
+    if (!mobileLeader || !permitePrecargaAutomatica()) return;
     let vigente = true;
     const timer = window.setTimeout(() => {
       void precargarPanelCdp(() => vigente);
-      for (const ruta of [...Object.values(EMBLEMAS_CDP), '/mobile-cdp/hero-ribbon-v3.png',
-        '/mobile-cdp/network-emblem.png', '/mobile-cdp/casas-paz-logo-light.png', '/evangelismo-banner.png']) {
+      for (const ruta of Object.values(EMBLEMAS_CDP)) {
         const imagen = new Image();
         imagen.src = withBasePath(ruta);
         void imagen.decode().catch(() => {});
       }
-    }, 200);
+    }, 2000);
     return () => { vigente = false; window.clearTimeout(timer); };
   }, [mobileLeader]);
 
@@ -578,7 +581,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <LeaderMobileMenuContext.Provider value={openIsolatedMenu}>
-    <div data-mobile-leader={mobileLeader || undefined} data-mobile-leader-home={mobileLeaderHome || undefined} data-preview-panel={rolUI === 'LIDER_CDP' ? 'lider-cdp' : undefined} className="flex min-h-svh flex-col bg-background">
+    <div data-cdp-sidebar-collapsed={escritorioCdp && sidebarContraido || undefined} data-mobile-leader={mobileLeader || undefined} data-mobile-leader-home={mobileLeaderHome || undefined} data-preview-panel={rolUI === 'LIDER_CDP' ? 'lider-cdp' : undefined} className="flex min-h-svh flex-col bg-background">
       {mobileLeader && cambiandoSeccion && (
         <div data-cdp-navigation-loading style={{ position: "fixed", inset: 0, zIndex: 1600, display: "grid", alignItems: "center", background: "var(--background)" }}>
           <CargandoVistaCdp />
@@ -597,7 +600,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* El Super Admin trabaja directamente en Administración y abre cada
           organigrama desde su iglesia. Su menú lateral queda oculto en todos
           los tamaños hasta que exista un menú con nuevas funciones reales. */}
-      <aside data-cdp-part="sidebar"
+      <aside id="app-desktop-sidebar" data-cdp-part="sidebar"
         className={cn(
           'w-[250px] shrink-0 flex-col border-r',
           esOscuro || ocultarSidebarDesktop ? 'hidden' : 'hidden sm:flex',
@@ -630,7 +633,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         )}
         <div className={cn('flex flex-1 flex-col', colorNavbarRol && 'p-4')} style={colorNavbarRol ? estiloSidebarColor : undefined}>
-          <NavLinks navItems={navItems} sombreros={rolUI === 'LIDER_CDP' ? EMPTY_SOMBREROS : sombreros} oscuro={esOscuro} />
+          <NavLinks emblemasCdp={escritorioCdp} navItems={navItems} sombreros={rolUI === 'LIDER_CDP' ? EMPTY_SOMBREROS : sombreros} oscuro={esOscuro} />
           <div className={cn('mt-2 flex flex-col gap-0.5 border-t pt-3', esOscuro ? 'border-white/10' : 'border-sidebar-border')}>
             {rolUI !== 'LIDER_CDP' && <ColaborarFooter oscuro={esOscuro} />}
             {rolUI !== 'LIDER_CDP' && <SoporteFooter href={mailtoSoporte} correo={CORREO_SOPORTE} oscuro={esOscuro} />}
@@ -833,8 +836,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           )}
           style={estiloNavbarColor}
         >
-          {rolUI === 'LIDER_CDP' && <CasasDePazLogo compact />}
-          <div className="min-w-0 shrink-0">
+          {rolUI === 'LIDER_CDP' && !escritorioCdp && <CasasDePazLogo compact />}
+          {escritorioCdp && <Button type="button" variant="ghost" size="icon"
+            aria-label={sidebarContraido ? 'Mostrar menú lateral' : 'Ocultar menú lateral'}
+            aria-controls="app-desktop-sidebar" aria-expanded={!sidebarContraido}
+            onClick={() => setSidebarContraido(actual => !actual)}>
+            <Menu aria-hidden="true" className="h-5 w-5" />
+          </Button>}
+          {!escritorioCdp && <div className="min-w-0 shrink-0">
             {esOscuro ? (
               // El panel de Super Admin es global (gestiona todas las iglesias a
               // la vez) -- elegir "iglesia activa" ahí no filtra nada y solo
@@ -850,7 +859,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               // owner, 2026-08-04). En su lugar, el cargo del rol activo.
               <p className={cn('text-[13px] font-semibold', navbarClaro ? 'text-white' : 'text-foreground')}>{cargoLabel}</p>
             )}
-          </div>
+          </div>}
           <div className="flex-1" />
           <div className={cn('ml-auto flex items-center gap-1', navbarClaro && 'text-white/70')}>
           {volverAlConstructor && (

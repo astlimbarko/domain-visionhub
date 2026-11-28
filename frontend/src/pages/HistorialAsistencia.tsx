@@ -2,7 +2,7 @@ import { CargandoVistaCdp, useCargaInicialCdp } from '@/preview-ui/mobile-cdp/Ca
 import { EMBLEMAS_CDP } from '@/preview-ui/mobile-cdp/emblemas';
 import { withBasePath } from '@/utils/base-path';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { LEADER_MOBILE_QUERY } from '@/preview-ui/mobile-cdp/menu-context';
+import { LEADER_SHARED_DESIGN_QUERY } from '@/preview-ui/mobile-cdp/menu-context';
 import '@/preview-ui/mobile-cdp/attendance.css';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
@@ -76,7 +76,7 @@ function StatMini({
 export function HistorialAsistencia() {
   const { contextoActivo } = useContextoActivo();
   const rolUI = contextoActivo?.rolUI;
-  const anchoMovil = useMediaQuery(LEADER_MOBILE_QUERY);
+  const anchoMovil = useMediaQuery(LEADER_SHARED_DESIGN_QUERY);
   const movil = anchoMovil && rolUI === 'LIDER_CDP';
   const cdpActiva = contextoActivo?.alcance === 'CDP' ? contextoActivo.cdpId : undefined;
 

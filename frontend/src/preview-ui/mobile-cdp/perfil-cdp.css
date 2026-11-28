@@ -1,4 +1,4 @@
-@media (max-width: 767px) {
+@media (max-width: 767px), (min-width: 1024px) {
   [data-cdp-perfil="true"] { gap: 14px; min-width: 0; }
 
   [data-preview-panel="lider-cdp"] .cdp-content:has([data-cdp-perfil="true"]) {
@@ -8,15 +8,20 @@
   }
 
   .cdp-perfil-hero {
+    /* Separate the neutral artwork from the network color without changing
+       the current composite. Both layers remain local to this banner. */
+    --cdp-perfil-textura:
+      radial-gradient(ellipse at 0 -80%, rgb(255 255 255 / 9%) 0 57%, transparent 57.5%),
+      radial-gradient(ellipse at 105% 170%, rgb(255 255 255 / 10%) 0 48%, transparent 48.5%);
+    --cdp-perfil-base-gris: linear-gradient(125deg, #151515, #1a1a1a);
+    --cdp-perfil-capa-color: linear-gradient(125deg,
+      color-mix(in srgb, var(--cdp-perfil-red, #355783) 32%, #08152c),
+      color-mix(in srgb, var(--cdp-perfil-red, #355783) 45%, #101931));
     margin-inline: calc(-1 * var(--cdp-perfil-margen));
     padding: 20px var(--cdp-perfil-margen) 17px;
     border-bottom: 1px solid #ffffff25;
     background-color: #061634;
-    background-image:
-      radial-gradient(ellipse at 0 -80%, rgb(255 255 255 / 9%) 0 57%, transparent 57.5%),
-      radial-gradient(ellipse at 105% 170%, rgb(255 255 255 / 10%) 0 48%, transparent 48.5%),
-      linear-gradient(125deg, color-mix(in srgb, var(--cdp-perfil-red, #355783) 32%, #08152c),
-        color-mix(in srgb, var(--cdp-perfil-red, #355783) 45%, #101931));
+    background-image: var(--cdp-perfil-textura), var(--cdp-perfil-capa-color), var(--cdp-perfil-base-gris);
     color: #f5f8ff;
   }
 
@@ -58,7 +63,7 @@
   }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 767px), (min-width: 1024px) {
   .cdp-perfil-contexto { align-items: center; }
   .cdp-perfil-red { display: flex; align-items: center; min-width: 0; gap: 5px; }
   .cdp-perfil-red img { flex-shrink: 0; object-fit: contain; }
@@ -67,7 +72,7 @@
   .cdp-perfil-red strong { color: #f5f8ff; font-size: .8125rem; }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 767px), (min-width: 1024px) {
   .cdp-perfil-red { gap: 7px; }
   .cdp-perfil-red strong { font-size: .9375rem; }
   .cdp-perfil-red svg { width: min(100%, 76px); height: 9px; margin-top: 1px; color: #fff; }
@@ -85,7 +90,7 @@
   font-size: .75rem;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 767px), (min-width: 1024px) {
   [data-cdp-perfil="true"] .cdp-perfil-maps-actions {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));

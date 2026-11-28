@@ -1,5 +1,6 @@
 import { FormControl, InputLabel, MenuItem, Paper, Select as MuiSelect, Typography } from '@mui/material';
 import useMediaQuery from '@mui/material/useMediaQuery';
+import { Button } from '@/components/ui/button';
 import type { CSSProperties } from 'react';
 import { LEADER_MOBILE_QUERY } from '@/preview-ui/mobile-cdp/menu-context';
 import { CargandoVistaCdp, useCargaInicialCdp } from '@/preview-ui/mobile-cdp/CargandoVistaCdp';
@@ -168,6 +169,8 @@ export function DashboardLiderCdp({ casaDePazId, esSublider = false, indicadores
     navigate(ROUTES.PERSONAS, { state: { filtroInicial, casaDePazId } });
   }
 
+  const [pestana, setPestana] = useState('indicadores');
+  const cargarSeguimiento = !indicadoresLider || esSublider || pestana === 'seguimiento';
   const [periodo, setPeriodo] = useState<PeriodoDashboard>('MES');
   const [cantidad, setCantidad] = useState<number>(() => cantidadPorDefecto('MES'));
   const [rango, setRango] = useState<RangoFechas | null>(null);
@@ -195,7 +198,7 @@ export function DashboardLiderCdp({ casaDePazId, esSublider = false, indicadores
   // ministerios en un solo lugar (fn_personas_de_cdp) -- se reusa acá en vez
   // de duplicar esos campos en fn_dashboard_lider_cdp.
   const { data: personasCdp = [], isLoading: cargandoPersonas } = usePersonasDeCdp(casaDePazId);
-  const { data: testimonios = [], isLoading: cargandoTestimonios } = useTestimoniosCdp(casaDePazId, desde, hasta);
+  const { data: testimonios = [], isLoading: cargandoTestimonios, isError: errorTestimonios, refetch: recargarTestimonios } = useTestimoniosCdp(casaDePazId, desde, hasta, cargarSeguimiento);
 
   // Un solo pase sobre miembros en vez de 4 .filter().length sueltos --
   // antes de tocar el early return de abajo, para no violar Rules of Hooks.
@@ -322,7 +325,7 @@ export function DashboardLiderCdp({ casaDePazId, esSublider = false, indicadores
   const hoyTendencias = useMemo(() => new Date(), []);
   const desdeSeisMeses = aISO(new Date(hoyTendencias.getFullYear(), hoyTendencias.getMonth() - 5, 1));
   const hoyISOTendencias = aISO(hoyTendencias);
-  const { data: testimoniosSeisMeses = [], isLoading: cargandoTestimoniosHistoricos } = useTestimoniosCdp(casaDePazId, desdeSeisMeses, hoyISOTendencias);
+  const { data: testimoniosSeisMeses = [], isLoading: cargandoTestimoniosHistoricos, isError: errorHistoricos, refetch: recargarHistoricos } = useTestimoniosCdp(casaDePazId, desdeSeisMeses, hoyISOTendencias, cargarSeguimiento);
 
   const testimoniosPorMes = useMemo(() => {
     const mapa = new Map<string, number>();
@@ -357,13 +360,13 @@ export function DashboardLiderCdp({ casaDePazId, esSublider = false, indicadores
   const semanasCumplimiento = useMemo(() => semanasVentana(hoyTendencias, VENTANA_SEMANAS_CUMPLIMIENTO), [hoyTendencias]);
   const desdeVentanaCumplimiento = semanasCumplimiento[semanasCumplimiento.length - 1].inicio;
   const hastaVentanaCumplimiento = semanasCumplimiento[0].fin;
-  const { data: fechasReportadasVentana = [], isLoading: cargandoReportes } = useHistorialReportes(casaDePazId, desdeVentanaCumplimiento, hastaVentanaCumplimiento);
+  const { data: fechasReportadasVentana = [], isLoading: cargandoReportes, isError: errorReportes, refetch: recargarReportes } = useHistorialReportes(casaDePazId, desdeVentanaCumplimiento, hastaVentanaCumplimiento, cargarSeguimiento);
   // Bug real encontrado en vivo (2026-09-26): "reunión no realizada" se
   // colaba como si fuera un reporte real en Cumplimiento/Racha -- ya no
   // aparece en fechasReportadasVentana (obtenerFechasReportadas la excluye),
   // pero además hay que sacar esas semanas del denominador (no cuentan ni a
   // favor ni en contra, KAN-392).
-  const { data: reunionesNoRealizadas = [], isLoading: cargandoReuniones } = useReunionesNoRealizadas(casaDePazId, desdeVentanaCumplimiento, hastaVentanaCumplimiento);
+  const { data: reunionesNoRealizadas = [], isLoading: cargandoReuniones, isError: errorReuniones, refetch: recargarReuniones } = useReunionesNoRealizadas(casaDePazId, desdeVentanaCumplimiento, hastaVentanaCumplimiento, cargarSeguimiento);
 
   const { cumplimientoReportes, rachaReportes, detalleSemanasReportes } = useMemo(() => {
     const semanasConReporte = new Set(fechasReportadasVentana.map((f) => inicioSemanaISO(f.fecha_reunion)));
@@ -528,7 +531,7 @@ export function DashboardLiderCdp({ casaDePazId, esSublider = false, indicadores
     <div data-cdp-dashboard-movil={movil || undefined} data-cdp-dashboard={esSublider ? undefined : 'lider'} ref={contenedorRef} className="flex flex-col gap-6" style={{ background: 'linear-gradient(180deg, #ffffff 0%, #F5F8FC 100%)' }}>
       {/* ── Banner del dashboard: vuelto al original (pedido explícito del
              owner, 2026-09-08 -- no había que tocarlo) ──────────────────── */}
-      {!movil && !esSublider && <LeaderIdentity cdpId={casaDePazId} color={casa_de_paz.red_color} red={casa_de_paz.red} />}
+      {!movil && !esSublider && <LeaderIdentity desktop={escritorio} cdpId={casaDePazId} color={casa_de_paz.red_color} red={casa_de_paz.red} />}
       {movil ? (
         <>
           <header className="cdp-indicadores-hero" style={{ '--cdp-indicadores-red': casa_de_paz.red_color ?? undefined } as CSSProperties}>
@@ -566,7 +569,7 @@ export function DashboardLiderCdp({ casaDePazId, esSublider = false, indicadores
 
       {/* ── Indicadores -- todas las cards son botones de acceso rápido,
              agrupadas en pestañas para más orden (pedido del owner) ───────── */}
-      <Tabs defaultValue="indicadores" className={movil ? "gap-3" : undefined}>
+      <Tabs value={pestana} onValueChange={setPestana} className={movil ? "gap-3" : undefined}>
         {/* grid grid-cols-3 (no flex-wrap) para que las 3 pestañas entren
             siempre en una sola fila, también en celulares angostos --
             pedido explícito del owner (2026-09-08). */}
@@ -646,7 +649,7 @@ export function DashboardLiderCdp({ casaDePazId, esSublider = false, indicadores
                 <TarjetaHeader icon={UserPlus} color={AMBAR} titulo="Evangelismo" descripcion={`Evangelizados de ${etiquetaPeriodo}`} />
                 <div className="p-5">
                   <Suspense fallback={<Skeleton className="h-64 w-full rounded-xl" />}>
-                    <EvangelismoComparativoChart evangelizados={tasaEvangelismo?.evangelizados ?? 0} meta={tasaEvangelismo?.meta ?? null} />
+                    <EvangelismoComparativoChart escritorio={escritorio} evangelizados={tasaEvangelismo?.evangelizados ?? 0} meta={tasaEvangelismo?.meta ?? null} />
                   </Suspense>
                 </div>
               </section>
@@ -656,7 +659,7 @@ export function DashboardLiderCdp({ casaDePazId, esSublider = false, indicadores
                 <div className="p-5">
                   {totalMiembros > 0 ? (
                     <Suspense fallback={<Skeleton className="h-44 w-full rounded-xl" />}>
-                      <EstadosMiembrosChart miembros={miembros ?? []} />
+                      <EstadosMiembrosChart escritorio={escritorio} miembros={miembros ?? []} />
                     </Suspense>
                   ) : (
                     <p className="text-sm text-muted-foreground">Sin miembros todavía.</p>
@@ -674,7 +677,7 @@ export function DashboardLiderCdp({ casaDePazId, esSublider = false, indicadores
               />
               <div className="p-5">
                 <Suspense fallback={<Skeleton className="h-80 w-full rounded-xl" />}>
-                  <TendenciaAsistenciaChart datos={tendenciaAsistencia} granularidad={granularidad} />
+                  <TendenciaAsistenciaChart escritorio={escritorio} datos={tendenciaAsistencia} granularidad={granularidad} />
                 </Suspense>
               </div>
             </section>
@@ -800,6 +803,15 @@ export function DashboardLiderCdp({ casaDePazId, esSublider = false, indicadores
         </TabsContent>
 
         <TabsContent value="seguimiento" className={movil ? "gap-3" : undefined}>
+          {cargandoTestimonios || cargandoTestimoniosHistoricos || cargandoReportes || cargandoReuniones ? (
+            <div role="status" aria-label="Cargando seguimiento"><Skeleton className="h-64 w-full rounded-xl" /></div>
+          ) : errorTestimonios || errorHistoricos || errorReportes || errorReuniones ? (
+            <div role="alert" className="rounded-xl border border-border p-5">
+              <p>No se pudieron cargar los datos de seguimiento.</p>
+              <Button type="button" variant="outline" onClick={() => { void recargarTestimonios(); void recargarHistoricos(); void recargarReportes(); void recargarReuniones(); }}>Reintentar</Button>
+            </div>
+          ) : <>
+
           <div className={movil ? "cdp-indicadores-cifras grid grid-cols-2 gap-px" : "grid grid-cols-2 gap-3 lg:grid-cols-4"}>
             <CardIndicadorPastel
               indicadorMovil={movil}
@@ -811,7 +823,7 @@ export function DashboardLiderCdp({ casaDePazId, esSublider = false, indicadores
               descripcion={`En ${etiquetaPeriodo}`}
               onClick={() => navigate(ROUTES.TESTIMONIOS_CDP, { state: { casaDePazId, casaDePazEtiqueta: casa_de_paz.nombre } })}
             />
-            {!movil && <CardIndicadorPastel label="Boletas Entregadas" icon={Ticket} color={GRIS} valor="—" descripcion="Próximamente" />}
+            {!movil && <CardIndicadorPastel indicadorEscritorio={escritorio} label="Boletas Entregadas" icon={Ticket} color={GRIS} valor="—" descripcion="Próximamente" />}
           </div>
 
           {/* ── 4 gráficos nuevos y exclusivos de Seguimiento (2026-09-08,
@@ -850,6 +862,7 @@ export function DashboardLiderCdp({ casaDePazId, esSublider = false, indicadores
 
             {!movil && cumplimiento}
           </div>
+          </>}
         </TabsContent>
       </Tabs>
     </div>

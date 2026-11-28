@@ -2,6 +2,7 @@ import { ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { ROUTES } from '@/utils/constants';
+import { useAuthStore } from '@/store/auth.store';
 
 /**
  * Botón fijo (2026-09-11, pedido del owner) en las pantallas a las que se
@@ -9,11 +10,12 @@ import { ROUTES } from '@/utils/constants';
  * Red, Líder/Sublíder de CdP) -- sin esto, probar otro acceso obligaba a
  * volver a buscar "Dashboard" en el menú lateral. Mismo estilo que el botón
  * "Volver" ya usado en pages/Dashboard.tsx para la pila de inspección.
- * Siempre visible en estas pantallas, sin importar cómo se llegó (no
- * depende de location.state).
+ * Casa de Paz usa su navegación principal y omite este acceso redundante.
  */
 export function VolverAlDashboard() {
   const navigate = useNavigate();
+  const rol = useAuthStore((s) => s.contextoActivo?.rolUI ?? s.rolActivo);
+  if (rol === 'LIDER_CDP') return null;
   return (
     <Button
       variant="ghost"

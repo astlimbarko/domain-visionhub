@@ -1,4 +1,4 @@
-@media (max-width: 767px) {
+@media (max-width: 767px), (min-width: 1024px) {
   [data-preview-panel="lider-cdp"] .cdp-content:has(.cdp-report-mobile-hero) {
     --cdp-report-gutter: 20px;
     padding-top: 0;

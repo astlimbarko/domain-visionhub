@@ -1,7 +1,8 @@
+import { CdpEmblem } from '@/preview-ui/CdpEmblem';
 import { CargandoVistaCdp, useCargaInicialCdp } from '@/preview-ui/mobile-cdp/CargandoVistaCdp';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { EvangelismoBanner } from '@/components/evangelismo/EvangelismoBanner';
-import { LEADER_MOBILE_QUERY } from '@/preview-ui/mobile-cdp/menu-context';
+import { LEADER_SHARED_DESIGN_QUERY } from '@/preview-ui/mobile-cdp/menu-context';
 import '@/preview-ui/mobile-cdp/evangelismo-banner.css';
 import '@/preview-ui/mobile-cdp/evangelismo-mobile.css';
 import type { ReactNode } from 'react';
@@ -100,7 +101,7 @@ export function Evangelismo() {
   const iglesiaActivaId = useAuthStore((s) => s.iglesiaActivaId) ?? undefined;
   const { contextoActivo } = useContextoActivo();
   const rolUI = contextoActivo?.rolUI ?? null;
-  const anchoMovil = useMediaQuery(LEADER_MOBILE_QUERY);
+  const anchoMovil = useMediaQuery(LEADER_SHARED_DESIGN_QUERY);
   const bannerMovilCdp = anchoMovil && rolUI === 'LIDER_CDP';
   // El sublíder ya puede registrar evangelizados (decisión del owner,
   // 2026-09-04, revierte la restricción de solo-lectura del 2026-07-31).
@@ -338,7 +339,7 @@ export function Evangelismo() {
       onClick={() => setDialogoAbierto(true)}
       className="h-10 shrink-0 gap-2 rounded-xl border border-white/25 bg-white/10 px-4 text-white backdrop-blur-sm hover:bg-white/20"
     >
-      <Plus className="h-4 w-4" />
+      <CdpEmblem icon={Plus} label="Nuevo evangelizado" size={28} fallback={<Plus className="h-4 w-4" />} />
       Nuevo evangelizado
     </Button>
   );

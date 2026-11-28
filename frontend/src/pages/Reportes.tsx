@@ -1,6 +1,6 @@
 import { CargandoVistaCdp, useCargaInicialCdp } from '@/preview-ui/mobile-cdp/CargandoVistaCdp';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { LEADER_MOBILE_QUERY } from '@/preview-ui/mobile-cdp/menu-context';
+import { LEADER_MOBILE_QUERY, LEADER_SHARED_DESIGN_QUERY } from '@/preview-ui/mobile-cdp/menu-context';
 import '@/preview-ui/mobile-cdp/report-hero.css';
 import '@/preview-ui/mobile-cdp/report-steps.css';
 import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
@@ -200,7 +200,8 @@ export function Reportes() {
   const { contextoActivo } = useContextoActivo();
   const contextoCdp = contextoActivo?.alcance === 'CDP' ? contextoActivo : null;
   const vistaMovil = useMediaQuery(LEADER_MOBILE_QUERY);
-  const heroLiderMovil = vistaMovil && contextoActivo?.rolUI === 'LIDER_CDP';
+  const disenoCompartido = useMediaQuery(LEADER_SHARED_DESIGN_QUERY);
+  const heroLiderMovil = disenoCompartido && contextoActivo?.rolUI === 'LIDER_CDP';
   // KAN-391: Líder de Red y Supervisor (y por encima) siempre ven de qué CdP
   // viene un asistente encontrado por búsqueda global -- el criterio
   // configurable REPORTE_MOSTRAR_ORIGEN_ASISTENTE solo aplica a Líder/
@@ -605,7 +606,7 @@ export function Reportes() {
   const tituloPaso = useRef<HTMLHeadingElement>(null);
   const [editorTexto, setEditorTexto] = useState<{ destino: 'narracion' | 'testimonio'; clave?: string; texto: string } | null>(null);
   const botonEditorTexto = useRef<HTMLButtonElement | null>(null);
-  const porPasos = heroLiderMovil && !modoEdicion;
+  const porPasos = vistaMovil && heroLiderMovil && !modoEdicion;
 
   const {
     register,

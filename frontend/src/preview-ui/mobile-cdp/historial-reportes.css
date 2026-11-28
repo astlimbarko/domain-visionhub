@@ -1,4 +1,4 @@
-@media (max-width: 767px) {
+@media (max-width: 767px), (min-width: 1024px) {
   [data-cdp-historial="true"] { gap: 14px; min-width: 0; }
   [data-cdp-historial="true"] .cdp-historial-cabecera { flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
   .cdp-historial-identidad { display: flex; flex: 1 1 12rem; align-items: center; gap: 8px; min-width: 0; }
@@ -27,7 +27,7 @@
   .cdp-historial-calendario button[data-size="icon"] { min-width: 44px; min-height: 44px; }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 767px), (min-width: 1024px) {
   .cdp-historial-tabs { gap: 12px; min-width: 0; }
   .cdp-historial-tabs [role="tabpanel"][data-state="inactive"] { display: none; }
   .cdp-historial-tabs [role="tab"] { min-height: 44px; padding-inline: 6px; white-space: normal; }
@@ -50,7 +50,7 @@
   .cdp-historial-calendario .cdp-historial-anual-fila { min-height: 42px; }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 767px), (min-width: 1024px) {
   .cdp-historial-calendario > section > div:first-child {
     gap: 2px;
     padding: 6px 10px 2px;
@@ -60,7 +60,7 @@
   .cdp-historial-calendario .cdp-historial-anual-leyenda { margin-bottom: 8px; }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 767px), (min-width: 1024px) {
   .cdp-historial-calendario .cdp-historial-leyenda-con-ayuda > button {
     position: fixed;
     inset-block-end: calc(92px + env(safe-area-inset-bottom, 0px));
@@ -79,7 +79,7 @@
   }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 767px), (min-width: 1024px) {
   .cdp-historial-fila-paginada:not([data-pdf-solo="true"]) +
   .cdp-historial-fila-paginada { border-top: 1px solid var(--border); }
 

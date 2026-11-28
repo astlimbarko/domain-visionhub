@@ -1,6 +1,6 @@
 import { CargandoVistaCdp, useCargaInicialCdp } from '@/preview-ui/mobile-cdp/CargandoVistaCdp';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { LEADER_MOBILE_QUERY } from '@/preview-ui/mobile-cdp/menu-context';
+import { LEADER_SHARED_DESIGN_QUERY } from '@/preview-ui/mobile-cdp/menu-context';
 import { withBasePath } from '@/utils/base-path';
 import '@/preview-ui/mobile-cdp/perfil-cdp.css';
 import { useState, type CSSProperties } from 'react';
@@ -71,7 +71,7 @@ export function GestionSubliderVista() {
   const iglesiaActivaId = contextoCdp?.iglesiaId;
   const cdpActiva = contextoCdp?.cdpId;
   const esLider = contextoCdp?.rolUI === 'LIDER_CDP';
-  const anchoMovil = useMediaQuery(LEADER_MOBILE_QUERY);
+  const anchoMovil = useMediaQuery(LEADER_SHARED_DESIGN_QUERY);
   const perfilMovil = anchoMovil && esLider;
 
   const [mostrarAsignar, setMostrarAsignar] = useState(false);

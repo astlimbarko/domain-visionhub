@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { CdpEmblem } from '@/preview-ui/CdpEmblem';
 
 /**
  * Estilo compartido "Perfil": encabezado de tarjeta con una banda tenue del
@@ -49,14 +50,14 @@ export function TarjetaHeader({
       style={{ backgroundColor: `color-mix(in oklab, ${color} ${porcentaje}%, transparent)` }}
     >
       <div className="flex items-center gap-3">
-        {emblema ? <img src={emblema} alt="" width={44} height={44} className="shrink-0" /> : (
+        <CdpEmblem icon={Icon} label={emblema?.includes('icono-membresia') ? 'Membresía' : titulo} size={44} fallback={emblema ? <img src={emblema} alt="" width={44} height={44} className="shrink-0" /> : (
         <div
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-sm"
           style={{ backgroundColor: color, boxShadow: `0 6px 14px -5px color-mix(in oklab, ${color} 55%, transparent)` }}
         >
           <Icon className="h-5 w-5" strokeWidth={2.2} />
         </div>
-        )}
+        )} />
         <div>
           <p className="font-semibold" style={{ color }}>{titulo}</p>
           <p className={`text-[12px] ${oscuro ? 'text-white/50' : 'text-muted-foreground'}`}>{descripcion}</p>

@@ -2,7 +2,7 @@ import { usePersonasDeCdp } from '@/hooks/usePersonas';
 import { CargandoVistaCdp, useCargaInicialCdp } from '@/preview-ui/mobile-cdp/CargandoVistaCdp';
 import '@/preview-ui/mobile-cdp/personas-cdp.css';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { LEADER_MOBILE_QUERY } from '@/preview-ui/mobile-cdp/menu-context';
+import { LEADER_SHARED_DESIGN_QUERY } from '@/preview-ui/mobile-cdp/menu-context';
 import { EMBLEMAS_CDP } from '@/preview-ui/mobile-cdp/emblemas';
 import { withBasePath } from '@/utils/base-path';
 import { lazy, Suspense, useEffect, useState } from 'react';
@@ -174,7 +174,7 @@ function BusquedaPersonas({ rolUI }: { rolUI: RolUI | null }) {
 export function Personas() {
   const { contextoActivo, cargando } = useContextoActivo();
   const location = useLocation();
-  const movil = useMediaQuery(LEADER_MOBILE_QUERY);
+  const movil = useMediaQuery(LEADER_SHARED_DESIGN_QUERY);
   // Acceso directo desde el Dashboard de un Líder/Supervisor de Red (o
   // Pastor/Supervisor) que está "inspeccionando" una Casa de Paz ajena
   // (2026-09-11, DashboardLiderCdp.tsx dentro de pages/Dashboard.tsx) --

@@ -31,6 +31,7 @@ export function usePersonasDeRed(redId: string | undefined) {
 export function usePersonasDeCdp(casaDePazId: string | undefined) {
   return useQuery({
     queryKey: ['personas', 'de-cdp', casaDePazId],
+    staleTime: 60_000,
     queryFn: () => personaService.obtenerPersonasDeCdp(casaDePazId as string),
     enabled: !!casaDePazId,
   });
@@ -54,6 +55,8 @@ export function useMoverPersonaRed(personaId: string) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['personas'] });
       qc.invalidateQueries({ queryKey: ['estructura'] });
+      qc.invalidateQueries({ queryKey: ['dashboard'] });
+      qc.invalidateQueries({ queryKey: ['calendario', 'cumpleanos'] });
     },
   });
 }
@@ -77,7 +80,12 @@ function useInvalidarBusqueda() {
 
 function useInvalidarFicha(personaId: string) {
   const qc = useQueryClient();
-  return () => qc.invalidateQueries({ queryKey: ['personas', 'ficha', personaId] });
+  return () => Promise.all([
+    qc.invalidateQueries({ queryKey: ['personas', 'ficha', personaId] }),
+    qc.invalidateQueries({ queryKey: ['personas', 'de-cdp'] }),
+    qc.invalidateQueries({ queryKey: ['dashboard'] }),
+    qc.invalidateQueries({ queryKey: ['calendario', 'cumpleanos'] }),
+  ]);
 }
 
 export function useCrearPersona() {
@@ -97,6 +105,8 @@ export function useCrearPersonaCdp(casaDePazId: string | undefined) {
     onSuccess: () => {
       invalidarBusqueda();
       qc.invalidateQueries({ queryKey: ['personas', 'de-cdp', casaDePazId] });
+      qc.invalidateQueries({ queryKey: ['dashboard'] });
+      qc.invalidateQueries({ queryKey: ['calendario', 'cumpleanos'] });
     },
   });
 }
@@ -128,6 +138,9 @@ export function useActualizarFechaNacimientoBasica() {
       qc.invalidateQueries({ queryKey: ['personas', 'buscar'] });
       qc.invalidateQueries({ queryKey: ['personas', 'ficha', personaId] });
       qc.invalidateQueries({ queryKey: ['reporte', 'miembros'] });
+      qc.invalidateQueries({ queryKey: ['personas', 'de-cdp'] });
+      qc.invalidateQueries({ queryKey: ['dashboard'] });
+      qc.invalidateQueries({ queryKey: ['calendario', 'cumpleanos'] });
     },
   });
 }
