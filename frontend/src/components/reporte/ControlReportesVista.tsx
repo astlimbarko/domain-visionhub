@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, ClipboardCheck, Pencil, Search, Users } from 'lucide-react';
@@ -99,6 +99,7 @@ interface Props {
   /** Selector de Red (Líder de Red / Supervisor eligiendo cuál mirar), si corresponde -- se
    * muestra en la misma barra que la navegación de mes en vez de en una fila aparte. */
   accionExtra?: ReactNode;
+  compacto?: boolean;
 }
 
 /**
@@ -110,7 +111,7 @@ interface Props {
  * estados -- verde (a tiempo), naranja (con retraso) o rojo (no presentó,
  * solo si ya pasó el plazo de gracia desde esa fecha).
  */
-export function ControlReportesVista({ redId, accionExtra }: Props) {
+export function ControlReportesVista({ redId, accionExtra, compacto = false }: Props) {
   const navigate = useNavigate();
   const iglesiaActivaId = useAuthStore((s) => s.iglesiaActivaId) ?? undefined;
   const { data: cdpsTodas = [], isLoading: cargandoCdps } = useCdps(iglesiaActivaId, redId);
@@ -268,7 +269,9 @@ export function ControlReportesVista({ redId, accionExtra }: Props) {
   const colorHero = rojos > 0 ? ROJO : naranjas > 0 ? AMBAR : VERDE;
 
   const cargando = cargandoCdps || cargandoReportes;
-  const grid = { gridTemplateColumns: `minmax(150px, 1.4fr) repeat(${maxColumnas}, minmax(52px, 1fr))` };
+  const grid = { '--reportes-semanas': maxColumnas,
+    gridTemplateColumns: 'var(--reportes-columnas, minmax(150px, 1.4fr) repeat(var(--reportes-semanas), minmax(52px, 1fr)))',
+  } as CSSProperties;
 
   // KAN-271/375/367: hay al menos un reporte del mes que todavía está dentro
   // de la ventana de edición configurable (desde que se cargó, no desde la
@@ -282,16 +285,48 @@ export function ControlReportesVista({ redId, accionExtra }: Props) {
   const tituloEstado =
     total === 0 ? 'Sin Casas de Paz activas' : vencidas === 0 ? 'Todavía no vence ningún reporte este mes' : todoOk ? 'Todo el mes al día' : `${rojos + naranjas} reporte${rojos + naranjas === 1 ? '' : 's'} con problema este mes`;
 
+  const cuantosFiltros = Number(estado !== 'TODAS') + Number(lider !== 'TODOS');
+
+  function limpiarFiltros() {
+    setTexto('');
+    setEstado('TODAS');
+    setLider('TODOS');
+    setVisibles(LOTE);
+  }
+
+  const controlesFiltro = (
+    <>
+      <Select value={estado} onValueChange={(v) => { setEstado(v as FiltroEstado); setVisibles(LOTE); }}>
+        <SelectTrigger aria-label="Estado de entrega" className={compacto ? "h-11 w-full rounded-xl" : "h-11 w-full rounded-xl sm:w-44"}><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value="TODAS">Todos los estados</SelectItem>
+          <SelectItem value="VERDE">Al día</SelectItem>
+          <SelectItem value="NARANJA">Con retraso</SelectItem>
+          <SelectItem value="ROJO">Sin presentar</SelectItem>
+        </SelectContent>
+      </Select>
+      {lideres.length > 0 && (
+        <Select value={lider} onValueChange={(v) => { setLider(v); setVisibles(LOTE); }}>
+          <SelectTrigger aria-label="Líder" className={compacto ? "h-11 w-full rounded-xl" : "h-11 w-full rounded-xl sm:w-48"}><SelectValue placeholder="Líder" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="TODOS">Todos los líderes</SelectItem>
+            {lideres.map((l) => (<SelectItem key={l} value={l}>{l}</SelectItem>))}
+          </SelectContent>
+        </Select>
+      )}
+    </>
+  );
+
   return (
-    <div ref={contenedorRef} className="flex flex-col gap-4">
+    <div ref={contenedorRef} className="flex min-w-0 flex-col gap-3">
       {/* ── Navegación de mes + selector de Red, en una sola barra ─────────────── */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border/60 bg-muted/20 p-2 pl-4">
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-semibold tracking-tight capitalize">{nombreMes(anio, mes)}</span>
-          <Button variant="ghost" size="icon" className="rounded-xl" onClick={irMesAnterior} aria-label="Mes anterior">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card p-2">
+        <div className="calendario-cdp-mes grid w-full grid-cols-[44px_minmax(0,1fr)_44px] items-center gap-1 sm:w-auto sm:min-w-52">
+          <Button variant="ghost" size="icon" className="size-11 rounded-xl" onClick={irMesAnterior} aria-label="Mes anterior">
             <ChevronLeft className="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="icon" className="rounded-xl" onClick={irMesSiguiente} aria-label="Mes siguiente">
+          <span aria-live="polite" className="text-center text-sm font-semibold tracking-tight capitalize">{nombreMes(anio, mes)}</span>
+          <Button variant="ghost" size="icon" className="size-11 rounded-xl" onClick={irMesSiguiente} aria-label="Mes siguiente">
             <ChevronRight className="h-4 w-4" />
           </Button>
         </div>
@@ -303,48 +338,41 @@ export function ControlReportesVista({ redId, accionExtra }: Props) {
 
       {/* ── Todo lo demás vive en una sola card: KPIs, filtros y la matriz ──────── */}
       <section className="overflow-hidden rounded-2xl border border-border/60 bg-card">
-        <TarjetaHeader icon={ClipboardCheck} color={colorHero} titulo={tituloEstado} descripcion={`Entrega por Casa de Paz · ${cdpsFiltradas.length} de ${total} activa(s)`} />
-        <div className="flex flex-col gap-4 p-4">
-          {/* Resumen compacto del mes: mismo banner navy + donut + chips de antes, angosto */}
-          <div className="relative overflow-hidden rounded-2xl px-4 py-3" style={{ background: 'linear-gradient(135deg, var(--brand-navy) 0%, var(--brand-navy-soft) 100%)' }}>
-            <div className="pointer-events-none absolute -top-10 -right-8 h-32 w-32 rounded-full opacity-30 blur-2xl" style={{ background: colorHero }} />
+        <TarjetaHeader icon={ClipboardCheck} color={colorHero} titulo={tituloEstado} descripcion={`Entrega por Casa de Paz · ${cdpsFiltradas.length} de ${total} ${total === 1 ? "activa" : "activas"}`} />
+        <div className="flex flex-col gap-3 p-2.5 sm:p-4">
+          <div className="rounded-xl border border-border bg-card px-3 py-3" aria-label="Resumen mensual">
             <div className="relative flex flex-wrap items-center gap-3">
-              <DonutRing porcentaje={pctCumplimiento} size={56} strokeWidth={6} color={colorHero} trackColor="rgba(255,255,255,0.16)">
-                <span className="text-[12px] font-bold text-white">{pctCumplimiento}%</span>
+              <DonutRing porcentaje={pctCumplimiento} size={56} strokeWidth={6} color={colorHero} trackColor="var(--muted)">
+                <span className="text-[12px] font-bold text-foreground">{pctCumplimiento}%</span>
               </DonutRing>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[12px] font-medium text-white"><span className="h-1.5 w-1.5 rounded-full" style={{ background: VERDE }} /> {verdes} a tiempo</span>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[12px] font-medium text-white"><span className="h-1.5 w-1.5 rounded-full" style={{ background: AMBAR }} /> {naranjas} con retraso</span>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[12px] font-medium text-white"><span className="h-1.5 w-1.5 rounded-full" style={{ background: ROJO }} /> {rojos} sin presentar</span>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[12px] font-medium text-white"><Users className="h-3 w-3 text-white/70" /> {asistenciaMes} asistentes</span>
+              <div className="min-w-0 flex-1">
+                <p className="mb-1 text-xs font-medium">Reportes entregados</p>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-[12px] font-medium text-foreground"><span className="h-1.5 w-1.5 rounded-full" style={{ background: VERDE }} /> {verdes} a tiempo</span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-[12px] font-medium text-foreground"><span className="h-1.5 w-1.5 rounded-full" style={{ background: AMBAR }} /> {naranjas} con retraso</span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-[12px] font-medium text-foreground"><span className="h-1.5 w-1.5 rounded-full" style={{ background: ROJO }} /> {rojos} sin presentar</span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-[12px] font-medium text-foreground"><Users className="h-3 w-3 text-muted-foreground" /> {asistenciaMes} {asistenciaMes === 1 ? "asistente" : "asistentes"}</span>
+                </div>
               </div>
             </div>
           </div>
 
           {/* Filtros */}
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className={compacto ? "grid gap-2" : "flex flex-col gap-2 sm:flex-row sm:items-center"}>
             <div className="relative flex-1">
               <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground/60" />
-              <Input className="h-10 rounded-xl border-border bg-muted/50 pl-10 text-[14px]" placeholder="Buscar Casa de Paz o líder..." value={texto} onChange={(e) => { setTexto(e.target.value); setVisibles(LOTE); }} />
+              <Input className="h-10 rounded-xl border-border bg-muted/50 pl-10 text-[14px]" aria-label="Buscar Casa de Paz o líder" placeholder="Buscar casa o líder…" value={texto} onChange={(e) => { setTexto(e.target.value); setVisibles(LOTE); }} />
             </div>
-            <Select value={estado} onValueChange={(v) => { setEstado(v as FiltroEstado); setVisibles(LOTE); }}>
-              <SelectTrigger className="h-10 w-full rounded-xl sm:w-44"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="TODAS">Todas</SelectItem>
-                <SelectItem value="VERDE">Al día</SelectItem>
-                <SelectItem value="NARANJA">Con retraso</SelectItem>
-                <SelectItem value="ROJO">Sin presentar</SelectItem>
-              </SelectContent>
-            </Select>
-            {lideres.length > 0 && (
-              <Select value={lider} onValueChange={(v) => { setLider(v); setVisibles(LOTE); }}>
-                <SelectTrigger className="h-10 w-full rounded-xl sm:w-48"><SelectValue placeholder="Líder" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="TODOS">Todos los líderes</SelectItem>
-                  {lideres.map((l) => (<SelectItem key={l} value={l}>{l}</SelectItem>))}
-                </SelectContent>
-              </Select>
-            )}
+            {compacto ? (
+              <details className="cdp-personas-filtros">
+                <summary>Filtros{cuantosFiltros > 0 ? ` (${cuantosFiltros})` : ''}</summary>
+                <div>
+                  {controlesFiltro}
+                  {cuantosFiltros > 0 && <Button variant="outline" onClick={limpiarFiltros}>Restablecer filtros</Button>}
+                </div>
+              </details>
+            ) : controlesFiltro}
+
           </div>
 
           {/* KAN-271: aviso de que las casillas con reporte se pueden editar
@@ -364,15 +392,18 @@ export function ControlReportesVista({ redId, accionExtra }: Props) {
           ) : total === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">Esta Red no tiene Casas de Paz activas.</p>
           ) : cdpsFiltradas.length === 0 ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">Ninguna Casa de Paz coincide con los filtros.</p>
+            <div className="flex flex-col items-center gap-3 py-8">
+              <p className="text-center text-sm text-muted-foreground">Ninguna Casa de Paz coincide con los filtros.</p>
+              <Button variant="outline" onClick={limpiarFiltros}>Limpiar búsqueda y filtros</Button>
+            </div>
           ) : (
             <div className="overflow-x-auto">
-              <div className="min-w-[560px]">
+              <div className="red-reportes-matriz min-w-[560px]">
                 {/* Encabezado: ordinal de semana, no una fecha compartida -- cada CdP
                     reporta en su propio día (ver fecha chiquita arriba del número en
                     cada casilla), así que una sola fecha por columna sería incorrecta
                     para la mayoría de las filas. */}
-                <div className="grid items-end gap-1.5 pb-2" style={grid}>
+                <div className="red-reportes-columnas grid items-end gap-1.5 pb-2" style={grid}>
                   <span className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">Casa de Paz</span>
                   {Array.from({ length: maxColumnas }, (_, i) => (
                     <span key={i} className="text-center text-[11px] text-muted-foreground">Semana {i + 1}</span>
@@ -386,12 +417,12 @@ export function ControlReportesVista({ redId, accionExtra }: Props) {
                     const estadoMes = estadoDelMes(c);
                     const puntoMes = coloresPorEstado(estadoMes);
                     return (
-                      <div key={c.id} className="grid items-center gap-1.5 rounded-xl border border-border/60 bg-card/60 py-1.5 pr-2 pl-3" style={grid}>
-                        <div className="min-w-0 flex items-center gap-2">
+                      <div key={c.id} className="red-reportes-fila grid items-center gap-1.5 rounded-xl border border-border/60 bg-card/60 p-2" style={grid}>
+                        <div className="red-reportes-casa min-w-0 flex items-center gap-2">
                           <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: puntoMes.fg }} title={`Estado del mes: ${estadoMes.toLowerCase()}`} />
                           <div className="min-w-0">
-                            <p className="flex items-center gap-1.5 truncate text-sm font-medium text-foreground">
-                              <span className="truncate">{c.etiqueta}</span>
+                            <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-foreground">
+                              <span className="min-w-0 break-words">{c.etiqueta}</span>
                               {c.dia_reunion != null ? (
                                 <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground uppercase">
                                   {DIAS_CORTOS[c.dia_reunion]}
@@ -407,7 +438,7 @@ export function ControlReportesVista({ redId, accionExtra }: Props) {
                               )}
                             </p>
                             {c.lider_nombre && c.lider_id && (
-                              <p className="truncate text-[11px] text-muted-foreground">
+                              <p className="break-words text-[11px] text-muted-foreground">
                                 <PersonaNombreLink personaId={c.lider_id}>{c.lider_nombre}</PersonaNombreLink>
                               </p>
                             )}
@@ -431,7 +462,7 @@ export function ControlReportesVista({ redId, accionExtra }: Props) {
                             est === 'PENDIENTE'
                               ? `Todavía no vence (reunión del ${fechaCorta(fechaEsperada)})`
                               : celda
-                                ? `${celda.total} asistentes · reunión ${fechaCorta(celda.fecha)}${est === 'NARANJA' ? ' · presentado con retraso' : ' · a tiempo'}${editable ? ' · click para editar' : ''}`
+                                ? `${celda.total} ${celda.total === 1 ? "asistente" : "asistentes"} · reunión ${fechaCorta(celda.fecha)}${est === 'NARANJA' ? ' · presentado con retraso' : ' · a tiempo'}${editable ? ' · click para editar' : ''}`
                                 : `No presentó (reunión del ${fechaCorta(fechaEsperada)})`;
                           return (
                             <button
@@ -442,6 +473,7 @@ export function ControlReportesVista({ redId, accionExtra }: Props) {
                               className={`group/celda relative flex h-11 flex-col items-center justify-center gap-0.5 rounded-lg border-none text-sm font-bold tabular-nums ${editable ? 'cursor-pointer ring-1 ring-inset ring-current/15 transition-all hover:ring-current/45 hover:brightness-[0.97]' : 'cursor-default'}`}
                               style={{ backgroundColor: bg, color: fg }}
                               title={tituloCelda}
+                              aria-label={`${c.etiqueta}, ${tituloCelda}`}
                             >
                               <span className="text-[9px] leading-none font-medium opacity-70">{fechaCorta(fechaEsperada)}</span>
                               <span className="leading-none">{celda ? celda.total : est === 'ROJO' ? '✕' : '·'}</span>

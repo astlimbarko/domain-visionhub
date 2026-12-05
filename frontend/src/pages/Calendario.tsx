@@ -1,3 +1,5 @@
+import { ControlesCalendario } from '@/components/calendario/ControlesCalendario';
+import { DetalleDiaCalendario } from '@/components/calendario/DetalleDiaCalendario';
 import { usaDisenoCasaDePaz } from '@/preview-ui/cdp-presentation';
 import { CdpEmblem } from '@/preview-ui/CdpEmblem';
 import { CargandoVistaCdp, useCargaInicialCdp } from '@/preview-ui/mobile-cdp/CargandoVistaCdp';
@@ -8,10 +10,9 @@ import { LEADER_SHARED_DESIGN_QUERY } from '@/preview-ui/mobile-cdp/menu-context
 import '@/preview-ui/mobile-cdp/calendario-cdp.css';
 import { useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { Cake, CalendarClock, CalendarDays, ChevronLeft, ChevronRight, Globe2, Plus, Trash2 } from 'lucide-react';
+import { Cake, CalendarClock, CalendarDays, Globe2, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Spinner } from '@/components/ui/spinner';
 import { TarjetaHeader } from '@/components/shared/SeccionPerfil';
 import { DescargarPdfButton } from '@/components/shared/DescargarPdfButton';
 import { AZUL, MARINO, MORADO, VERDE } from '@/components/dashboard/DashboardUI';
@@ -19,7 +20,6 @@ import { ConfirmarQuitarDialog } from '@/components/shared/ConfirmarQuitarDialog
 import { useAuthStore } from '@/store/auth.store';
 import { useContextoActivo } from '@/hooks/useContextoActivo';
 import { useEsMobile } from '@/hooks/useEsMobile';
-import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import {
   useCrearEvento,
   useCumpleanosMes,
@@ -310,77 +310,11 @@ export function Calendario() {
         </Button>
       </div>
 
-      <div className="calendario-cdp-controles flex flex-col gap-3 rounded-2xl border border-border/60 bg-muted/20 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-2 sm:pl-4">
-        <div className="calendario-cdp-mes flex flex-wrap items-center gap-2">
-          <Button variant="ghost" size="icon" className="rounded-xl" onClick={irMesAnterior} aria-label="Mes anterior">
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
-          <span aria-live={calendarioMovil ? "polite" : undefined} className="flex w-36 items-center justify-center gap-1.5 text-center text-sm font-semibold tracking-tight capitalize">
-            {nombreMes(anio, mes)}
-            {actualizandoEventos && !cargandoEventos && <Spinner className="h-3 w-3 text-muted-foreground" />}
-          </span>
-          <Button variant="ghost" size="icon" className="rounded-xl" onClick={irMesSiguiente} aria-label="Mes siguiente">
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
-
-        {/* Requisito 3.4: filtrar por tipo de evento. Los chips también sirven de leyenda de colores. */}
-        {calendarioMovil && (
-          <div className="calendario-cdp-filtros">
-            <Button type="button" variant="ghost" onClick={() => {
-              setAnio(hoy.getFullYear());
-              setMes(hoy.getMonth());
-            }}>Hoy</Button>
-            {tipos.length > 0 && (
-              <label>
-                <span className="sr-only">Filtrar por tipo de evento</span>
-                <select value={filtroTipoId ?? ''} onChange={(event) => setFiltroTipoId(event.target.value || undefined)}>
-                  <option value="">Todos los eventos</option>
-                  {tipos.map((tipo) => <option value={tipo.id} key={tipo.id}>{tipo.nombre}</option>)}
-                </select>
-              </label>
-            )}
-          </div>
-        )}
-        {!calendarioMovil && tipos.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setFiltroTipoId(undefined)}
-              className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all active:scale-[0.97] ${
-                filtroTipoId === undefined
-                  ? 'border-primary bg-primary text-primary-foreground shadow-sm shadow-primary/25'
-                  : 'border-border/70 bg-background text-muted-foreground hover:border-border hover:text-foreground'
-              }`}
-            >
-              Todos
-            </button>
-            {tipos.map((t) => {
-              const Icono = iconoTipoEvento(t.codigo);
-              const activo = filtroTipoId === t.id;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setFiltroTipoId(activo ? undefined : t.id)}
-                  className={`flex items-center gap-2 rounded-full border py-1 pr-3.5 pl-1 text-xs font-semibold transition-all active:scale-[0.97] ${
-                    activo ? 'text-foreground shadow-sm' : 'border-border/70 bg-background text-muted-foreground hover:border-border hover:text-foreground'
-                  }`}
-                  style={activo ? { borderColor: t.color, backgroundColor: `color-mix(in oklab, ${t.color} 14%, transparent)` } : undefined}
-                >
-                  <span
-                    className="flex h-5.5 w-5.5 shrink-0 items-center justify-center rounded-full"
-                    style={{ backgroundColor: `color-mix(in oklab, ${t.color} ${activo ? 30 : 16}%, transparent)` }}
-                  >
-                    <Icono className="h-3.5 w-3.5" style={{ color: t.color }} />
-                  </span>
-                  {t.nombre}
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
+      <ControlesCalendario anio={anio} mes={mes} tipos={tipos}
+        filtroTipoId={filtroTipoId} setFiltroTipoId={setFiltroTipoId}
+        calendarioMovil={calendarioMovil} actualizando={actualizandoEventos && !cargandoEventos}
+        irMesAnterior={irMesAnterior} irMesSiguiente={irMesSiguiente}
+        irAHoy={() => { setAnio(hoy.getFullYear()); setMes(hoy.getMonth()); }} />
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <section className="overflow-hidden rounded-2xl border border-border/60 bg-card lg:col-span-2">
@@ -480,22 +414,10 @@ export function Calendario() {
       />
 
       {detalleEnPanel && (
-        <Sheet open={!!diaSeleccionado} onOpenChange={(open) => !open && setDiaSeleccionado(null)}>
-                    <SheetContent side="bottom" showCloseButton={false}
-            className={calendarioMovil ? "calendario-cdp-panel max-h-[85dvh] gap-0 overflow-y-auto rounded-t-2xl p-0" : "max-h-[85vh] gap-0 overflow-y-auto rounded-t-2xl p-0"}
-            onCloseAutoFocus={calendarioMovil ? (event) => {
-              if (botonDia.current?.isConnected) {
-                event.preventDefault();
-                botonDia.current.focus();
-              }
-            } : undefined}>
-            <SheetTitle className="sr-only">{diaSeleccionado ? fechaLegible(diaSeleccionado) : 'Actividades del día'}</SheetTitle>
-            <SheetDescription className="sr-only">Eventos y cumpleaños de la fecha seleccionada.</SheetDescription>
-            <div className="mx-auto mt-2 h-1.5 w-10 shrink-0 rounded-full bg-muted-foreground/25" />
-            {contenidoDetalleDia}
-            {calendarioMovil && <SheetClose asChild><Button type="button" variant="outline" className="calendario-cdp-cerrar">Cerrar</Button></SheetClose>}
-          </SheetContent>
-        </Sheet>
+        <DetalleDiaCalendario fecha={diaSeleccionado} alCerrar={() => setDiaSeleccionado(null)}
+          foco={botonDia} descripcion="Eventos y cumpleaños de la fecha seleccionada." compacto={calendarioMovil}>
+          {contenidoDetalleDia}
+        </DetalleDiaCalendario>
       )}
     </div>
   );

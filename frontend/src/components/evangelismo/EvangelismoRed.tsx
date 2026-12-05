@@ -233,28 +233,10 @@ export function EvangelismoRed({ redId }: Props) {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-6" data-cdp-evangelismo="true">
       <VolverAlDashboard />
-      {/* Barra combinada: intro chica + navegador de mes (2026-09-10, mismo
-          patrón que Evangelismo.tsx de CdP -- esta pantalla no tenía hero
-          propio, se agrega la intro acá para no sumar un bloque aparte). */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-border/60 bg-muted/20 p-3 sm:flex-row sm:items-center sm:gap-4 sm:p-2 sm:pl-4">
-        <div className="flex min-w-0 items-center gap-2.5">
-          {/* NARANJA en toda la pantalla, sin MORADO (2026-09-10, regla del
-              owner: un color por sección -- esta pantalla se había pasado de
-              morado en 5 lugares distintos sin relación entre sí). */}
-          <span
-            className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:flex"
-            style={{ background: `color-mix(in oklab, ${NARANJA} 12%, white)` }}
-          >
-            <UsersRound className="h-4 w-4" style={{ color: NARANJA }} />
-          </span>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-bold tracking-tight text-foreground">Evangelismo de Red</p>
-            <p className="truncate text-[11px] text-muted-foreground">Todas las Casas de Paz de tu Red, juntas</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 sm:ml-auto">
+      <div className="cdp-evangelismo-toolbar flex flex-col gap-3 rounded-2xl border border-border/60 bg-card p-3 sm:flex-row sm:items-center">
+        <div className="cdp-evangelismo-period flex items-center gap-2 sm:ml-auto">
           <Button variant="ghost" size="icon" className="rounded-xl" onClick={irMesAnterior} aria-label="Mes anterior">
             <ChevronLeft className="h-4 w-4" />
           </Button>
@@ -284,7 +266,7 @@ export function EvangelismoRed({ redId }: Props) {
             <CalendarRange /> <span className="truncate">Calendario</span>
           </TabsTrigger>
           <TabsTrigger value="elite" className="min-w-0 gap-1.5">
-            <Sparkles /> <span className="truncate">Testimonios Elite</span>
+            <Sparkles /> <span>Testimonios Elite</span>
           </TabsTrigger>
         </TabsList>
 
@@ -435,27 +417,28 @@ export function EvangelismoRed({ redId }: Props) {
 
         <TabsContent value="calendario">
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-        <section className="overflow-hidden rounded-2xl border border-border/60 bg-card lg:col-span-2">
+        <section data-cdp-calendar-card="true" className="overflow-hidden rounded-2xl border border-border/60 bg-card lg:col-span-2">
           <TarjetaHeader
             icon={CalendarRange}
-            color={CELESTE}
+            color="#ff9826"
             titulo="Calendario de evangelismo"
-            descripcion="Días en los que alguna Casa de Paz registró evangelismo"
+            descripcion="Tocá un día para ver su actividad"
             accion={<span className="text-lg font-bold capitalize" style={{ color: CELESTE }}>{nombreMes(anio, mes)}</span>}
           />
-          <div className="p-4">
+          <div className="cdp-evangelismo-calendar p-4">
             {cargandoLista ? (
               <Skeleton className="h-80 w-full rounded-2xl" />
             ) : (
               <CalendarioEvangelismo anio={anio} mes={mes} evangelizados={evangelizados} diaSeleccionado={diaSeleccionado} onSeleccionarDia={setDiaSeleccionado} />
             )}
+            {!cargandoLista && <p className="cdp-evangelismo-legend"><span aria-hidden="true" />Hubo evangelismo</p>}
           </div>
         </section>
 
-        <section className="overflow-hidden rounded-2xl border border-border/60 bg-card">
+        <section data-cdp-calendar-card="true" className="overflow-hidden rounded-2xl border border-border/60 bg-card">
           <TarjetaHeader
             icon={HeartHandshake}
-            color={AZUL}
+            color="#ffb600"
             titulo={diaSeleccionado ? fechaLegible(diaSeleccionado) : 'Por Casa de Paz'}
             descripcion={diaSeleccionado ? `${evangelizadosDelDiaSeleccionado.length} evangelizado(s)` : 'Elegí un día del calendario'}
             accion={

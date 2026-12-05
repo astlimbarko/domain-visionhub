@@ -199,6 +199,7 @@ export function Reportes() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { contextoActivo } = useContextoActivo();
+  const editarReporteRed = modoEdicion && contextoActivo?.alcance === 'RED';
   const contextoCdp = contextoActivo?.alcance === 'CDP' ? contextoActivo : null;
   const vistaMovil = useMediaQuery(LEADER_MOBILE_QUERY);
   const disenoCompartido = useMediaQuery(LEADER_SHARED_DESIGN_QUERY);
@@ -2173,12 +2174,17 @@ export function Reportes() {
     if (!activado) {
       return (
         <div data-ui-report={usaDisenoCasaDePaz(contextoActivo?.rolUI) ? 'leader' : undefined} className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-          <DashboardHero
+          {editarReporteRed ? (
+            <header>
+              <h1 className="font-bold tracking-tight">Editar reporte</h1>
+              <p className="text-sm text-muted-foreground">Reunión del {fechaLegible(reporteExistente.fecha_reunion)}</p>
+            </header>
+          ) : <DashboardHero
             icon={ClipboardList}
             eyebrow="Editar reporte"
             title={`Reunión del ${fechaLegible(reporteExistente?.fecha_reunion ?? hoy)}`}
             color={colorRed ?? undefined}
-          />
+          />}
           <section className={CARD_SECCION}>
             <div className="flex flex-col gap-4 p-5">
               {esCdpAjena && cdpContexto && (
@@ -2223,9 +2229,9 @@ export function Reportes() {
   return (
     <ButtonScope.Provider value={heroLiderMovil ? 'cdp-report' : undefined}>
     <div data-cdp-report-form={heroLiderMovil || undefined} data-ui-report={usaDisenoCasaDePaz(contextoActivo?.rolUI) ? 'leader' : undefined} className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-      {heroLiderMovil ? (
-        <header className="cdp-report-mobile-hero">
-          <h1>{modoEdicion ? 'Editar reporte' : 'Reporte de Casa de Paz'}</h1>
+      {heroLiderMovil || editarReporteRed ? (
+        <header className={editarReporteRed ? 'space-y-2' : 'cdp-report-mobile-hero'}>
+          <h1 className={editarReporteRed ? 'font-bold tracking-tight' : undefined}>{modoEdicion ? 'Editar reporte' : 'Reporte de Casa de Paz'}</h1>
           <div className="cdp-report-mobile-context">
             {nombreLider && <p><strong>Líder:</strong> {nombreLider}</p>}
             {direccionCdp && <p><strong>Dirección:</strong> {direccionCdp}</p>}

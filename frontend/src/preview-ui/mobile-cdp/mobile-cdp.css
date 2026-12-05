@@ -455,3 +455,15 @@ svg {
   line-height: 1.4;
   opacity: .85;
 }
+
+.cdp-header-nombre {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.identity[data-inicio-red] + .access-section .access-grid {
+  grid-auto-rows: 1fr;
+}

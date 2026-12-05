@@ -1,3 +1,5 @@
+import { BannerPerfil } from '@/components/shared/BannerPerfil';
+import { EmblemaRed } from '@/components/shared/EmblemaRed';
 import { usaDisenoCasaDePaz } from '@/preview-ui/cdp-presentation';
 import { CargandoVistaCdp, useCargaInicialCdp } from '@/preview-ui/mobile-cdp/CargandoVistaCdp';
 import useMediaQuery from '@mui/material/useMediaQuery';
@@ -235,31 +237,15 @@ export function GestionSubliderVista() {
     <div data-cdp-perfil={perfilMovil || undefined} className="flex flex-col gap-6">
       {perfilMovil ? (
         <>
-          <div className="cdp-perfil-hero" style={colorRed ? { "--cdp-perfil-red": colorRed } as CSSProperties : undefined}>
-            <div className="cdp-perfil-identidad">
-              <img src={withBasePath('/mobile-cdp/icono-miembros.svg')} alt="" width={52} height={52} />
-              <div>
-                <p>{esLider ? 'Líder de Casa de Paz' : 'Perfil de Casa de Paz'}</p>
-                <h1>{nombreCdpActiva ?? 'Casa de Paz'}</h1>
-              </div>
-            </div>
-            <div className="cdp-perfil-contexto">
-              {perfil?.red_nombre && (
-                <div className="cdp-perfil-red">
-                  <img src={withBasePath("/mobile-cdp/network-emblem.png")} alt="" width={38} height={38} />
-                  <div>
-                    <small>Red</small>
-                    <strong>{perfil.red_nombre}</strong>
-                    <svg viewBox="0 0 120 16" preserveAspectRatio="none" aria-hidden="true">
-                      <path d="M2 8 Q12 -2 22 8 T42 8 T62 8 T82 8 T102 8 T118 8"
-                        fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-                    </svg>
-                  </div>
-                </div>
-              )}
-              {perfil && <span data-activa={perfil.activo}>{perfil.activo ? 'Activa' : 'Inactiva'}</span>}
-            </div>
-          </div>
+          <BannerPerfil titulo={nombreCdpActiva ?? 'Casa de Paz'} emblema="/mobile-cdp/icono-miembros.svg"
+            color={colorRed} etiqueta={esLider ? 'Líder de Casa de Paz' : 'Perfil de Casa de Paz'}
+            contexto={perfil && (
+              <>
+                {perfil.red_nombre && <EmblemaRed nombre={perfil.red_nombre} />}
+                <span data-activa={perfil.activo}>{perfil.activo ? 'Activa' : 'Inactiva'}</span>
+              </>
+            )}
+          />
           <section className="cdp-perfil-reunion" aria-label="Datos de la reunión">
             <div className="cdp-perfil-reunion-cabecera">
               <h2>Reunión</h2>

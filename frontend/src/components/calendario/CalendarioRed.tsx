@@ -1,15 +1,16 @@
-import { useMemo, useState } from 'react';
+import { CdpEmblem } from '@/preview-ui/CdpEmblem';
+import { ControlesCalendario } from '@/components/calendario/ControlesCalendario';
+import { DetalleDiaCalendario } from '@/components/calendario/DetalleDiaCalendario';
+import { useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { CalendarClock, CalendarDays, ChevronLeft, ChevronRight, Globe2, Plus, Trash2 } from 'lucide-react';
+import { CalendarClock, CalendarDays, Globe2, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Spinner } from '@/components/ui/spinner';
 import { TarjetaHeader } from '@/components/shared/SeccionPerfil';
-import { MARINO, MORADO, VERDE } from '@/components/dashboard/DashboardUI';
+import { MORADO } from '@/components/dashboard/DashboardUI';
 import { ConfirmarQuitarDialog } from '@/components/shared/ConfirmarQuitarDialog';
 import { useAuthStore } from '@/store/auth.store';
-import { useEsMobile } from '@/hooks/useEsMobile';
-import { Sheet, SheetContent } from '@/components/ui/sheet';
 import {
   useCrearEventoRed,
   useEliminarEventoRed,
@@ -19,7 +20,7 @@ import {
 } from '@/hooks/useCalendario';
 import { CalendarioGrid } from '@/components/calendario/CalendarioGrid';
 import { EventoFormDialog } from '@/components/calendario/EventoFormDialog';
-import { aISO, fechaLegible, nombreMes } from '@/utils/calendario-fechas';
+import { aISO, fechaLegible } from '@/utils/calendario-fechas';
 import { iconoTipoEvento } from '@/utils/tipo-evento-icono';
 
 interface Props {
@@ -36,7 +37,7 @@ interface Props {
  */
 export function CalendarioRed({ redId }: Props) {
   const iglesiaActivaId = useAuthStore((s) => s.iglesiaActivaId) ?? undefined;
-  const esMobile = useEsMobile();
+  const botonDia = useRef<HTMLElement | null>(null);
 
   const hoy = new Date();
   const [anio, setAnio] = useState(hoy.getFullYear());
@@ -50,8 +51,8 @@ export function CalendarioRed({ redId }: Props) {
   const hasta = aISO(new Date(anio, mes + 1, 0));
 
   const { data: tipos = [] } = useTiposEvento(iglesiaActivaId);
-  const { data: eventos = [], isLoading: cargandoEventos, isFetching: actualizandoEventos } = useEventosRed(redId, desde, hasta, filtroTipoId);
-  const { data: proximos = [] } = useProximosRed(redId);
+  const { data: eventos = [], isLoading: cargandoEventos, isFetching: actualizandoEventos, isError: errorEventos, refetch: recargarEventos } = useEventosRed(redId, desde, hasta, filtroTipoId);
+  const { data: proximos = [], isLoading: cargandoProximos, isError: errorProximos, refetch: recargarProximos } = useProximosRed(redId);
   const crearEvento = useCrearEventoRed(redId);
   const eliminarEvento = useEliminarEventoRed(redId);
 
@@ -82,6 +83,7 @@ export function CalendarioRed({ redId }: Props) {
   // Revertido (2026-09-08): 1 toque = ver el detalle del día, 2do toque
   // (botón "Agregar" en esa tarjeta) = recién ahí se abre el formulario.
   function manejarSeleccionarDia(fecha: string) {
+    if (document.activeElement instanceof HTMLElement) botonDia.current = document.activeElement;
     setDiaSeleccionado(fecha);
   }
 
@@ -105,16 +107,13 @@ export function CalendarioRed({ redId }: Props) {
     });
   }, [eventos, diaSeleccionado]);
 
-  // Detalle del día: inline en escritorio, en un panel deslizante desde
-  // abajo (Sheet) en móvil -- si no, "Agregar" quedaba fuera de la pantalla
-  // debajo de la grilla (pedido explícito del owner, 2026-09-08).
   const contenidoDetalleDia = diaSeleccionado && (
     <>
       <TarjetaHeader
         icon={CalendarDays}
         color={MORADO}
         titulo={fechaLegible(diaSeleccionado)}
-        descripcion={eventosDelDiaSeleccionado.length > 0 ? `${eventosDelDiaSeleccionado.length} para hoy` : 'Sin eventos'}
+        descripcion={`${eventosDelDiaSeleccionado.length} ${eventosDelDiaSeleccionado.length === 1 ? "evento" : "eventos"}`}
         accion={
           <Button size="sm" variant="outline" className="gap-1.5 rounded-xl" onClick={() => setDialogoAbierto(true)}>
             <Plus className="h-3.5 w-3.5" />
@@ -135,7 +134,7 @@ export function CalendarioRed({ redId }: Props) {
                 <Icono className="h-5 w-5" style={{ color: e.color }} />
               </div>
               <div className="min-w-0 flex-1 pt-0.5">
-                <p className="flex flex-wrap items-center gap-1.5 font-medium">
+                <p className="flex flex-wrap items-center gap-1.5 break-words font-medium">
                   {e.titulo}
                   <span className="inline-flex items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
                     <Globe2 className="h-2.5 w-2.5" />
@@ -153,9 +152,9 @@ export function CalendarioRed({ redId }: Props) {
               </div>
               <button
                 type="button"
-                aria-label="Eliminar evento"
+                aria-label={`Eliminar evento: ${e.titulo}`}
                 onClick={() => setEventoAEliminar({ id: e.id, titulo: e.titulo })}
-                className="shrink-0 rounded-lg p-1.5 text-muted-foreground/60 transition-colors hover:bg-destructive/10 hover:text-destructive"
+                className="grid size-11 shrink-0 place-items-center rounded-lg text-muted-foreground/60 transition-colors hover:bg-destructive/10 hover:text-destructive"
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -167,115 +166,84 @@ export function CalendarioRed({ redId }: Props) {
   );
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex justify-end">
-        <Button onClick={() => setDialogoAbierto(true)} className="gap-2 rounded-xl shadow-sm shadow-primary/20 active:scale-[0.98]">
-          <Plus className="h-4 w-4" />
-          Nuevo evento de Red
+    <div className="flex min-w-0 flex-col gap-4" data-calendario-cdp="true">
+      <div className="calendario-cdp-acciones flex justify-end gap-2">
+        <Button onClick={() => setDialogoAbierto(true)} className="calendario-cdp-nuevo gap-2 rounded-xl shadow-sm shadow-primary/20 active:scale-[0.98]">
+          <CdpEmblem icon={Plus} label="Nuevo evento" size={28} fallback={<Plus className="h-4 w-4" />} />
+          Nuevo evento
         </Button>
       </div>
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-border/60 bg-muted/20 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-2 sm:pl-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="ghost" size="icon" className="rounded-xl" onClick={irMesAnterior} aria-label="Mes anterior">
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
-          <span className="flex w-36 items-center justify-center gap-1.5 text-center text-sm font-semibold tracking-tight capitalize">
-            {nombreMes(anio, mes)}
-            {actualizandoEventos && !cargandoEventos && <Spinner className="h-3 w-3 text-muted-foreground" />}
-          </span>
-          <Button variant="ghost" size="icon" className="rounded-xl" onClick={irMesSiguiente} aria-label="Mes siguiente">
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
+      <Tabs defaultValue="mes" className="gap-3">
+        <TabsList aria-label="Vistas del calendario">
+          <TabsTrigger value="mes">Mes</TabsTrigger>
+          <TabsTrigger value="proximos">Próximos</TabsTrigger>
+        </TabsList>
+        <TabsContent value="mes" className="gap-3">
+          <ControlesCalendario anio={anio} mes={mes} tipos={tipos}
+            filtroTipoId={filtroTipoId} setFiltroTipoId={setFiltroTipoId}
+            calendarioMovil actualizando={actualizandoEventos && !cargandoEventos}
+            irMesAnterior={irMesAnterior} irMesSiguiente={irMesSiguiente}
+            irAHoy={() => { setAnio(hoy.getFullYear()); setMes(hoy.getMonth()); }} />
 
-        {tipos.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setFiltroTipoId(undefined)}
-              className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all active:scale-[0.97] ${
-                filtroTipoId === undefined
-                  ? 'border-primary bg-primary text-primary-foreground shadow-sm shadow-primary/25'
-                  : 'border-border/70 bg-background text-muted-foreground hover:border-border hover:text-foreground'
-              }`}
-            >
-              Todos
-            </button>
-            {tipos.map((t) => {
-              const Icono = iconoTipoEvento(t.codigo);
-              const activo = filtroTipoId === t.id;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setFiltroTipoId(activo ? undefined : t.id)}
-                  className={`flex items-center gap-2 rounded-full border py-1 pr-3.5 pl-1 text-xs font-semibold transition-all active:scale-[0.97] ${
-                    activo ? 'text-foreground shadow-sm' : 'border-border/70 bg-background text-muted-foreground hover:border-border hover:text-foreground'
-                  }`}
-                  style={activo ? { borderColor: t.color, backgroundColor: `color-mix(in oklab, ${t.color} 14%, transparent)` } : undefined}
-                >
-                  <span
-                    className="flex h-5.5 w-5.5 shrink-0 items-center justify-center rounded-full"
-                    style={{ backgroundColor: `color-mix(in oklab, ${t.color} ${activo ? 30 : 16}%, transparent)` }}
-                  >
-                    <Icono className="h-3.5 w-3.5" style={{ color: t.color }} />
-                  </span>
-                  {t.nombre}
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-        <section className="overflow-hidden rounded-2xl border border-border/60 bg-card lg:col-span-2">
-          <TarjetaHeader icon={CalendarDays} color={MARINO} titulo="Calendario de la Red" descripcion={`Eventos de ${nombreMes(anio, mes)} visibles en todas tus Casas de Paz`} />
-          <div className="p-4">
-            {cargandoEventos ? (
-              <Skeleton className="h-96 w-full rounded-2xl" />
-            ) : (
-              <CalendarioGrid
-                anio={anio}
-                mes={mes}
-                eventos={eventos}
-                cumpleanos={[]}
-                diaSeleccionado={diaSeleccionado}
-                onSeleccionarDia={manejarSeleccionarDia}
-              />
-            )}
-          </div>
-        </section>
-
-        <div className="flex flex-col gap-4">
-          {diaSeleccionado && !esMobile && (
-            <section className="overflow-hidden rounded-2xl border border-border/60 bg-card">
-              {contenidoDetalleDia}
-            </section>
-          )}
-
-          <section className="overflow-hidden rounded-2xl border border-border/60 bg-card">
-            <TarjetaHeader icon={CalendarClock} color={VERDE} titulo="Próximos" descripcion="Eventos de Red de los próximos días" />
-            <div className="flex flex-col gap-1.5 p-4">
-              {proximos.length === 0 && <p className="text-sm text-muted-foreground">Nada próximo.</p>}
-              {proximos.map((p, i) => (
-                <div key={i} className="flex items-center justify-between gap-2 rounded-xl px-1.5 py-1 text-sm transition-colors hover:bg-muted/50">
-                  <span className="flex min-w-0 items-center gap-2.5">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg" style={{ backgroundColor: `color-mix(in oklab, ${VERDE} 15%, transparent)` }}>
-                      <CalendarClock className="h-4 w-4" style={{ color: VERDE }} />
-                    </span>
-                    <span className="truncate font-medium">{p.titulo}</span>
-                  </span>
-                  <span className="shrink-0 rounded-lg bg-primary/8 px-2 py-0.5 text-xs font-medium text-primary">
-                    {p.dias_faltantes === 0 ? 'hoy' : `en ${p.dias_faltantes}d`}
-                  </span>
+          <section aria-label="Calendario mensual" className="overflow-hidden rounded-2xl border border-border/60 bg-card">
+            <p className="calendario-cdp-ayuda">Tocá un día para ver sus actividades.</p>
+            <div className="calendario-cdp-grid p-4">
+              {cargandoEventos ? (
+                <Skeleton className="h-80 w-full rounded-xl" />
+              ) : errorEventos && eventos.length === 0 ? (
+                <div className="flex flex-col items-center gap-3 py-8 text-center">
+                  <p className="text-sm text-muted-foreground">No se pudieron cargar los eventos del mes.</p>
+                  <Button type="button" variant="outline" onClick={() => void recargarEventos()}>Reintentar</Button>
                 </div>
-              ))}
+              ) : (
+                <>
+                  <CalendarioGrid compacto anio={anio} mes={mes} eventos={eventos}
+                    diaSeleccionado={diaSeleccionado} onSeleccionarDia={manejarSeleccionarDia} />
+                  <div className="calendario-cdp-leyenda"><span><i aria-hidden="true" /> Eventos</span></div>
+                </>
+              )}
             </div>
           </section>
-        </div>
-      </div>
+        </TabsContent>
+
+        <TabsContent value="proximos">
+          <section className="overflow-hidden rounded-2xl border border-border/60 bg-card">
+            <header className="border-b border-border px-4 py-3">
+              <h2 className="font-semibold">Próximos eventos de la Red</h2>
+            </header>
+            <div className="p-3 sm:p-4">
+              {cargandoProximos ? (
+                <Skeleton className="h-24 w-full rounded-lg" />
+              ) : errorProximos && proximos.length === 0 ? (
+                <div className="flex flex-col items-center gap-3 py-8 text-center">
+                  <p className="text-sm text-muted-foreground">No se pudieron cargar los próximos eventos.</p>
+                  <Button type="button" variant="outline" onClick={() => void recargarProximos()}>Reintentar</Button>
+                </div>
+              ) : proximos.length === 0 ? (
+                <p className="py-5 text-center text-sm text-muted-foreground">No hay eventos próximos.</p>
+              ) : (
+                <ul className="divide-y divide-border">
+                  {proximos.map((evento, i) => (
+                    <li key={i} className="flex items-start gap-2.5 px-1 py-3">
+                      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
+                        <CalendarClock className="size-4" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0 flex-1 break-words">
+                        <p className="text-sm font-medium">{evento.titulo}</p>
+                        <time className="text-xs text-muted-foreground" dateTime={evento.fecha}>{fechaLegible(evento.fecha)}</time>
+                      </div>
+                      <span className="shrink-0 rounded-lg bg-muted px-2 py-1 text-xs font-medium">
+                        {evento.dias_faltantes === 0 ? 'Hoy' : evento.dias_faltantes === 1 ? 'Mañana' : `En ${evento.dias_faltantes} días`}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </section>
+        </TabsContent>
+      </Tabs>
 
       <EventoFormDialog
         open={dialogoAbierto}
@@ -308,14 +276,10 @@ export function CalendarioRed({ redId }: Props) {
         textoProcesando="Eliminando..."
       />
 
-      {esMobile && (
-        <Sheet open={!!diaSeleccionado} onOpenChange={(open) => !open && setDiaSeleccionado(null)}>
-          <SheetContent side="bottom" showCloseButton={false} className="max-h-[85vh] gap-0 overflow-y-auto rounded-t-2xl p-0">
-            <div className="mx-auto mt-2 h-1.5 w-10 shrink-0 rounded-full bg-muted-foreground/25" />
-            {contenidoDetalleDia}
-          </SheetContent>
-        </Sheet>
-      )}
+      <DetalleDiaCalendario fecha={diaSeleccionado} alCerrar={() => setDiaSeleccionado(null)}
+        foco={botonDia} descripcion="Eventos de Red de la fecha seleccionada." compacto>
+        {contenidoDetalleDia}
+      </DetalleDiaCalendario>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { EMBLEMAS_CDP } from './emblemas';
 import { CasasDePazLogo } from './CasasDePazLogo';
 import { withBasePath } from '@/utils/base-path';
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import {
@@ -64,8 +64,6 @@ export function LeaderMobileHome({
   networkColor: string | null;
 }) {
   const navigate = useNavigate();
-  const appearance = useContext(AppearanceContext);
-  const openMenu = useContext(LeaderMobileMenuContext);
   const {
     data: leaders,
     isLoading,
@@ -78,14 +76,6 @@ export function LeaderMobileHome({
   const { data: photoPath } = useFotoPerfilPath(leader?.persona_id);
   const { data: photoUrl } = useUrlFotoPerfil(photoPath);
   const personaId = useAuthStore((state) => state.personaId);
-  const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
-  const [shadow, setShadow] = useState<ShadowRoot | null>(null);
-  const surfaceRef = useRef<HTMLDivElement>(null);
-  const menuButtonRef = useRef<HTMLButtonElement>(null);
-  const attachHost = useCallback((node: HTMLDivElement | null) => {
-    if (node) setShadow(node.shadowRoot ?? node.attachShadow({ mode: "open" }));
-  }, []);
-  const dark = appearance?.mode === "dark";
   const name =
     leader?.nombre_completo ||
     (isLoading
@@ -123,6 +113,64 @@ export function LeaderMobileHome({
         }).format(new Date(`2000-01-01T${meetingTime}:00`))
       : "Hora por definir";
 
+  const rutas: Record<string, string> = {
+    reporte: ROUTES.REPORTES,
+    asistencia: ROUTES.HISTORIAL_ASISTENCIA,
+    evangelismo: ROUTES.EVANGELISMO,
+  };
+  const abrir = (ruta: string) => navigate(ruta, { state: { casaDePazId: cdpId } });
+
+  return (
+    <InicioCompartido escritorio={escritorio} nombre={name}
+      cargo={esSublider ? 'Sublíder de Casa de Paz' : 'Líder de Casa de Paz'}
+      perfil={profile} etiqueta="Casa de Paz"
+      abrir={abrir} rutaPerfil={leader?.persona_id === personaId ? ROUTES.CUENTA : ROUTES.CASAS_DE_PAZ}
+      accesos={shortcuts.map(({ id, title, icono }) => ({
+        id, titulo: id === 'reporte' ? <>Reporte<br />Casa de Paz</> : title,
+        icono, ruta: rutas[id],
+      }))}
+      datos={(
+        <>
+          {isError && <button type="button" onClick={() => refetch()}>Reintentar cargar líder</button>}
+          <div className="identity-meta">
+            <span className="identity-address" title={profile.address}>
+              <MapPin aria-hidden="true" />
+              <span className="address-text">{profile.address}</span>
+            </span>
+            <span><CalendarDays aria-hidden="true" /> {day}, {formattedTime}</span>
+          </div>
+        </>
+      )}
+    />
+  );
+}
+
+interface InicioCompartidoProps {
+  escritorio?: boolean;
+  nombre: string;
+  cargo: string;
+  etiqueta: string;
+  perfil: { photoUrl?: string | null; networkName: string; networkColor: string };
+  rutaPerfil: string;
+  abrir: (ruta: string) => void;
+  accesos: { id: string; titulo: ReactNode; icono: string; ruta?: string; cargando?: boolean }[];
+  datos?: ReactNode;
+  nombreIglesia?: string;
+}
+
+export function InicioCompartido({
+  escritorio, nombre: name, cargo, etiqueta, perfil: profile, abrir, rutaPerfil, accesos, datos, nombreIglesia,
+}: InicioCompartidoProps) {
+  const appearance = useContext(AppearanceContext);
+  const openMenu = useContext(LeaderMobileMenuContext);
+  const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
+  const [shadow, setShadow] = useState<ShadowRoot | null>(null);
+  const surfaceRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const attachHost = useCallback((node: HTMLDivElement | null) => {
+    if (node) setShadow(node.shadowRoot ?? node.attachShadow({ mode: "open" }));
+  }, []);
+  const dark = appearance?.mode === "dark";
   useEffect(() => {
     if (!shadow) return;
     const viewport = window.visualViewport;
@@ -146,25 +194,6 @@ export function LeaderMobileHome({
     };
   }, [shadow]);
 
-  function open(destination: string | null) {
-    if (destination === "menu") {
-      openMenu?.(menuButtonRef.current);
-      return;
-    }
-    const paths: Record<string, string> = {
-      reporte: ROUTES.REPORTES,
-      asistencia: ROUTES.HISTORIAL_ASISTENCIA,
-      evangelismo: ROUTES.EVANGELISMO,
-      calendario: ROUTES.CALENDARIO,
-      perfil:
-        leader?.persona_id === personaId ? ROUTES.CUENTA : ROUTES.CASAS_DE_PAZ,
-    };
-    navigate(
-      destination ? (paths[destination] ?? ROUTES.DASHBOARD) : ROUTES.DASHBOARD,
-      { state: { casaDePazId: cdpId } },
-    );
-  }
-
   return (
     <div ref={attachHost} data-leader-mobile-host="true">
       {shadow &&
@@ -177,20 +206,20 @@ export function LeaderMobileHome({
               ref={surfaceRef}
             >
               <header className="cdp-header">
-                <CasasDePazLogo />
+                {nombreIglesia ? <span className="cdp-header-nombre">{nombreIglesia}</span> : <CasasDePazLogo />}
                 <AppearanceToggle isolated />
               </header>
 
               <main className="cdp-main">
                 <section
-                  className="identity"
-                  aria-label="Perfil de Casa de Paz"
+                  className="identity" data-inicio-red={!!nombreIglesia || undefined}
+                  aria-label={`Perfil de ${etiqueta}`}
                 >
                   <div className="identity-hero">
                     <div className="identity-person">
                       <button
                         className="profile-avatar"
-                        onClick={() => open("perfil")}
+                        onClick={() => abrir(rutaPerfil)}
                         aria-label={`Ver perfil de ${name}`}
                       >
                         <span className="avatar-fallback">
@@ -213,28 +242,9 @@ export function LeaderMobileHome({
                         />
                       </button>
                       <div className="identity-details">
-                        <p className="identity-role">{esSublider ? 'Sublíder de Casa de Paz' : 'Líder de Casa de Paz'}</p>
+                        <p className="identity-role">{cargo}</p>
                         <h1>{name}</h1>
-                        {isError && (
-                          <button type="button" onClick={() => refetch()}>
-                            Reintentar cargar líder
-                          </button>
-                        )}
-                        <div className="identity-meta">
-                          <span
-                            className="identity-address"
-                            title={profile.address}
-                          >
-                            <MapPin aria-hidden="true" />
-                            <span className="address-text">
-                              {profile.address}
-                            </span>
-                          </span>
-                          <span>
-                            <CalendarDays aria-hidden="true" />
-                            {day}, {formattedTime}
-                          </span>
-                        </div>
+                        {datos}
                       </div>
                     </div>
                     <img
@@ -276,32 +286,16 @@ export function LeaderMobileHome({
                   </div>
                   <nav
                     className="access-grid"
-                    aria-label="Accesos de Casa de Paz"
+                    aria-label={`Accesos de ${etiqueta}`}
                   >
-                    {shortcuts.map(({ id, title, icono }) => (
-                      <button
-                        key={id}
-                        className="access-card"
-                        onClick={() => open(id)}
-                        disabled={id === "papeletas"}
-                      >
+                    {accesos.map(({ id, titulo, icono, ruta, cargando }) => (
+                      <button key={id} type="button" className="access-card"
+                        onClick={ruta ? () => abrir(ruta) : undefined} disabled={!ruta}>
                         <span className="access-icon">
                           <img src={withBasePath(icono)} alt="" width={52} height={52} />
                         </span>
-                        <span className="access-label">
-                          {id === "reporte" ? (
-                            <>
-                              Reporte
-                              <br />
-                              Casa de Paz
-                            </>
-                          ) : (
-                            title
-                          )}
-                        </span>
-                        {id === "papeletas" && (
-                          <small className="pending-label">Próximamente</small>
-                        )}
+                        <span className="access-label">{titulo}</span>
+                        {!ruta && <small className="pending-label">{cargando ? 'Cargando…' : 'Próximamente'}</small>}
                       </button>
                     ))}
                   </nav>
@@ -311,7 +305,7 @@ export function LeaderMobileHome({
               <nav className="cdp-mobile-nav" data-theme={dark ? "dark" : "light"} aria-label="Navegación principal">
                 <button
                   className="cdp-mobile-nav-item"
-                  onClick={() => open(null)}
+                  onClick={() => abrir(ROUTES.DASHBOARD)}
                   aria-current="page"
                 >
                   <House aria-hidden="true" />
@@ -320,12 +314,12 @@ export function LeaderMobileHome({
                 <button
                   ref={menuButtonRef}
                   className="cdp-mobile-nav-item cdp-mobile-nav-menu"
-                  onClick={() => open("menu")}
+                  onClick={() => openMenu?.(menuButtonRef.current)}
                 >
                   <LayoutGrid aria-hidden="true" />
                   <span>Menú</span>
                 </button>
-                <button className="cdp-mobile-nav-item" onClick={() => open("calendario")}>
+                <button className="cdp-mobile-nav-item" onClick={() => abrir(ROUTES.CALENDARIO)}>
                   <CalendarDays aria-hidden="true" />
                   <span>Calendario</span>
                 </button>

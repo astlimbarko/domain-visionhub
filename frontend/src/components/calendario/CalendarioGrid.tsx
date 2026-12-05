@@ -9,7 +9,7 @@ interface Props {
   anio: number;
   mes: number;
   eventos: Evento[];
-  cumpleanos: Cumpleanos[];
+  cumpleanos?: Cumpleanos[];
   diaSeleccionado: string | null;
   onSeleccionarDia: (fechaISO: string) => void;
 }
@@ -32,7 +32,7 @@ export function CalendarioGrid({ anio, mes, eventos, cumpleanos, diaSeleccionado
   }
 
   function cumpleanosDelDia(fechaISO: string) {
-    return cumpleanos.filter((c) => c.fecha_cumpleanos === fechaISO);
+    return cumpleanos?.filter((c) => c.fecha_cumpleanos === fechaISO) ?? [];
   }
 
   return (
@@ -74,7 +74,7 @@ export function CalendarioGrid({ anio, mes, eventos, cumpleanos, diaSeleccionado
               onClick={() => onSeleccionarDia(fechaISO)}
               aria-current={hoy ? "date" : undefined}
               aria-pressed={seleccionado}
-              aria-label={compacto ? fecha.toLocaleDateString('es-BO', { dateStyle: 'full' }) + ", " + evs.length + " eventos y " + cums.length + " cumpleaños" : undefined}
+              aria-label={compacto ? `${fecha.toLocaleDateString('es-BO', { dateStyle: 'full' })}, ${evs.length} ${evs.length === 1 ? 'evento' : 'eventos'}${cumpleanos ? ` y ${cums.length} cumpleaños` : ''}` : undefined}
               className={cn(
                 'group relative flex min-h-16 flex-col items-start gap-1.5 border-b border-r border-border/70 p-2 text-left transition-colors last:border-r-0 sm:min-h-28 sm:p-2.5',
                 esFinDeSemana(columna) && !colorAcento && 'bg-muted/25',

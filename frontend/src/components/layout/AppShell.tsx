@@ -1,3 +1,5 @@
+import { useOpcionesRolContextuales } from '@/hooks/useOpcionesRolContextuales';
+import { ContenidoPanelRed } from '@/components/layout/ContenidoPanelRed';
 import { usaDisenoCasaDePaz } from '@/preview-ui/cdp-presentation';
 import { CargandoVistaCdp } from '@/preview-ui/mobile-cdp/CargandoVistaCdp';
 import '@/preview-ui/mobile-cdp/report-hero.css';
@@ -269,6 +271,9 @@ const EMBLEMAS_MENU_CDP: Partial<Record<string, string>> = {
   [ROUTES.CALENDARIO]: EMBLEMAS_CDP.calendario,
   [ROUTES.PERSONAS]: EMBLEMAS_CDP.personas,
   [ROUTES.EVANGELISMO]: EMBLEMAS_CDP.evangelismo,
+  [ROUTES.CONTROL_REPORTES]: EMBLEMAS_CDP.reporte,
+  [ROUTES.VISITAS]: EMBLEMAS_CDP.calendario,
+  [ROUTES.ANUNCIOS]: EMBLEMAS_CDP.papeletas,
 };
 
 const NavLinks = memo(function NavLinks({ onNavigate, navItems, sombreros, oscuro, emblemasCdp = false }: {
@@ -438,9 +443,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   // que robe espacio, sigue mostrando el drawer normal.
   const ocultarSidebarDesktop = contextoActivo?.rolUI === 'LIDER_DEPARTAMENTO' && contextoActivo.departamentoCodigo === 'EVANGELISMO';
   const disenoCdp = usaDisenoCasaDePaz(rolUI);
+  const contextoRed = contextoActivo?.alcance === 'RED' ? contextoActivo : null;
+  const disenoCompartido = disenoCdp || !!contextoRed;
+  const opcionesRed = useOpcionesRolContextuales(!!contextoRed);
+  const ocultarEvangelismoRed = !!contextoRed && (!opcionesRed || opcionesRed.some(({ rolUI: rol }) => rol === 'LIDER_CDP'));
   const rutaInicioCdp = ROUTES.DASHBOARD;
-  const colorNavbarRol = disenoCdp ? undefined : panelContexto?.colorNavbar;
-  const navbarClaro = disenoCdp ? false : (panelContexto?.textoNavbarClaro ?? false);
+  const colorNavbarRol = disenoCompartido ? undefined : panelContexto?.colorNavbar;
+  const navbarClaro = disenoCompartido ? false : (panelContexto?.textoNavbarClaro ?? false);
   const estiloNavbarColor = colorNavbarRol ? { backgroundColor: colorNavbarRol } : undefined;
   const estiloSidebarColor = colorNavbarRol
     ? { backgroundColor: `color-mix(in oklab, ${colorNavbarRol} 10%, white)` }
@@ -454,7 +463,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const textoUsuario = nombreCompleto || correo || '';
   // El sidebar se obtiene exclusivamente del contexto elegido. Las demás
   // capacidades permanecen en el selector y nunca se suman a este menú.
-  const officialNav = useMemo(() => (panelContexto?.navItems ?? EMPTY_NAV).map(item => rolUI === 'SUBLIDER_CDP' && item.path === ROUTES.DASHBOARD ? { ...item, label: 'Inicio' } : item), [panelContexto?.navItems, rolUI]);
+  const officialNav = useMemo(() => (panelContexto?.navItems ?? EMPTY_NAV)
+    .filter((item) => !ocultarEvangelismoRed || item.path !== ROUTES.EVANGELISMO)
+    .map(item => rolUI === 'SUBLIDER_CDP' && item.path === ROUTES.DASHBOARD ? { ...item, label: 'Inicio' } : item),
+  [panelContexto?.navItems, rolUI, ocultarEvangelismoRed]);
   const escritorioCdp = useMediaQuery('(min-width: 768px)') && disenoCdp;
   const navItems = useMemo(() => rolUI === 'LIDER_CDP' && !escritorioCdp ? [
     {icon:Home,label:'Inicio',path:ROUTES.DASHBOARD,color:'#2459c4'},
@@ -501,7 +513,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => { vigente = false; window.clearTimeout(timer); };
   }, [mobileLeader]);
 
-  const mobileLeaderHome = mobileLeader && location.pathname === ROUTES.DASHBOARD && (rolUI === 'SUBLIDER_CDP' || new URLSearchParams(location.search).get('vista') !== 'indicadores');
+  const mobileLeaderHome = mobileViewport && location.pathname === ROUTES.DASHBOARD
+    && (!!contextoRed || (disenoCdp && (rolUI === 'SUBLIDER_CDP' || new URLSearchParams(location.search).get('vista') !== 'indicadores')));
   // El cuerpo (no solo la barra/sidebar) también se oscurece, pero solo en
   // /administracion (y sus subpáginas, ej. /administracion/cuentas-huerfanas
   // -- KAN-424) -- otras páginas (Afirmación, etc.) siguen viviendo con el
@@ -583,7 +596,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <LeaderMobileMenuContext.Provider value={openIsolatedMenu}>
-    <div data-mobile-leader={mobileLeader || undefined} data-mobile-leader-home={mobileLeaderHome || undefined} data-preview-panel={disenoCdp ? 'lider-cdp' : undefined} className="flex min-h-svh flex-col bg-background">
+    <div data-mobile-leader={(mobileViewport && disenoCompartido) || undefined} data-mobile-leader-home={mobileLeaderHome || undefined} data-preview-panel={disenoCompartido ? 'lider-cdp' : undefined} data-panel-red={!!contextoRed || undefined} className="flex min-h-svh flex-col bg-background">
       {mobileLeader && cambiandoSeccion && (
         <div data-cdp-navigation-loading style={{ position: "fixed", inset: 0, zIndex: 1600, display: "grid", alignItems: "center", background: "var(--background)" }}>
           <CargandoVistaCdp />
@@ -655,7 +668,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {/* KAN-377: Super Admin (esOscuro) quedaba sin forma de abrir el
               drawer mobile -- este boton estaba excluido junto con el Sheet
               de abajo, y "Salir" solo vive dentro de ese Sheet. */}
-          <Button
+          {!contextoRed && <Button
             variant="ghost"
             size="icon"
             aria-label="Abrir menú"
@@ -663,7 +676,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             onClick={() => setMenuAbierto(true)}
           >
             <Menu className="h-5 w-5" />
-          </Button>
+          </Button>}
           {disenoCdp ? <CasasDePazLogo compact /> : (
             <>
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--brand-navy)]">
@@ -721,7 +734,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             )
           )}
           <NotificacionesBell />
-          {disenoCdp && <AppearanceToggle/>}
+          {disenoCompartido && <AppearanceToggle/>}
         </div>
       </header>
 
@@ -737,23 +750,23 @@ export function AppShell({ children }: { children: ReactNode }) {
               event.preventDefault();
               isolatedMenuTrigger.current.focus({ preventScroll: true });
             }
-          }} showCloseButton={!disenoCdp} data-preview-panel={disenoCdp ? 'lider-cdp-drawer' : undefined}
-          side={disenoCdp ? 'bottom' : 'left'}
-          className={cn('flex w-[270px] flex-col border-none p-0', esOscuro ? 'bg-[#0a0e1a]' : !colorNavbarRol && 'bg-sidebar', disenoCdp && 'gap-0')}
+          }} showCloseButton={!disenoCompartido} data-preview-panel={disenoCompartido ? 'lider-cdp-drawer' : undefined}
+          side={disenoCompartido ? 'bottom' : 'left'}
+          className={cn('flex w-[270px] flex-col border-none p-0', esOscuro ? 'bg-[#0a0e1a]' : !colorNavbarRol && 'bg-sidebar', disenoCompartido && 'gap-0')}
           // KAN-377: para Super Admin colorNavbarRol siempre existe ('#0A0E1A'),
           // asi que estiloSidebarColor (10% mezclado con blanco -- pensado para
           // navbars de color claro) pisaba el bg-[#0a0e1a] del tema oscuro via
           // style inline. Nunca se habia notado porque el Sheet estaba
           // inalcanzable para Super Admin hasta este fix.
-          style={{...(esOscuro ? undefined : estiloSidebarColor), ...(disenoCdp && menuDragY > 0 ? {transform:'translateY('+menuDragY+'px)',transition:'none'} : {})}}
+          style={{...(esOscuro ? undefined : estiloSidebarColor), ...(disenoCompartido && menuDragY > 0 ? {transform:'translateY('+menuDragY+'px)',transition:'none'} : {})}}
         >
-          {disenoCdp && <div className="cdp-menu-drag-handle" aria-hidden="true"
+          {disenoCompartido && <div className="cdp-menu-drag-handle" aria-hidden="true"
             onPointerDown={e=>{menuDragStart.current={x:e.clientX,y:e.clientY};e.currentTarget.setPointerCapture(e.pointerId);}}
             onPointerMove={e=>{if(menuDragStart.current)setMenuDragY(Math.max(0,e.clientY-menuDragStart.current.y));}}
             onPointerUp={e=>{const start=menuDragStart.current;menuDragStart.current=null;setMenuDragY(0);if(start && e.clientY-start.y>80 && e.clientY-start.y>Math.abs(e.clientX-start.x))setMenuAbierto(false);}}
             onPointerCancel={()=>{menuDragStart.current=null;setMenuDragY(0);}}><span/></div>}
-          <div className={disenoCdp ? 'cdp-menu-scroll' : 'contents'}>
-          <SheetHeader className={cn(disenoCdp ? 'cdp-menu-header border-b p-0' : 'border-b px-5 py-4', esOscuro ? 'border-white/10' : 'border-sidebar-border')}>
+          <div className={disenoCompartido ? 'cdp-menu-scroll' : 'contents'}>
+          <SheetHeader className={cn(disenoCompartido ? 'cdp-menu-header border-b p-0' : 'border-b px-5 py-4', esOscuro ? 'border-white/10' : 'border-sidebar-border')}>
             <SheetTitle className={cn('flex items-center gap-3', esOscuro ? 'text-white' : 'text-sidebar-foreground')}>
               {disenoCdp ? <CasasDePazLogo compact /> : (
                 <>
@@ -763,11 +776,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <span className="text-[15px] font-bold">{nombreMarca}</span>
                 </>
               )}
-              {disenoCdp && <button type="button" className="cdp-menu-close" aria-label="Cerrar menú" onClick={()=>{setMenuAbierto(false);setMenuDragY(0);menuDragStart.current=null;}}><X size={20}/></button>}
+              {disenoCompartido && <button type="button" className="cdp-menu-close" aria-label="Cerrar menú" onClick={()=>{setMenuAbierto(false);setMenuDragY(0);menuDragStart.current=null;}}><X size={20}/></button>}
             </SheetTitle>
           </SheetHeader>
           <div className="flex flex-1 flex-col overflow-y-auto p-4">
-            <NavLinks emblemasCdp={mobileViewport && disenoCdp} onNavigate={() => { navegandoDesdeMenu.current = true; if (mobileLeader) setCambiandoSeccion(true); setMenuAbierto(false); }} navItems={disenoCdp ? navItems.filter(item => item.path !== ROUTES.DASHBOARD && (!mobileViewport || item.path !== ROUTES.MEMBRESIA_CDP)) : navItems} sombreros={disenoCdp ? EMPTY_SOMBREROS : sombreros} oscuro={esOscuro} />
+            <NavLinks emblemasCdp={mobileViewport && disenoCompartido} onNavigate={() => { navegandoDesdeMenu.current = true; if (mobileLeader) setCambiandoSeccion(true); setMenuAbierto(false); }} navItems={disenoCdp ? navItems.filter(item => item.path !== ROUTES.DASHBOARD && (!mobileViewport || item.path !== ROUTES.MEMBRESIA_CDP)) : navItems} sombreros={disenoCdp ? EMPTY_SOMBREROS : sombreros} oscuro={esOscuro} />
           </div>
           <div className={cn('flex flex-col gap-0.5 border-t px-3 pt-3', esOscuro ? 'border-white/10' : 'border-sidebar-border')}>
             {rolUI !== 'LIDER_CDP' && <ColaborarFooter onClick={() => setMenuAbierto(false)} oscuro={esOscuro} />}
@@ -798,14 +811,14 @@ export function AppShell({ children }: { children: ReactNode }) {
               onClick={async () => { setMenuAbierto(false); await handleLogout(); }}
               className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-medium text-destructive transition-colors hover:bg-destructive/10"
             >
-              <LogOut className="h-4 w-4" /> {disenoCdp ? 'Cerrar sesión' : 'Salir'}
+              <LogOut className="h-4 w-4" /> {disenoCompartido ? 'Cerrar sesión' : 'Salir'}
             </button>
           </SheetFooter>
           </div>
         </SheetContent>
       </Sheet>
 
-      {disenoCdp && mobileViewport && !mobileLeaderHome && (
+      {disenoCompartido && mobileViewport && !mobileLeaderHome && (
         <nav className="cdp-mobile-nav" data-theme={temaNavegacion} aria-label="Navegación principal">
           <Link className="cdp-mobile-nav-item" to={rutaInicioCdp}><Home aria-hidden="true" /><span>Inicio</span></Link>
           <button type="button" className="cdp-mobile-nav-item cdp-mobile-nav-menu" aria-expanded={menuAbierto} onClick={() => setMenuAbierto(true)}>
@@ -902,7 +915,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             )
           )}
           <NotificacionesBell />
-          {disenoCdp && <AppearanceToggle/>}
+          {disenoCompartido && <AppearanceToggle/>}
           {/* modal={false} (2026-09-06, bug real reportado por el owner): por
               default Radix bloquea el scroll del body al abrir el menu y
               agrega su propia compensacion de ancho de scrollbar
@@ -956,7 +969,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           </DropdownMenu>
           </div>
         </header>
-        <main className={disenoCdp ? 'cdp-content flex-1' : 'flex-1 p-5 sm:p-8'}>{children}</main>
+        <main className={disenoCompartido ? 'cdp-content flex-1' : 'flex-1 p-5 sm:p-8'}>
+          {contextoRed ? <ContenidoPanelRed>{children}</ContenidoPanelRed> : children}
+        </main>
       </div>
       </div>
     </div>

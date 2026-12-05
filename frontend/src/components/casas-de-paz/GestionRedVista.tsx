@@ -1,13 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import {
   GitBranch,
   GitMerge,
   Home,
   KeyRound,
-  Mail,
   MoreHorizontal,
-  Network,
   Plus,
   Power,
   RefreshCw,
@@ -34,9 +32,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { TarjetaHeader } from '@/components/shared/SeccionPerfil';
-import { VolverAlDashboard } from '@/components/shared/VolverAlDashboard';
-import { TEAL, AZUL, MORADO, AMBAR, gradienteHeroColor, degradadoIdentidadColor } from '@/components/dashboard/DashboardUI';
 import { solicitarRecuperacionContrasena } from '@/services/auth.service';
 import { obtenerUrlBase } from '@/utils/app-url';
 import { ROUTES } from '@/utils/constants';
@@ -87,11 +82,6 @@ export function GestionRedVista() {
 
   const { data: todasRedes = [] } = useRedes(iglesiaActivaId);
   const redInfo = todasRedes.find((r) => r.id === redActiva);
-  // KAN-251: color elegido para la Red en el Constructor -- blanco es el
-  // valor "sin elegir" (mismo criterio que layout.ts/PanelRedEstructura),
-  // en ese caso se mantiene el degradado navy institucional de siempre.
-  const colorRed = redInfo?.color && redInfo.color.toUpperCase() !== '#FFFFFF' ? redInfo.color : null;
-
   const { data: cargos = [] } = useCargos();
   const { data: cdps = [], isLoading: cargandoCdps } = useCdps(iglesiaActivaId, redActiva);
   const cdpIds = cdps.map((c) => c.id);
@@ -257,79 +247,38 @@ export function GestionRedVista() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <VolverAlDashboard />
-      {/* ── Encabezado de la Red activa ───────────────────────────── */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground">Gestión de Casas de Paz</h1>
-          <p className="mt-0.5 text-[13px] text-muted-foreground">Administrá solo las Casas de Paz de tu Red.</p>
-        </div>
-      </div>
-
-      {/* ── Identidad de la Red (hero) ─────────────────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-3xl px-6 py-6" style={{ background: colorRed ? gradienteHeroColor(colorRed) : 'linear-gradient(135deg, var(--brand-navy) 0%, var(--brand-navy-soft) 100%)' }}>
-        <div className="pointer-events-none absolute -top-16 -right-12 h-52 w-52 rounded-full opacity-30 blur-3xl" style={{ background: colorRed ?? TEAL }} />
-        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-4">
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl" style={{ background: colorRed ? degradadoIdentidadColor(colorRed) : `linear-gradient(135deg, ${TEAL}, color-mix(in oklab, ${TEAL} 70%, #000))`, boxShadow: '0 10px 22px -8px rgba(0, 0, 0, 0.35)' }}>
-              <Network className="h-7 w-7 text-white" strokeWidth={2.1} />
-            </span>
-            <div>
-              <p className="text-[11px] font-semibold tracking-[0.16em] text-white/55 uppercase">Tu Red</p>
-              <h2 className="font-heading text-2xl leading-tight font-bold tracking-tight text-white">{redInfo?.nombre ?? '—'}</h2>
-              <p className="mt-1 text-[13px] text-white/70">Líder: {redInfo?.lider_nombre ?? '—'} · {activas} activa{activas === 1 ? '' : 's'} de {cdps.length} Casa{cdps.length === 1 ? '' : 's'} de Paz</p>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {([
-              { codigo: 'SUBLIDER_RED', label: 'Sublíderes', exclusivo: false },
-              { codigo: 'ENCARGADO_DEPARTAMENTOS_RED', label: 'Enc. Departamentos', exclusivo: true },
-              { codigo: 'ENCARGADO_MINISTERIO_RED', label: 'Enc. Ministerio', exclusivo: true },
-            ] as const).map((c) => (
-              <Button key={c.codigo} variant="secondary" size="sm" className="rounded-full bg-white/12 text-white hover:bg-white/20"
-                onClick={() => setDialogoRed({ codigo: c.codigo, titulo: `${c.label} de ${redInfo?.nombre ?? 'la Red'}`, exclusivo: c.exclusivo })}>
-                {c.label}
-              </Button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* ── Secciones en pestañas: antes iban todas apiladas y obligaban a bajar
-          mucho para llegar a Invitaciones -- ahora solo una a la vez. ────── */}
-      <Tabs defaultValue="cdps">
-        <TabsList>
-          <TabsTrigger value="cdps"><Home /> Casas de Paz</TabsTrigger>
-          <TabsTrigger value="operaciones"><GitMerge /> Fusiones y Multiplicaciones</TabsTrigger>
-          <TabsTrigger value="invitaciones"><Mail /> Invitaciones</TabsTrigger>
+    <div className="flex min-w-0 flex-col gap-4">
+      <Tabs defaultValue="cdps" className="gap-3">
+        <TabsList aria-label="Gestión de la Red" className="red-gestion-pestanas">
+          <TabsTrigger value="cdps">Casas de Paz</TabsTrigger>
+          <TabsTrigger value="equipo">Equipo</TabsTrigger>
+          <TabsTrigger value="operaciones">Operaciones</TabsTrigger>
+          <TabsTrigger value="invitaciones">Invitaciones</TabsTrigger>
         </TabsList>
 
         <TabsContent value="cdps">
       <section className="overflow-hidden rounded-2xl border border-border/60 bg-card">
-        <TarjetaHeader
-          icon={Home}
-          color={TEAL}
-          titulo="Casas de Paz"
-          descripcion={`${activas} activa(s) de ${cdps.length} en tu Red`}
+        <EncabezadoGestion
+          titulo="Casas registradas"
+          descripcion={cargandoCdps ? "Cargando casas…" : `${activas} de ${cdps.length} activas`}
           accion={
-            <Button size="sm" className="shrink-0 gap-1.5 rounded-xl" disabled={!redActiva} onClick={() => setMostrarCrearCdp(true)}>
-              <Plus className="h-4 w-4" /> Nueva
+            <Button size="sm" className="min-h-11 shrink-0 gap-1.5 rounded-lg" disabled={!redActiva} onClick={() => setMostrarCrearCdp(true)}>
+              <Plus className="h-4 w-4" aria-hidden="true" /> Nueva casa
             </Button>
           }
         />
-        <div className="flex flex-col gap-3 p-5">
+        <div className="flex flex-col gap-3 p-3 sm:p-5">
           {/* Buscador + filtro (clave para redes con muchas Casas de Paz) */}
           {cdps.length > 0 && (
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <div className="relative flex-1">
                 <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground/60" />
-                <Input className="h-10 rounded-xl border-border bg-muted/50 pl-10 text-[14px]" placeholder="Buscar Casa de Paz o anfitrión..." value={texto} onChange={(e) => { setTexto(e.target.value); setVisibles(LOTE); }} />
+                <Input className="h-10 rounded-xl border-border bg-muted/50 pl-10 text-[14px]" aria-label="Buscar Casa de Paz o anfitrión" placeholder="Buscar casa o anfitrión…" value={texto} onChange={(e) => { setTexto(e.target.value); setVisibles(LOTE); }} />
               </div>
               <Select value={filtro} onValueChange={(v) => { setFiltro(v as FiltroEstado); setVisibles(LOTE); }}>
-                <SelectTrigger className="h-10 w-full rounded-xl sm:w-40"><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Estado de las casas" className="h-10 w-full rounded-xl sm:w-40"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="TODAS">Todas</SelectItem>
+                  <SelectItem value="TODAS">Todos los estados</SelectItem>
                   <SelectItem value="ACTIVAS">Activas</SelectItem>
                   <SelectItem value="INACTIVAS">Inactivas</SelectItem>
                 </SelectContent>
@@ -342,7 +291,7 @@ export function GestionRedVista() {
           ) : cdps.length === 0 ? (
             <div className="flex flex-col items-center gap-2 py-10 text-center">
               <Home className="h-8 w-8 text-muted-foreground/40" />
-              <p className="text-sm text-muted-foreground">Tu Red todavía no tiene Casas de Paz. Creá la primera con “Nueva”.</p>
+              <p className="text-sm text-muted-foreground">Tu Red todavía no tiene Casas de Paz. Creá la primera con «Nueva casa».</p>
             </div>
           ) : cdpsFiltradas.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">Ninguna Casa de Paz coincide con la búsqueda.</p>
@@ -350,38 +299,29 @@ export function GestionRedVista() {
             <>
               {/* Filas compactas: acciones en el menú (…) para que escale a muchas CdP */}
               {cdpsVisibles.map((cdp) => (
-                <div key={cdp.id} className={`flex items-center gap-3 rounded-2xl border border-border/70 px-4 py-2.5 transition-colors hover:border-primary/30 ${cdp.activo ? 'bg-card/70' : 'bg-muted/40'}`}>
-                  {/* Antes siempre TEAL fijo -- se veía igual en toda Red (pedido
-                      del owner 2026-09-10: "muy soso, se repite"). Ahora tinte
-                      suave con el color que esa Red tiene elegido en el
-                      Constructor -- sin relleno sólido, el degradado de
-                      identidad se reserva para el hero de arriba. */}
-                  <span
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
-                    style={{ backgroundColor: `color-mix(in oklab, ${cdp.activo ? (colorRed ?? TEAL) : '#8e8e93'} 12%, transparent)` }}
-                  >
-                    <Home className="h-5 w-5" style={{ color: cdp.activo ? (colorRed ?? TEAL) : '#8e8e93' }} />
+                <div key={cdp.id} className={`flex items-start gap-2.5 rounded-xl border border-border/70 px-2.5 py-2.5 sm:px-4 transition-colors hover:border-primary/30 ${cdp.activo ? 'bg-card/70' : 'bg-muted/40'}`}>
+                  <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
+                    <Home className="size-4" aria-hidden="true" />
                   </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="flex items-center gap-2 truncate font-semibold text-foreground">
-                      <span className="truncate">{cdp.etiqueta}</span>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold text-foreground">
+                      <span className="min-w-0 break-words">{cdp.etiqueta}</span>
                       {!cdp.activo && <Badge variant="outline" className="rounded-full border-muted-foreground/40 text-[10px] text-muted-foreground">Inactiva</Badge>}
                       {cdp.modalidad === 'VIRTUAL' && <Badge variant="outline" className="rounded-full border-primary/40 text-[10px] text-primary">Virtual</Badge>}
                     </p>
-                    <p className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
-                      <Users className="h-3.5 w-3.5 shrink-0" />
-                      {cdp.miembros_count} miembros · {cdp.sublideres_count} sublíder(es)
-                      {cdp.anfitrion_nombre && cdp.anfitrion_id && (
-                        <>
-                          {' · Anfitrión: '}
-                          <PersonaNombreLink personaId={cdp.anfitrion_id}>{cdp.anfitrion_nombre}</PersonaNombreLink>
-                        </>
-                      )}
+                    <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
+                      <Users className="size-3.5 shrink-0" aria-hidden="true" />
+                      <span>{cdp.miembros_count} miembros · {cdp.sublideres_count} {cdp.sublideres_count === 1 ? 'sublíder' : 'sublíderes'}</span>
                     </p>
+                    {cdp.anfitrion_nombre && cdp.anfitrion_id && (
+                      <p className="break-words text-xs text-muted-foreground">
+                        Anfitrión: <PersonaNombreLink personaId={cdp.anfitrion_id}>{cdp.anfitrion_nombre}</PersonaNombreLink>
+                      </p>
+                    )}
                   </div>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="shrink-0 rounded-lg text-muted-foreground hover:text-foreground" aria-label="Acciones">
+                      <Button variant="ghost" size="icon" className="size-11 shrink-0 rounded-lg text-muted-foreground hover:text-foreground" aria-label={`Acciones de ${cdp.etiqueta}`}>
                         <MoreHorizontal className="h-4 w-4" />
                       </Button>
                     </DropdownMenuTrigger>
@@ -414,12 +354,30 @@ export function GestionRedVista() {
       </section>
         </TabsContent>
 
+        <TabsContent value="equipo">
+          <section className="overflow-hidden rounded-2xl border border-border/60 bg-card">
+            <EncabezadoGestion titulo="Equipo de la Red" descripcion={`Líder: ${redInfo?.lider_nombre ?? 'Sin asignar'}`} />
+            <div className="grid gap-2 p-3 sm:grid-cols-3 sm:p-5">
+              {([
+                { codigo: 'SUBLIDER_RED', label: 'Sublíderes', exclusivo: false },
+                { codigo: 'ENCARGADO_DEPARTAMENTOS_RED', label: 'Encargado de departamentos', exclusivo: true },
+                { codigo: 'ENCARGADO_MINISTERIO_RED', label: 'Encargado de ministerio', exclusivo: true },
+              ] as const).map((cargo) => (
+                <Button key={cargo.codigo} variant="outline" className="min-h-11 justify-start whitespace-normal text-left"
+                  onClick={() => setDialogoRed({ codigo: cargo.codigo, titulo: `${cargo.label} de ${redInfo?.nombre ?? 'la Red'}`, exclusivo: cargo.exclusivo })}>
+                  {cargo.label}
+                </Button>
+              ))}
+            </div>
+          </section>
+        </TabsContent>
+
         <TabsContent value="operaciones">
       {/* ── Operaciones especiales (solo entre CdP de la red) ──────────────────── */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <section className="overflow-hidden rounded-2xl border border-border/60 bg-card">
-          <TarjetaHeader icon={GitMerge} color={AZUL} titulo="Fusionar Casas de Paz" descripcion="Uní dos Casas de Paz en una; se conserva todo el historial" />
-          <div className="flex flex-col gap-3 p-5">
+          <EncabezadoGestion titulo="Fusionar Casas de Paz" descripcion="Uní dos Casas de Paz en una; se conserva todo el historial" />
+          <div className="flex flex-col gap-3 p-3 sm:p-5">
             <Button variant="outline" className="w-fit gap-1.5 rounded-xl" disabled={activas < 2} onClick={() => setMostrarFusionar(true)}>
               <GitMerge className="h-4 w-4" /> Fusionar
             </Button>
@@ -442,8 +400,8 @@ export function GestionRedVista() {
         </section>
 
         <section className="overflow-hidden rounded-2xl border border-border/60 bg-card">
-          <TarjetaHeader icon={GitBranch} color={MORADO} titulo="Multiplicar Casa de Paz" descripcion="Dividí una Casa de Paz y llevá miembros a una nueva" />
-          <div className="flex flex-col gap-3 p-5">
+          <EncabezadoGestion titulo="Multiplicar Casa de Paz" descripcion="Dividí una Casa de Paz y llevá miembros a una nueva" />
+          <div className="flex flex-col gap-3 p-3 sm:p-5">
             <Button variant="outline" className="w-fit gap-1.5 rounded-xl" disabled={activas === 0} onClick={() => setMostrarMultiplicar(true)}>
               <GitBranch className="h-4 w-4" /> Multiplicar
             </Button>
@@ -465,7 +423,7 @@ export function GestionRedVista() {
         <TabsContent value="invitaciones">
       {/* ── Invitaciones (acotadas a la red) ───────────────────────────────────── */}
       <section className="overflow-hidden rounded-2xl border border-border/60 bg-card">
-        <TarjetaHeader icon={Mail} color={AMBAR} titulo="Invitaciones a líderes" descripcion="De las Casas de Paz de tu Red" />
+        <EncabezadoGestion titulo="Invitaciones a líderes" descripcion="De las Casas de Paz de tu Red" />
         <div className="flex flex-col gap-2 p-5">
           {invitacionesRed.length === 0 ? (
             <p className="text-xs text-muted-foreground">Sin invitaciones todavía.</p>
@@ -589,5 +547,22 @@ export function GestionRedVista() {
         onConfirmar={manejarEliminarCdp}
       />
     </div>
+  );
+}
+
+
+function EncabezadoGestion({ titulo, descripcion, accion }: {
+  titulo: string;
+  descripcion: string;
+  accion?: ReactNode;
+}) {
+  return (
+    <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-3 sm:px-5">
+      <div className="min-w-0">
+        <h2 className="font-semibold">{titulo}</h2>
+        <p className="text-sm text-muted-foreground">{descripcion}</p>
+      </div>
+      {accion}
+    </header>
   );
 }

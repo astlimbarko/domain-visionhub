@@ -175,7 +175,7 @@ const OPCION_SUPER_ADMIN: OpcionRolContextual = (() => {
   };
 })();
 
-export function useOpcionesRolContextuales(): OpcionRolContextual[] | undefined {
+export function useOpcionesRolContextuales(habilitado = true): OpcionRolContextual[] | undefined {
   const esSuperAdmin = useAuthStore((s) => s.esSuperAdmin);
   const iglesiasRaw = useAuthStore((s) => s.iglesias);
   // KAN-442: madre arriba, satélites justo después de su madre -- pedido
@@ -192,11 +192,13 @@ export function useOpcionesRolContextuales(): OpcionRolContextual[] | undefined 
   // iglesias accesibles en paralelo -- mismo queryKey que useMisRoles, así
   // que reusa la misma caché si alguna ya se pidió antes.
   const resultadosPorIglesia = useQueries({
-    queries: iglesias.map((i) => ({
+    queries: (habilitado ? iglesias : []).map((i) => ({
       queryKey: ['dashboard', 'mis-roles', i.id],
       queryFn: () => obtenerMisRoles(i.id),
     })),
   });
+
+  if (!habilitado) return undefined;
 
   // Caso límite del Super Admin sin ninguna iglesia asociada: no tiene nada
   // que desambiguar por iglesia, solo su propio contexto global.

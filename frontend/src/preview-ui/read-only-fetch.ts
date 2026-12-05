@@ -26,6 +26,17 @@ const subleaderReadRpcs = new Set([
   'fn_es_rol_superior_de_cdp',
 ]);
 
+// Referencias de solo lectura de las vistas de Líder y Supervisor de Red.
+const redReadRpcs = new Set([
+  'fn_listar_redes', 'fn_listar_cdp', 'fn_cargo_vigente_red', 'fn_cargo_vigente_cdp',
+  'fn_listar_invitaciones_lider', 'fn_personas_de_red', 'fn_eventos_red', 'fn_proximos_red', 'fn_visitas_red',
+  'fn_evangelismo_red', 'fn_evangelismo_red_directo', 'fn_tasa_evangelismo_red',
+  'fn_metas_cdp_red', 'fn_evangelismo_testimonios_red',
+  'fn_estructura_listar_invitaciones_red', 'fn_estructura_correos_respaldo',
+  'fn_anuncio_mi_capacidad', 'fn_mis_anuncios_gestion', 'fn_anuncio_roles_disponibles',
+  'fn_anuncio_previsualizar_destinatarios', 'fn_anuncio_listar_encargados',
+]);
+
 export async function readOnlyFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   let request = new Request(input, init);
   const url = new URL(request.url);
@@ -49,7 +60,8 @@ export async function readOnlyFetch(input: RequestInfo | URL, init?: RequestInit
     } else if (url.pathname.startsWith('/rest/v1/rpc/')) {
       const name = decodeURIComponent(url.pathname.slice('/rest/v1/rpc/'.length));
       allowed = ['GET', 'POST'].includes(method) && (readRpcs.has(name)
-        || state.isAuthenticated && state.contextoActivo?.rolUI === 'SUBLIDER_CDP' && subleaderReadRpcs.has(name));
+        || state.isAuthenticated && state.contextoActivo?.rolUI === 'SUBLIDER_CDP' && subleaderReadRpcs.has(name)
+        || state.isAuthenticated && state.contextoActivo?.alcance === 'RED' && redReadRpcs.has(name));
     } else if (url.pathname.startsWith('/rest/v1/') && ['GET', 'HEAD'].includes(method)) {
       allowed = true;
     } else if (url.pathname.startsWith('/storage/v1/object/') && ['GET', 'HEAD'].includes(method)) {

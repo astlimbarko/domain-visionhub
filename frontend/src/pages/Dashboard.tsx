@@ -1,3 +1,4 @@
+import { InicioRed } from '@/components/dashboard/InicioRed';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { LeaderHome } from '@/preview-ui/LeaderHome';
 import { useState } from 'react';
@@ -102,6 +103,8 @@ export function Dashboard() {
 
   if (contextoActivo.rolUI === 'SUBLIDER_CDP' && contextoActivo.alcance === 'CDP') return <LeaderHome key={contextoActivo.clave} cdpId={contextoActivo.cdpId} esSublider />;
   if (!escritorio && contextoActivo.rolUI === 'LIDER_CDP' && contextoActivo.alcance === 'CDP' && search.get('vista') !== 'indicadores') return <LeaderHome key={contextoActivo.clave} cdpId={contextoActivo.cdpId}/>;
+
+  if (contextoActivo.alcance === 'RED') return <InicioRed key={contextoActivo.clave} contexto={contextoActivo} />;
 
   const vistaInicial = vistaInicialParaContexto(contextoActivo);
   if (!vistaInicial) {

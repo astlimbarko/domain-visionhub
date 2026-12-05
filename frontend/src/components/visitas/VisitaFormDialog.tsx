@@ -112,7 +112,7 @@ export function VisitaFormDialog({ open, onOpenChange, redId, redNombre, iglesia
           <SeccionIconHeader icon={ClipboardList} color={MARINO} titulo="Registro de Supervisión" descripcion="Formulario de visita del Líder de Red" />
         </DialogHeader>
 
-        <div className="flex max-h-[65vh] flex-col gap-5 overflow-y-auto pr-1">
+        <div className="flex min-w-0 flex-col gap-5 py-3">
           {/* 1. Encabezado */}
           <div className="flex flex-col gap-3">
             <SeccionIconHeader icon={Home} color={AZUL} titulo="1. Casa de Paz visitada" size="sm" />

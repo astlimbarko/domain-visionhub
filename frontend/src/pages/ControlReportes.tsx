@@ -1,3 +1,4 @@
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ProximamentePlaceholder } from '@/components/shared/ProximamentePlaceholder';
 import { ControlReportesVista } from '@/components/reporte/ControlReportesVista';
@@ -31,11 +32,17 @@ export function ControlReportes() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <ControlReportesVista key={redActiva} redId={redActiva} />
-      {/* KAN-409: consolidado de Megafiestas de la Red -- vive en la misma
-          área de Reportes del Líder de Red, debajo de Control de Reportes. */}
-      <MegafiestasRedVista key={`megafiestas-${redActiva}`} redId={redActiva} />
-    </div>
+    <Tabs key={redActiva} defaultValue="entregas" className="gap-3">
+      <TabsList aria-label="Control de reportes">
+        <TabsTrigger value="entregas">Entregas</TabsTrigger>
+        <TabsTrigger value="megafiestas">Megafiestas</TabsTrigger>
+      </TabsList>
+      <TabsContent value="entregas" forceMount className="data-[state=inactive]:hidden">
+        <ControlReportesVista redId={redActiva} compacto />
+      </TabsContent>
+      <TabsContent value="megafiestas" forceMount className="data-[state=inactive]:hidden">
+        <MegafiestasRedVista redId={redActiva} />
+      </TabsContent>
+    </Tabs>
   );
 }
