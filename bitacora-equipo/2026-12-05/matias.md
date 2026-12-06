@@ -5,4 +5,5 @@
 - [x] El filtro afecta la lista, los contadores, el resumen del pie y la exportación PDF/XLS; se combina con búsqueda, colaborador y evento activo. Sin cambios de backend/Supabase.
 - [x] Agregada la migración de `/avances` (sin aplicar) para cuando se publique la funcionalidad.
 - [x] Verificado con `tsc`, `oxlint` (0 errores) y `vite build`.
+- [x] Mergeada a `master` con autorización expresa para poder subir el cambio.
 - [ ] Falta: probar en vivo con datos reales y sincronizar el ticket de Jira (sin acceso desde la sesión).
