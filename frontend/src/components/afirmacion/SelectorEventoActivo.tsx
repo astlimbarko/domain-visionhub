@@ -32,10 +32,10 @@ export function SelectorEventoActivo() {
       <Calendar className="h-4 w-4 text-muted-foreground" />
       <Select value={value} onValueChange={onChange}>
         <SelectTrigger className="w-[240px] h-9">
-          <SelectValue placeholder="Sin evento (acumulado)" />
+          <SelectValue placeholder="Sin campaña (acumulado)" />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="sin-evento">Sin evento (acumulado)</SelectItem>
+          <SelectItem value="sin-evento">Sin campaña (acumulado)</SelectItem>
           {eventos.map((e) => (
             <SelectItem key={e.id} value={e.id}>
               {e.titulo}

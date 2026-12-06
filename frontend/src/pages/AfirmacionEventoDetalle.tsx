@@ -34,7 +34,7 @@ const BLOQUES_DEF = [
 type BloqueDef = (typeof BLOQUES_DEF)[number];
 
 function bloquesDelEvento(actividades: string[] | null): BloqueDef[] {
-  if (!actividades || actividades.length === 0) return BLOQUES_DEF; // evento viejo: todos
+  if (!actividades || actividades.length === 0) return BLOQUES_DEF; // campaña vieja: todos
   return BLOQUES_DEF.filter((b) => b.procesos.some((p) => actividades.includes(p)));
 }
 function actividadesIdsDeProcesos(procesos: string[] | null): string[] {
@@ -102,7 +102,7 @@ function BloquePersonas({
         icon={Calendar}
         color={bloque.color}
         titulo={bloque.label}
-        descripcion={`${personas.length} personas registradas en este evento`}
+        descripcion={`${personas.length} personas registradas en esta campaña`}
         accion={
           <div className="flex items-center gap-2">
             <Button size="sm" variant="outline" className="gap-1.5" disabled={personas.length === 0} onClick={() => { void exportarEventoBloquePdf(personas, opcExport); }}>
@@ -121,7 +121,7 @@ function BloquePersonas({
         {isLoading ? (
           <Skeleton className="h-64 w-full rounded-2xl" />
         ) : personas.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Sin registros en este evento.</p>
+          <p className="text-sm text-muted-foreground">Sin registros en esta campaña.</p>
         ) : (
           <div className="overflow-x-auto">
             {/* Resumen de dónde es quién (madre + satélites) */}
@@ -171,7 +171,7 @@ function BloquePersonas({
   );
 }
 
-// ── Modal de editar evento ───────────────────────────────────────────────────
+// ── Modal de editar campaña ──────────────────────────────────────────────────
 function EditarEventoModal({
   evento,
   abierto,
@@ -198,7 +198,7 @@ function EditarEventoModal({
     const fin = esUnSoloDia ? fechaInicio : fechaFin.trim() === '' ? null : fechaFin;
     try {
       await editar.mutateAsync({ titulo, fechaInicio, fechaFin: fin, descripcion: null, actividades: procesos });
-      toast.success('Evento actualizado.');
+      toast.success('Campaña actualizada.');
       onOpenChange(false);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'No se pudo guardar.');
@@ -209,11 +209,11 @@ function EditarEventoModal({
     <Dialog open={abierto} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Editar evento</DialogTitle>
+          <DialogTitle>Editar campaña</DialogTitle>
         </DialogHeader>
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="e_titulo">Nombre del evento</Label>
+            <Label htmlFor="e_titulo">Nombre de la campaña</Label>
             <Input id="e_titulo" className={CAMPO_ESTILO} value={titulo} onChange={(e) => setTitulo(e.target.value)} />
           </div>
           <label className="flex items-center gap-2 text-sm">
@@ -238,7 +238,7 @@ function EditarEventoModal({
             </div>
           )}
           <div className="flex flex-col gap-2">
-            <Label>Actividades del evento</Label>
+            <Label>Actividades de la campaña</Label>
             {ACTIVIDADES_EVENTO.map((a) => (
               <label key={a.id} className="flex items-center gap-2 text-sm">
                 <Checkbox checked={actividades.includes(a.id)} onCheckedChange={() => toggle(a.id)} />
@@ -272,8 +272,8 @@ export function AfirmacionEventoDetalle() {
     <div className="flex flex-col gap-6">
       <DashboardHero
         icon={Calendar}
-        eyebrow="Evento de Afirmación"
-        title={evento?.titulo || 'Detalle del evento'}
+        eyebrow="Campaña de Afirmación"
+        title={evento?.titulo || 'Detalle de la campaña'}
         subtitle={evento ? `${evento.fecha_inicio}${evento.fecha_fin && evento.fecha_fin !== evento.fecha_inicio ? ` → ${evento.fecha_fin}` : ''}` : ''}
         actions={
           <div className="flex items-center gap-2">
@@ -281,7 +281,7 @@ export function AfirmacionEventoDetalle() {
               onClick={() => navigate(ROUTES.AFIRMACION_EVENTOS)}
               className="gap-2 bg-white text-[#0b2a4a] shadow-sm hover:bg-white/90 border-transparent"
             >
-              <ArrowLeft className="h-4 w-4" /> Volver a eventos
+              <ArrowLeft className="h-4 w-4" /> Volver a campañas
             </Button>
             {evento && (
               <Button onClick={() => setEditarAbierto(true)} className="gap-2 bg-white/15 text-white shadow-sm hover:bg-white/25 border border-white/30">
@@ -301,7 +301,7 @@ export function AfirmacionEventoDetalle() {
           </>
         ) : (
           <>
-            <KpiMosaico label="Personas registradas" icon={Users} color={AZUL} sub="En este evento">
+            <KpiMosaico label="Personas registradas" icon={Users} color={AZUL} sub="En esta campaña">
               {evento?.total_personas ?? 0}
             </KpiMosaico>
             <KpiMosaico label="Colaboradores" icon={UserCheck} color={TEAL} sub="Cargaron gente">
@@ -318,10 +318,10 @@ export function AfirmacionEventoDetalle() {
         <>
           {/* Colaboradores (nombre + red) */}
           <section className="overflow-hidden rounded-2xl border border-border/60 bg-card">
-            <TarjetaHeader icon={UserCheck} color={TEAL} titulo="Colaboradores" descripcion="Quiénes registraron gente en este evento" />
+            <TarjetaHeader icon={UserCheck} color={TEAL} titulo="Colaboradores" descripcion="Quiénes registraron gente en esta campaña" />
             <div className="p-5">
               {colaboradores.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Todavía nadie cargó gente en este evento.</p>
+                <p className="text-sm text-muted-foreground">Todavía nadie cargó gente en esta campaña.</p>
               ) : (
                 <div className="flex flex-col gap-1.5">
                   {colaboradores.map((c) => (
@@ -340,7 +340,7 @@ export function AfirmacionEventoDetalle() {
 
           {/* Tarjetas-botón por bloque */}
           <section className="overflow-hidden rounded-2xl border border-border/60 bg-card">
-            <TarjetaHeader icon={Calendar} color={AZUL} titulo="Actividades del evento" descripcion="Tocá una para ver y exportar sus personas" />
+            <TarjetaHeader icon={Calendar} color={AZUL} titulo="Actividades de la campaña" descripcion="Tocá una para ver y exportar sus personas" />
             <div className="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {isLoading ? (
                 <>

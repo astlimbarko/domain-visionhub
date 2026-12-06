@@ -24,13 +24,13 @@ export function SelectorEventoActivoCompacto({ procesoCodigo }: { procesoCodigo?
   return (
     <div className="flex items-center gap-2 text-sm">
       <Calendar className="h-4 w-4 text-muted-foreground" />
-      <span className="text-muted-foreground">Evento:</span>
+      <span className="text-muted-foreground">Campaña:</span>
       <Select value={eventoId || '__none__'} onValueChange={onChange}>
         <SelectTrigger className="h-8 w-[220px]">
-          <SelectValue placeholder="Sin evento" />
+          <SelectValue placeholder="Sin campaña" />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="__none__">Sin evento (acumulado)</SelectItem>
+          <SelectItem value="__none__">Sin campaña (acumulado)</SelectItem>
           {eventos.map((e) => (
             <SelectItem key={e.id} value={e.id}>
               {e.titulo}

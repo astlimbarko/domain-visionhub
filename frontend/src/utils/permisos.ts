@@ -251,10 +251,10 @@ const RUTAS_LIDER_DEPARTAMENTO: string[] = [
   // rebotaba la navegación directa de vuelta a ROUTES.AFIRMACION -- bug real
   // encontrado en vivo verificando este mismo ticket.
   ROUTES.AFIRMACION_COLABORADORES,
-  // Panel de Eventos de Afirmación (2026-10-07): mismo caso que
+  // Panel de Campañas de Afirmación (2026-10-07): mismo caso que
   // AFIRMACION_COLABORADORES -- el ítem está en el menú (NAV_ITEMS_AFIRMACION)
   // pero sin estas rutas acá el guard de PrivateLayout rebotaba al hacer clic
-  // en "Eventos" (y al abrir el detalle de un evento), dejando la pantalla
+  // en "Campañas" (y al abrir el detalle de una campaña), dejando la pantalla
   // "sin nada". El detalle lleva :eventoId, por eso la plantilla con el param.
   ROUTES.AFIRMACION_EVENTOS,
   ROUTES.AFIRMACION_EVENTOS_DETALLE,
@@ -345,7 +345,7 @@ const CATALOGO_NAV: NavItem[] = [
   { icon: HeartPulse, label: 'RSIL (Afirmación)', path: ROUTES.AFIRMACION_RSIL, color: '#8b7dd8', grupo: 'Dpto. Afirmación' },
   // KAN-488: "Membresía desde 0" para gente nueva captada (verde, distinto del teal de Bautismo).
   { icon: UserPlus, label: 'Form. de Membresía', path: ROUTES.AFIRMACION_MEMBRESIA_NUEVOS, color: '#30d158', grupo: 'Dpto. Afirmación' },
-  { icon: Calendar, label: 'Eventos', path: ROUTES.AFIRMACION_EVENTOS, color: '#0071e3', grupo: 'Dpto. Afirmación' },
+  { icon: Calendar, label: 'Campañas', path: ROUTES.AFIRMACION_EVENTOS, color: '#0071e3', grupo: 'Dpto. Afirmación' },
   { icon: Footprints, label: 'Visitas', path: ROUTES.VISITAS, color: '#a2845e' },
   { icon: Wallet, label: 'Finanzas', path: ROUTES.FINANZAS, color: '#00c7be' },
   { icon: Settings, label: 'Panel del Supervisor', path: ROUTES.PANEL_SUPERVISOR, color: '#8e8e93' },
@@ -391,7 +391,7 @@ export const NAV_ITEMS_AFIRMACION: NavItem[] = [
   { icon: HeartPulse, label: 'RSIL', path: ROUTES.AFIRMACION_RSIL, color: '#8b7dd8' },
   // KAN-488: "Membresía desde 0" -- membresía liviana para gente nueva captada.
   { icon: UserPlus, label: 'Form. de Membresía', path: ROUTES.AFIRMACION_MEMBRESIA_NUEVOS, color: '#30d158' },
-  { icon: Calendar, label: 'Eventos', path: ROUTES.AFIRMACION_EVENTOS, color: '#0071e3' },
+  { icon: Calendar, label: 'Campañas', path: ROUTES.AFIRMACION_EVENTOS, color: '#0071e3' },
 ];
 
 // Roles globales de solo lectura (2026-08-02): un item de nav cada uno,

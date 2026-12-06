@@ -20,7 +20,7 @@ import { useEventosAfirmacion, useCrearEventoAfirmacion } from '@/hooks/useAfirm
 import { ACTIVIDADES_EVENTO } from '@/types/afirmacion-eventos.types';
 import type { EventoAfirmacion } from '@/types/afirmacion-eventos.types';
 
-// Etiqueta legible de las actividades que cubre un evento, para la tarjeta.
+// Etiqueta legible de las actividades que cubre una campaña, para la tarjeta.
 const PROCESO_LABEL: Record<string, string> = {
   ALTAR: 'Altar',
   RSIL: 'RSIL',
@@ -137,19 +137,20 @@ export function AfirmacionEventos() {
       <DashboardHero
         icon={Calendar}
         eyebrow="Dpto. Afirmación"
-        title="Eventos de Afirmación"
-        subtitle="Agrupar registros por evento para ver el alcance de cada actividad"
+        title="Campañas de Afirmación"
+        subtitle="Agrupar registros por campaña para ver el alcance de cada actividad"
       />
 
-      {/* Qué son los eventos (pedido del owner 2026-10-08): explicar el para qué
+      {/* Qué son las campañas (pedido del owner 2026-10-08): explicar el para qué
           en la propia pantalla, en lenguaje simple. */}
       <div className="rounded-2xl border border-[#0071E3]/20 bg-[#0071E3]/5 p-4 text-sm text-muted-foreground">
-        <p className="font-medium text-foreground">¿Para qué sirven los eventos?</p>
+        <p className="font-medium text-foreground">¿Para qué sirven las campañas?</p>
         <p className="mt-1">
-          Un evento es una <span className="font-medium text-foreground">etiqueta</span> para una actividad puntual
-          (por ejemplo un “Bautismo Global”). Cuando registrás personas con un evento activo, quedan agrupadas ahí,
-          y podés ver <span className="font-medium text-foreground">cuánta gente alcanzó esa actividad</span> por
-          separado — sin que se mezcle con el total acumulado de siempre. Así buscás y filtrás mucho más fácil.
+          Una campaña es una <span className="font-medium text-foreground">etiqueta</span> para un período o una
+          actividad puntual (por ejemplo un “Bautismo Global”). Cuando registrás personas con una campaña activa,
+          quedan agrupadas ahí, y podés ver <span className="font-medium text-foreground">cuánta gente alcanzó esa
+          actividad</span> por separado — sin que se mezcle con el total acumulado de siempre. Así buscás y filtrás
+          mucho más fácil.
         </p>
       </div>
 
@@ -162,7 +163,7 @@ export function AfirmacionEventos() {
           className="gap-2 bg-[#0071E3] text-white shadow-sm hover:bg-[#005ec4] focus-visible:ring-[#0071E3]"
         >
           <Plus className="h-4 w-4" />
-          Crear evento
+          Crear campaña
         </Button>
       </div>
 
@@ -174,14 +175,14 @@ export function AfirmacionEventos() {
         </div>
       ) : eventos.length === 0 ? (
         <ProximamentePlaceholder
-          titulo="Todavía no hay eventos"
-          descripcion="Creá el primero para empezar a agrupar los registros."
+          titulo="Todavía no hay campañas"
+          descripcion="Creá la primera para empezar a agrupar los registros."
         />
       ) : (
         <div className="flex flex-col gap-6">
           {activos.length > 0 && (
             <section className="overflow-hidden rounded-2xl border border-border/60 bg-card">
-              <TarjetaHeader icon={Calendar} color="#0071e3" titulo="Eventos activos/recientes" descripcion="En curso o próximos" />
+              <TarjetaHeader icon={Calendar} color="#0071e3" titulo="Campañas activas/recientes" descripcion="En curso o próximas" />
               <div className="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {activos.map((evento) => (
                   <EventoCard key={evento.id} evento={evento} onClick={() => navigate(`${ROUTES.AFIRMACION_EVENTOS}/${evento.id}`)} />
@@ -191,7 +192,7 @@ export function AfirmacionEventos() {
           )}
           {pasados.length > 0 && (
             <section className="overflow-hidden rounded-2xl border border-border/60 bg-card">
-              <TarjetaHeader icon={Calendar} color="#8e8e93" titulo="Eventos pasados" descripcion="Ya finalizados" />
+              <TarjetaHeader icon={Calendar} color="#8e8e93" titulo="Campañas pasadas" descripcion="Ya finalizadas" />
               <div className="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {pasados.map((evento) => (
                   <EventoCard key={evento.id} evento={evento} onClick={() => navigate(`${ROUTES.AFIRMACION_EVENTOS}/${evento.id}`)} />
@@ -205,11 +206,11 @@ export function AfirmacionEventos() {
       <Dialog open={modalAbierto} onOpenChange={(o) => { setModalAbierto(o); if (!o) resetForm(); }}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Crear evento</DialogTitle>
+            <DialogTitle>Crear campaña</DialogTitle>
           </DialogHeader>
           <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="titulo">Nombre del evento</Label>
+              <Label htmlFor="titulo">Nombre de la campaña</Label>
               <Input id="titulo" className={CAMPO_ESTILO} value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Ej. Bautismo Global" />
             </div>
             <div className="flex flex-col gap-1.5">
@@ -240,11 +241,11 @@ export function AfirmacionEventos() {
               </div>
             )}
 
-            {/* Actividades que incluye el evento (filtran en qué puertas aparece) */}
+            {/* Actividades que incluye la campaña (filtran en qué puertas aparece) */}
             <div className="flex flex-col gap-2">
-              <Label>Actividades del evento</Label>
+              <Label>Actividades de la campaña</Label>
               <p className="text-[11px] text-muted-foreground -mt-1">
-                El evento solo aparecerá en el selector de las actividades que marques.
+                La campaña solo aparecerá en el selector de las actividades que marques.
               </p>
               {ACTIVIDADES_EVENTO.map((a) => (
                 <label key={a.id} className="flex items-center gap-2 text-sm">
@@ -259,7 +260,7 @@ export function AfirmacionEventos() {
               Cancelar
             </Button>
             <Button type="button" onClick={guardar} disabled={crearEvento.isPending || !puedeGuardar}>
-              {crearEvento.isPending ? 'Creando…' : 'Crear evento'}
+              {crearEvento.isPending ? 'Creando…' : 'Crear campaña'}
             </Button>
           </DialogFooter>
         </DialogContent>
