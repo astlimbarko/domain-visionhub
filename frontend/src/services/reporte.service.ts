@@ -45,20 +45,16 @@ async function obtenerEstadoNcIdSiHaceFalta(visitasNuevas: { acepto_a_cristo?: b
 }
 
 /**
- * NC puesto a mano en el momento del alta -- una decisión humana, no debe
- * depender del conteo automático de visitas (mismo criterio que RE, ver
- * migración 20260923050000). Sin esto, la persona entra como siempre
- * (SIM) y el motor decide después si llega a NC por conteo.
+ * Altar en reporte de Casa de Paz: aplica estado según reglas SSVA (NC_CDP/RE_CDP etc.).
+ * Se ejecuta solo cuando se marcó "Aceptó a Cristo" en el alta desde el reporte.
  */
-async function marcarNuevoConvertidoSiCorresponde(iglesiaId: string, personaId: string, estadoNcId: string | undefined, aceptoACristo: boolean | undefined) {
-  if (!estadoNcId || !aceptoACristo) return;
-  const { error } = await supabase.from('persona_estado').insert({
-    iglesia_id: iglesiaId,
-    persona_id: personaId,
-    estado_id: estadoNcId,
-    fecha_inicio: new Date().toISOString().slice(0, 10),
-    es_automatico: false,
-    motivo: 'Aceptó a Cristo al ser registrado/a en el reporte',
+async function marcarNuevoConvertidoSiCorresponde(iglesiaId: string, personaId: string, _estadoNcId: string | undefined, aceptoACristo: boolean | undefined) {
+  if (!aceptoACristo) return;
+  const { error } = await supabase.rpc('fn_aplicar_estado_altar', {
+    p_persona_id: personaId,
+    p_iglesia_id: iglesiaId,
+    p_contexto: 'CDP',
+    p_fecha: new Date().toISOString().slice(0, 10),
   });
   if (error) throw error;
 }
