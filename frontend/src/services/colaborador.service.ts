@@ -15,11 +15,13 @@ export async function generarCodigoColaborador(
   iglesiaId: string,
   departamentoCodigo: string,
   duracionMinutos: number,
+  campanaId: string | null = null,
 ): Promise<ColaboradorCodigoGenerado> {
   const { data, error } = await supabase.rpc('fn_generar_codigo_colaborador', {
     p_iglesia_id: iglesiaId,
     p_departamento_codigo: departamentoCodigo,
     p_duracion_minutos: duracionMinutos,
+    p_campana_id: campanaId,
   });
   if (error) throw error;
   return data as ColaboradorCodigoGenerado;

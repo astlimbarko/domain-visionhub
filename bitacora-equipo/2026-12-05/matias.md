@@ -11,4 +11,8 @@
 - [x] RPC de Afirmación actualizadas para leer/escribir `campana_afirmacion` (misma firma, sin tocar el frontend del servicio).
 - [x] Renombradas las etiquetas visibles: menú "Campañas", pantalla, modales y selector "Campaña:" en las 4 puertas.
 - [x] Agregada la migración de `/avances` (sin aplicar) para el cambio de nombre.
+- [x] Colaboradores temporales asignados a campañas: al generar el código se puede elegir la campaña y el colaborador queda fijo en ella (no puede cambiarla).
+- [x] El backend fuerza la campaña fija al registrar (Altar/Bautismo/RSIL/Membresía) y al listar el historial del colaborador.
+- [x] El detalle de la campaña muestra el "Equipo asignado" (códigos canjeados) además de quién cargó registros.
+- [x] Agregada la migración de `/avances` (sin aplicar) para colaboradores en campañas.
 - [ ] Falta: aplicar migraciones, probar en vivo con datos reales y sincronizar el ticket de Jira (sin acceso desde la sesión).

@@ -81,6 +81,11 @@ export function ColaboradorFila({ colaborador, iglesiaId, departamentoCodigo, on
         <p className="text-[11px] text-muted-foreground">
           Código {colaborador.codigo} · desde {fmtFechaHora(colaborador.fecha_inicio)} · {colaborador.personas_cargadas} persona{colaborador.personas_cargadas === 1 ? '' : 's'} cargada{colaborador.personas_cargadas === 1 ? '' : 's'}
         </p>
+        {colaborador.campana_titulo && (
+          <p className="text-[11px] text-muted-foreground">
+            Campaña: <span className="font-medium text-foreground/80">{colaborador.campana_titulo}</span>
+          </p>
+        )}
       </div>
 
       <Badge variant={badge.variant}>{badge.label}</Badge>

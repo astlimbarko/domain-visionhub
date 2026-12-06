@@ -32,6 +32,17 @@ export type ColaboradorEvento = {
   cantidad: number;
 };
 
+// Equipo asignado a la campaña (código canjeado para esta campaña).
+export type EquipoCampana = {
+  sesion_id: string;
+  persona_id: string | null;
+  nombre_completo: string;
+  estado: string;
+  fecha_inicio: string;
+  fecha_fin: string;
+  cantidad: number;
+};
+
 // Persona de un bloque dentro del evento (datos principales para la vista
 // rápida y el export).
 export type PersonaBloqueEvento = {

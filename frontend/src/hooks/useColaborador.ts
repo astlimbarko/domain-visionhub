@@ -88,7 +88,8 @@ function useInvalidarColaboradores(iglesiaId: string | undefined, departamentoCo
 export function useGenerarCodigoColaborador(iglesiaId: string | undefined, departamentoCodigo: string) {
   const invalidar = useInvalidarColaboradores(iglesiaId, departamentoCodigo);
   return useMutation({
-    mutationFn: (duracionMinutos: number) => generarCodigoColaborador(iglesiaId as string, departamentoCodigo, duracionMinutos),
+    mutationFn: ({ duracionMinutos, campanaId }: { duracionMinutos: number; campanaId?: string | null }) =>
+      generarCodigoColaborador(iglesiaId as string, departamentoCodigo, duracionMinutos, campanaId ?? null),
     onSuccess: invalidar,
   });
 }
