@@ -77,4 +77,3 @@ BEGIN
 END $assert$;
 SELECT * FROM apoyo_test_resultado ORDER BY prueba;
 ROLLBACK;
-

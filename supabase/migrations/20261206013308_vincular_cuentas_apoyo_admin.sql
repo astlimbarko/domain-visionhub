@@ -36,4 +36,3 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.fn_vincular_cuenta_apoyo(uuid,uuid) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.fn_vincular_cuenta_apoyo(uuid,uuid) TO service_role;
-

@@ -174,4 +174,3 @@ DROP FUNCTION private.fn_cuenta_apoyo_sin_cargo();
 -- Keep private.cuenta_apoyo as provisioning history; this rollback does not
 -- remove people, accounts, memberships, or their links.
 DROP FUNCTION IF EXISTS public.fn_vincular_cuenta_apoyo(uuid,uuid);
-

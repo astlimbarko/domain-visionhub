@@ -220,5 +220,3 @@ CREATE OR REPLACE VIEW public.v_reporte_totales AS
           WHERE r.fecha_eliminacion IS NULL AND NOT r.reunion_no_realizada) base
   WHERE NOT private.fn_cuenta_apoyo_sin_cargo()
   GROUP BY reporte_id, casa_de_paz_id, fecha_reunion, fecha_creacion, estado_carga;
-
-
