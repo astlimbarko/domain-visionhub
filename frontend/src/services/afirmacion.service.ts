@@ -241,6 +241,8 @@ export interface RegistroProcesoAfirmacion {
   invitado_por: string | null;
   /** Red de la Casa de Paz principal de la persona. null si no tiene. */
   red_nombre: string | null;
+  /** Teléfono principal de la persona. */
+  telefono: string | null;
 }
 
 export async function registrarProcesoAfirmacion(

@@ -7,7 +7,7 @@ import type { RegistroProcesoAfirmacion } from '@/services/afirmacion.service';
 
 // Export de la pestaña "Registro" de las puertas (Altar / Bautismo / RSIL).
 // Formato simple = lo que ya muestra la tabla (pedido del owner 2026-10-09).
-const COLUMNAS = ['N°', 'Nombre completo', 'Edad', 'Fecha', 'Hora', 'Colaborador', 'Quién lo invitó', 'Red'];
+const COLUMNAS = ['N°', 'Nombre completo', 'Edad', 'Teléfono', 'Fecha', 'Hora', 'Colaborador', 'Quién lo invitó', 'Red'];
 
 function fechaCorta(iso: string | null): string {
   if (!iso) return '—';
@@ -29,6 +29,7 @@ function aFila(r: RegistroProcesoAfirmacion, i: number): string[] {
     String(i + 1),
     r.nombre_completo,
     r.fecha_nacimiento ? String(calcularEdad(r.fecha_nacimiento)) : '—',
+    r.telefono ?? '—',
     fechaCorta(r.fecha),
     horaDe(r.fecha_creacion),
     r.registrado_por_nombre ?? '—',
@@ -94,7 +95,7 @@ export async function exportarRegistroProcesoXls(registros: RegistroProcesoAfirm
   ];
   const hoja = XLSX.utils.aoa_to_sheet(datos);
   hoja['!cols'] = [
-    { wch: 5 }, { wch: 34 }, { wch: 7 }, { wch: 14 }, { wch: 10 }, { wch: 24 }, { wch: 24 }, { wch: 18 },
+    { wch: 5 }, { wch: 34 }, { wch: 7 }, { wch: 16 }, { wch: 14 }, { wch: 10 }, { wch: 24 }, { wch: 24 }, { wch: 18 },
   ];
   const libro = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(libro, hoja, 'Registro');

@@ -16,6 +16,7 @@
 - [x] El detalle de la campaña muestra el "Equipo asignado" (códigos canjeados) además de quién cargó registros.
 - [x] Agregada la migración de `/avances` (sin aplicar) para colaboradores en campañas.
 - [x] Corregida descarga de Excel en Afirmación (XLSX real) para evitar archivo dañado en Excel.
+- [x] Agregada columna Teléfono en exportes PDF/Excel de registros de Afirmación (y RPC historial con teléfono).
 - [x] Aplicadas en Supabase las migraciones pendientes (filtro fecha, campañas, colaboradores en campañas y avances).
 - [x] Merge de `feat/afirmacion-campanas` a `master` y push; deploy frontend subido por SSH a `public_html`.
 - [ ] Falta: probar en vivo con datos reales y sincronizar el ticket de Jira (sin acceso desde la sesión).
