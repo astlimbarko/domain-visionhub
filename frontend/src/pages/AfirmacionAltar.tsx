@@ -45,6 +45,8 @@ import { SelectorCasaDePaz, DATOS_CASA_DE_PAZ_VACIO, type DatosCasaDePaz } from 
 import { useHistorialProcesoAfirmacion, useRegistrarProcesoAfirmacion } from '@/hooks/useAfirmacion';
 import { EdicionPersonaBasica } from '@/components/afirmacion/EdicionPersonaBasica';
 import { ResumenProcesoAfirmacion } from '@/components/afirmacion/ResumenProcesoAfirmacion';
+import { FiltroFechaRegistro } from '@/components/afirmacion/FiltroFechaRegistro';
+import { filtrarPorFecha, type RangoFechas } from '@/utils/filtro-fechas';
 import type { PersonaBusqueda, PersonaSimilar } from '@/types/casas-de-paz.types';
 
 const ID_TIPO_TELEFONO_CELULAR = '878224d1-afb2-4d67-acbb-5478e00a68fb';
@@ -488,6 +490,7 @@ export function AfirmacionAltar({ iglesiaId, onVolver }: { iglesiaId?: string; o
 function DatosAltar({ iglesiaId, onEditar }: { iglesiaId: string; onEditar: (personaId: string, nombre: string) => void }) {
   const [colaboradorFiltro, setColaboradorFiltro] = useState<string>('TODOS');
   const [busqueda, setBusqueda] = useState('');
+  const [rangoFecha, setRangoFecha] = useState<RangoFechas | null>(null);
   const { data: historialCrudo = [], isLoading } = useHistorialProcesoAfirmacion(
     iglesiaId,
     'ALTAR',
@@ -496,11 +499,16 @@ function DatosAltar({ iglesiaId, onEditar }: { iglesiaId: string; onEditar: (per
 
   // KAN-497 paso 11: busca SOLO entre las personas que ya aparecen en esta
   // pestaña (Altar) -- no en Bautismo, RSIL ni Membresía.
+  const historialPorFecha = useMemo(
+    () => filtrarPorFecha(historialCrudo, rangoFecha),
+    [historialCrudo, rangoFecha],
+  );
+
   const historial = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
-    if (!q) return historialCrudo;
-    return historialCrudo.filter((r) => r.nombre_completo.toLowerCase().includes(q));
-  }, [historialCrudo, busqueda]);
+    if (!q) return historialPorFecha;
+    return historialPorFecha.filter((r) => r.nombre_completo.toLowerCase().includes(q));
+  }, [historialPorFecha, busqueda]);
 
   const colaboradores = useMemo(() => {
     const mapa = new Map<string, string>();
@@ -526,6 +534,7 @@ function DatosAltar({ iglesiaId, onEditar }: { iglesiaId: string; onEditar: (per
         <p className="text-sm text-muted-foreground">
           <span className="font-semibold text-foreground tabular-nums">{historial.length}</span> registro{historial.length === 1 ? '' : 's'} de Altar
         </p>
+        <FiltroFechaRegistro onChange={setRangoFecha} />
         {colaboradores.length > 1 && (
           <Select value={colaboradorFiltro} onValueChange={setColaboradorFiltro}>
             <SelectTrigger className={`w-56 ${CAMPO_ESTILO}`}>
@@ -557,7 +566,7 @@ function DatosAltar({ iglesiaId, onEditar }: { iglesiaId: string; onEditar: (per
         </div>
       ) : historial.length === 0 ? (
         <div className="rounded-2xl border border-border/50 bg-muted/30 px-4 py-10 text-center text-sm text-muted-foreground">
-          Sin resultados para esa búsqueda.
+          {busqueda.trim() ? 'Sin resultados para esa búsqueda.' : 'Sin registros en el rango de fechas elegido.'}
         </div>
       ) : (
         <div className="hidden overflow-x-auto rounded-xl border border-border/60 md:block">

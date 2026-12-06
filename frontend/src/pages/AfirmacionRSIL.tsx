@@ -49,6 +49,8 @@ import { ConfirmarPosibleDuplicadoDialog } from '@/components/shared/ConfirmarPo
 import { useHistorialProcesoAfirmacion, useRegistrarProcesoAfirmacion } from '@/hooks/useAfirmacion';
 import { EdicionPersonaBasica } from '@/components/afirmacion/EdicionPersonaBasica';
 import { ResumenProcesoAfirmacion } from '@/components/afirmacion/ResumenProcesoAfirmacion';
+import { FiltroFechaRegistro } from '@/components/afirmacion/FiltroFechaRegistro';
+import { filtrarPorFecha, type RangoFechas } from '@/utils/filtro-fechas';
 import { AMBAR } from '@/components/dashboard/DashboardUI';
 import type { PersonaBusqueda, PersonaSimilar } from '@/types/casas-de-paz.types';
 import { SelectorEventoActivoCompacto } from '@/components/afirmacion/SelectorEventoActivoCompacto';
@@ -480,6 +482,7 @@ export function AfirmacionRSIL({ iglesiaId, onVolver }: { iglesiaId?: string; on
 function DatosRSIL({ iglesiaId, onEditar }: { iglesiaId: string; onEditar: (personaId: string, nombre: string) => void }) {
   const [colaboradorFiltro, setColaboradorFiltro] = useState<string>('TODOS');
   const [busqueda, setBusqueda] = useState('');
+  const [rangoFecha, setRangoFecha] = useState<RangoFechas | null>(null);
   const { data: historialCrudo = [], isLoading } = useHistorialProcesoAfirmacion(
     iglesiaId,
     'RSIL',
@@ -488,11 +491,16 @@ function DatosRSIL({ iglesiaId, onEditar }: { iglesiaId: string; onEditar: (pers
 
   // KAN-497 paso 11: busca SOLO entre las personas que ya aparecen en esta
   // pestaña (RSIL) -- no en Altar, Bautismo ni Membresía.
+  const historialPorFecha = useMemo(
+    () => filtrarPorFecha(historialCrudo, rangoFecha),
+    [historialCrudo, rangoFecha],
+  );
+
   const historial = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
-    if (!q) return historialCrudo;
-    return historialCrudo.filter((r) => r.nombre_completo.toLowerCase().includes(q));
-  }, [historialCrudo, busqueda]);
+    if (!q) return historialPorFecha;
+    return historialPorFecha.filter((r) => r.nombre_completo.toLowerCase().includes(q));
+  }, [historialPorFecha, busqueda]);
 
   const colaboradores = useMemo(() => {
     const mapa = new Map<string, string>();
@@ -518,6 +526,7 @@ function DatosRSIL({ iglesiaId, onEditar }: { iglesiaId: string; onEditar: (pers
         <p className="text-sm text-muted-foreground">
           <span className="font-semibold text-foreground tabular-nums">{historial.length}</span> registro{historial.length === 1 ? '' : 's'} de RSIL
         </p>
+        <FiltroFechaRegistro onChange={setRangoFecha} />
         {colaboradores.length > 1 && (
           <Select value={colaboradorFiltro} onValueChange={setColaboradorFiltro}>
             <SelectTrigger className={`w-56 ${CAMPO_ESTILO}`}>
@@ -549,7 +558,7 @@ function DatosRSIL({ iglesiaId, onEditar }: { iglesiaId: string; onEditar: (pers
         </div>
       ) : historial.length === 0 ? (
         <div className="rounded-2xl border border-border/50 bg-muted/30 px-4 py-10 text-center text-sm text-muted-foreground">
-          Sin resultados para esa búsqueda.
+          {busqueda.trim() ? 'Sin resultados para esa búsqueda.' : 'Sin registros en el rango de fechas elegido.'}
         </div>
       ) : (
         <div className="hidden overflow-x-auto rounded-xl border border-border/60 md:block">

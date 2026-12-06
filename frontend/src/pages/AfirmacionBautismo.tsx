@@ -45,6 +45,8 @@ import { useHistorialProcesoAfirmacion, useRegistrarProcesoAfirmacion } from '@/
 import { EdicionPersonaBasica } from '@/components/afirmacion/EdicionPersonaBasica';
 import { ResumenProcesoAfirmacion } from '@/components/afirmacion/ResumenProcesoAfirmacion';
 import { IndicadorCruceProceso } from '@/components/afirmacion/IndicadorCruceProceso';
+import { FiltroFechaRegistro } from '@/components/afirmacion/FiltroFechaRegistro';
+import { filtrarPorFecha, type RangoFechas } from '@/utils/filtro-fechas';
 import { AMBAR } from '@/components/dashboard/DashboardUI';
 import type { PersonaBusqueda, PersonaSimilar } from '@/types/casas-de-paz.types';
 import { SelectorEventoActivoCompacto } from '@/components/afirmacion/SelectorEventoActivoCompacto';
@@ -505,6 +507,7 @@ export function AfirmacionBautismo({ iglesiaId, onVolver }: { iglesiaId?: string
 function DatosBautismo({ iglesiaId, onEditar }: { iglesiaId: string; onEditar: (personaId: string, nombre: string) => void }) {
   const [colaboradorFiltro, setColaboradorFiltro] = useState<string>('TODOS');
   const [busqueda, setBusqueda] = useState('');
+  const [rangoFecha, setRangoFecha] = useState<RangoFechas | null>(null);
   const { data: historialCrudo = [], isLoading } = useHistorialProcesoAfirmacion(
     iglesiaId,
     'BAUTISMO',
@@ -524,11 +527,16 @@ function DatosBautismo({ iglesiaId, onEditar }: { iglesiaId: string; onEditar: (
   // pestaña (Bautismo) -- no en Altar, RSIL ni Membresía. Cada módulo busca
   // en su propia lista, mismo criterio que la pestaña "Registro" de
   // Membresía (RegistroMembresiaNuevos.tsx).
+  const historialPorFecha = useMemo(
+    () => filtrarPorFecha(historialCrudo, rangoFecha),
+    [historialCrudo, rangoFecha],
+  );
+
   const historial = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
-    if (!q) return historialCrudo;
-    return historialCrudo.filter((r) => r.nombre_completo.toLowerCase().includes(q));
-  }, [historialCrudo, busqueda]);
+    if (!q) return historialPorFecha;
+    return historialPorFecha.filter((r) => r.nombre_completo.toLowerCase().includes(q));
+  }, [historialPorFecha, busqueda]);
 
   const colaboradores = useMemo(() => {
     const mapa = new Map<string, string>();
@@ -554,6 +562,7 @@ function DatosBautismo({ iglesiaId, onEditar }: { iglesiaId: string; onEditar: (
         <p className="text-sm text-muted-foreground">
           <span className="font-semibold text-foreground tabular-nums">{historial.length}</span> registro{historial.length === 1 ? '' : 's'} de Bautismo
         </p>
+        <FiltroFechaRegistro onChange={setRangoFecha} />
         {colaboradores.length > 1 && (
           <Select value={colaboradorFiltro} onValueChange={setColaboradorFiltro}>
             <SelectTrigger className={`w-56 ${CAMPO_ESTILO}`}>
@@ -585,7 +594,7 @@ function DatosBautismo({ iglesiaId, onEditar }: { iglesiaId: string; onEditar: (
         </div>
       ) : historial.length === 0 ? (
         <div className="rounded-2xl border border-border/50 bg-muted/30 px-4 py-10 text-center text-sm text-muted-foreground">
-          Sin resultados para esa búsqueda.
+          {busqueda.trim() ? 'Sin resultados para esa búsqueda.' : 'Sin registros en el rango de fechas elegido.'}
         </div>
       ) : (
         <div className="hidden overflow-x-auto rounded-xl border border-border/60 md:block">

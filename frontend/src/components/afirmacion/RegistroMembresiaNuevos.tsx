@@ -11,6 +11,8 @@ import { EliminarRegistroProceso } from '@/components/afirmacion/EliminarRegistr
 import { IndicadorCruceProceso } from '@/components/afirmacion/IndicadorCruceProceso';
 import { ResumenProcesoAfirmacion } from '@/components/afirmacion/ResumenProcesoAfirmacion';
 import { ExportRegistroBotones } from '@/components/afirmacion/ExportRegistroBotones';
+import { FiltroFechaRegistro } from '@/components/afirmacion/FiltroFechaRegistro';
+import { filtrarPorFecha, type RangoFechas } from '@/utils/filtro-fechas';
 import { useFichaPersonaStore } from '@/store/ficha-persona.store';
 
 interface Props {
@@ -31,6 +33,7 @@ interface Props {
 export function RegistroMembresiaNuevos({ iglesiaId, onEditar }: Props) {
   const [colaboradorFiltro, setColaboradorFiltro] = useState<string>('TODOS');
   const [busqueda, setBusqueda] = useState('');
+  const [rangoFecha, setRangoFecha] = useState<RangoFechas | null>(null);
   const { data: registrosCrudo = [], isLoading } = useHistorialProcesoAfirmacion(
     iglesiaId,
     'MEMBRESIA_NUEVOS',
@@ -41,11 +44,16 @@ export function RegistroMembresiaNuevos({ iglesiaId, onEditar }: Props) {
   const abrirFicha = useFichaPersonaStore((s) => s.abrir);
   const abrirPersona = (id: string) => (onEditar ? onEditar(id) : abrirFicha(id, { permitirEdicionExtra: true }));
 
+  const registrosPorFecha = useMemo(
+    () => filtrarPorFecha(registrosCrudo, rangoFecha),
+    [registrosCrudo, rangoFecha],
+  );
+
   const registros = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
-    if (!q) return registrosCrudo;
-    return registrosCrudo.filter((r) => r.nombre_completo.toLowerCase().includes(q));
-  }, [registrosCrudo, busqueda]);
+    if (!q) return registrosPorFecha;
+    return registrosPorFecha.filter((r) => r.nombre_completo.toLowerCase().includes(q));
+  }, [registrosPorFecha, busqueda]);
 
   const colaboradores = useMemo(() => {
     const mapa = new Map<string, string>();
@@ -72,6 +80,7 @@ export function RegistroMembresiaNuevos({ iglesiaId, onEditar }: Props) {
           <span className="font-semibold text-foreground tabular-nums">{registros.length}</span> registro{registros.length === 1 ? '' : 's'} de Membresía
         </p>
         <div className="flex flex-wrap items-center gap-2">
+          <FiltroFechaRegistro onChange={setRangoFecha} />
           {colaboradores.length > 1 && (
             <Select value={colaboradorFiltro} onValueChange={setColaboradorFiltro}>
               <SelectTrigger className={`w-56 ${CAMPO_ESTILO}`}>
@@ -104,7 +113,7 @@ export function RegistroMembresiaNuevos({ iglesiaId, onEditar }: Props) {
         </div>
       ) : registros.length === 0 ? (
         <div className="rounded-2xl border border-border/50 bg-muted/30 px-4 py-10 text-center text-sm text-muted-foreground">
-          Sin resultados para esa búsqueda.
+          {busqueda.trim() ? 'Sin resultados para esa búsqueda.' : 'Sin registros en el rango de fechas elegido.'}
         </div>
       ) : (
         <div className="hidden overflow-x-auto rounded-xl border border-border/60 md:block">
