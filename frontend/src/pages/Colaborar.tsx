@@ -16,7 +16,7 @@
  * Cada colaboración tiene botón "volver al portal". El colaborador ve en los
  * listados solo lo que él registró (ya resuelto en Altar por RPC).
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -44,6 +44,7 @@ import { ROUTES } from '@/utils/constants';
 import { useMiColaboracionActiva, useRedimirCodigoColaborador } from '@/hooks/useColaborador';
 import { useCuentaRegresiva } from '@/hooks/useCuentaRegresiva';
 import { DEPARTAMENTO_META } from '@/utils/departamentos';
+import { useEventoAfirmacionActivo } from '@/stores/useEventoAfirmacionActivo';
 import { AfirmacionAltar } from '@/pages/AfirmacionAltar';
 // harness/24: Bautismo, clon de Altar embebido en el portal (Req 7).
 import { AfirmacionBautismo } from '@/pages/AfirmacionBautismo';
@@ -256,6 +257,19 @@ function PortalColaborar({ colaboracion }: { colaboracion: MiColaboracionActiva 
 
   const [departamentoAbierto, setDepartamentoAbierto] = useState<string | null>(null);
   const [colaboracionAbierta, setColaboracionAbierta] = useState<string | null>(null);
+  const setEventoFijo = useEventoAfirmacionActivo((s) => s.setEventoFijo);
+  const limpiarFijo = useEventoAfirmacionActivo((s) => s.limpiarFijo);
+
+  // Campaña fija: el líder la eligió al generar el código. Se fuerza en el
+  // store para que el selector quede bloqueado y los registros se tagueen.
+  useEffect(() => {
+    if (colaboracion.campana_id) {
+      setEventoFijo(colaboracion.campana_id, colaboracion.campana_titulo);
+    } else {
+      limpiarFijo();
+    }
+    return () => limpiarFijo();
+  }, [colaboracion.campana_id, colaboracion.campana_titulo, setEventoFijo, limpiarFijo]);
 
   // Nivel 3: pantalla del proceso (hoy solo Altar). Aviso arriba + Altar
   // top-aligned -- Altar es alto y trae su propio centrado interno.
@@ -344,6 +358,12 @@ function PortalColaborar({ colaboracion }: { colaboracion: MiColaboracionActiva 
         <div className="text-center">
           <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Tus colaboraciones</h2>
           <p className="text-sm text-muted-foreground sm:text-base">Elegí el área en la que vas a colaborar.</p>
+          {colaboracion.campana_titulo && (
+            <p className="mt-2 text-sm">
+              <span className="text-muted-foreground">Campaña asignada: </span>
+              <span className="font-medium text-foreground">{colaboracion.campana_titulo}</span>
+            </p>
+          )}
         </div>
         <TarjetaDepartamento
           nombre={nombreDep}
@@ -360,6 +380,19 @@ export function Colaborar() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const { data: colaboracion, isLoading } = useMiColaboracionActiva();
   const { texto, vencido } = useCuentaRegresiva(colaboracion?.fecha_fin);
+  const setEventoFijo = useEventoAfirmacionActivo((s) => s.setEventoFijo);
+  const limpiarFijo = useEventoAfirmacionActivo((s) => s.limpiarFijo);
+
+  // Si la colaboración activa trae campaña fija, se aplica también acá para
+  // cubrir el estado de carga/pausa; PortalColaborar la refuerza al montar.
+  useEffect(() => {
+    if (colaboracion?.campana_id) {
+      setEventoFijo(colaboracion.campana_id, colaboracion.campana_titulo);
+    } else {
+      limpiarFijo();
+    }
+    return () => limpiarFijo();
+  }, [colaboracion?.campana_id, colaboracion?.campana_titulo, setEventoFijo, limpiarFijo]);
 
   if (!isAuthenticated) {
     return <Navigate to={ROUTES.LOGIN} replace />;

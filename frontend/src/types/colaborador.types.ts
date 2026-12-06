@@ -19,6 +19,8 @@ export interface ColaboradorCodigoGenerado {
   activo: boolean;
   fecha_creacion: string;
   creado_por: string;
+  /** Campaña fija elegida al generar el código (null = sin campaña). */
+  campana_id: string | null;
 }
 
 export interface MiColaboracionActiva {
@@ -29,6 +31,9 @@ export interface MiColaboracionActiva {
   fecha_inicio: string;
   fecha_fin: string;
   estado: ColaboradorEstado;
+  /** Campaña fija del código (null = el colaborador elige la campaña). */
+  campana_id: string | null;
+  campana_titulo: string | null;
 }
 
 export interface ColaboradorHistorialItem {
@@ -47,6 +52,8 @@ export interface ColaboradorListado {
   estado_calculado: ColaboradorEstadoCalculado;
   codigo: string;
   personas_cargadas: number;
+  campana_id: string | null;
+  campana_titulo: string | null;
 }
 
 export interface ColaboradorAuditoriaItem {

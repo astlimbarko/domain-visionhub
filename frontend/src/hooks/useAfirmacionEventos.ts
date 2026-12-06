@@ -6,6 +6,7 @@ import {
   listarTiposEvento,
   obtenerColaboradoresEvento,
   obtenerDetalleEventoAfirmacion,
+  obtenerEquipoCampana,
   obtenerHistorialProcesoConEvento,
   obtenerPersonasBloqueEvento,
 } from '@/services/afirmacion-eventos.service';
@@ -79,6 +80,14 @@ export function useColaboradoresEvento(eventoId: string | null) {
   return useQuery({
     queryKey: ['afirmacion', 'eventos', 'colaboradores', eventoId] as const,
     queryFn: () => obtenerColaboradoresEvento(eventoId as string),
+    enabled: !!eventoId,
+  });
+}
+
+export function useEquipoCampana(eventoId: string | null) {
+  return useQuery({
+    queryKey: ['afirmacion', 'eventos', 'equipo', eventoId] as const,
+    queryFn: () => obtenerEquipoCampana(eventoId as string),
     enabled: !!eventoId,
   });
 }

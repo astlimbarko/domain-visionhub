@@ -82,17 +82,21 @@ export async function exportarRegistroProcesoPdf(registros: RegistroProcesoAfirm
   descargarArchivo(doc.output('blob'), `${nombreArchivo(opciones.proceso)}.pdf`);
 }
 
-export function exportarRegistroProcesoXls(registros: RegistroProcesoAfirmacion[], opciones: { proceso: string }): void {
-  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const th = COLUMNAS.map((c) => `<th style="background:#0071E3;color:#fff;border:1px solid #ccc;padding:4px">${esc(c)}</th>`).join('');
-  const filas = ordenarAlfabetico(registros)
-    .map((r, i) => `<tr>${aFila(r, i).map((v) => `<td style="border:1px solid #ccc;padding:4px">${esc(v)}</td>`).join('')}</tr>`)
-    .join('');
-  const html =
-    `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body>` +
-    `<h3>Registro de ${esc(opciones.proceso)}</h3>` +
-    `<p>Generado: ${esc(fechaLarga(new Date()))} · ${registros.length} personas</p>` +
-    `<table border="1"><thead><tr>${th}</tr></thead><tbody>${filas}</tbody></table></body></html>`;
-  const blob = new Blob(['﻿', html], { type: 'application/vnd.ms-excel' });
-  descargarArchivo(blob, `${nombreArchivo(opciones.proceso)}.xls`);
+export async function exportarRegistroProcesoXls(registros: RegistroProcesoAfirmacion[], opciones: { proceso: string }): Promise<void> {
+  const XLSX = await import('xlsx');
+  const filas = ordenarAlfabetico(registros).map(aFila);
+  const datos = [
+    [`Registro de ${opciones.proceso}`],
+    [`Generado: ${fechaLarga(new Date())} · ${registros.length} personas`],
+    [],
+    COLUMNAS,
+    ...filas,
+  ];
+  const hoja = XLSX.utils.aoa_to_sheet(datos);
+  hoja['!cols'] = [
+    { wch: 5 }, { wch: 34 }, { wch: 7 }, { wch: 14 }, { wch: 10 }, { wch: 24 }, { wch: 24 }, { wch: 18 },
+  ];
+  const libro = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(libro, hoja, 'Registro');
+  XLSX.writeFile(libro, `${nombreArchivo(opciones.proceso)}.xlsx`);
 }

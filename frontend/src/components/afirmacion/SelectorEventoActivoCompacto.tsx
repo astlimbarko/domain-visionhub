@@ -1,4 +1,4 @@
-import { Calendar } from 'lucide-react';
+import { Calendar, Lock } from 'lucide-react';
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useEventosAfirmacion } from '@/hooks/useAfirmacionEventos';
@@ -7,10 +7,29 @@ import { useEventoAfirmacionActivo } from '@/stores/useEventoAfirmacionActivo';
 
 export function SelectorEventoActivoCompacto({ procesoCodigo }: { procesoCodigo?: string }) {
   const iglesiaId = useAuthStore((s) => s.iglesiaActivaId);
-  // Solo eventos activos y que cubran esta puerta (actividad). Sin procesoCodigo
-  // (ej. uso genérico) muestra todos los activos.
-  const { data: eventos = [] } = useEventosAfirmacion(iglesiaId, true, procesoCodigo ?? null);
-  const { eventoId, setEventoActivo } = useEventoAfirmacionActivo();
+  const { eventoId, titulo, fijo, setEventoActivo } = useEventoAfirmacionActivo();
+  // Solo campañas activas y que cubran esta puerta (actividad). Si la campaña
+  // es fija (colaborador temporal), no hace falta listar nada.
+  const { data: eventos = [] } = useEventosAfirmacion(
+    fijo ? null : iglesiaId,
+    true,
+    procesoCodigo ?? null
+  );
+
+  // Campaña fija: el líder la eligió al generar el código, no se puede cambiar.
+  if (fijo) {
+    return (
+      <div className="flex items-center gap-2 text-sm">
+        <Calendar className="h-4 w-4 text-muted-foreground" />
+        <span className="text-muted-foreground">Campaña:</span>
+        <span className="font-medium">{titulo ?? 'Asignada'}</span>
+        <Lock
+          className="h-3.5 w-3.5 text-muted-foreground"
+          aria-label="Campaña fija asignada por el líder"
+        />
+      </div>
+    );
+  }
 
   const onChange = (v: string) => {
     if (v === '__none__') {
@@ -24,13 +43,13 @@ export function SelectorEventoActivoCompacto({ procesoCodigo }: { procesoCodigo?
   return (
     <div className="flex items-center gap-2 text-sm">
       <Calendar className="h-4 w-4 text-muted-foreground" />
-      <span className="text-muted-foreground">Evento:</span>
+      <span className="text-muted-foreground">Campaña:</span>
       <Select value={eventoId || '__none__'} onValueChange={onChange}>
         <SelectTrigger className="h-8 w-[220px]">
-          <SelectValue placeholder="Sin evento" />
+          <SelectValue placeholder="Sin campaña" />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="__none__">Sin evento (acumulado)</SelectItem>
+          <SelectItem value="__none__">Sin campaña (acumulado)</SelectItem>
           {eventos.map((e) => (
             <SelectItem key={e.id} value={e.id}>
               {e.titulo}

@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import type { TipoEvento, EventoAfirmacion, FilaHistorialProcesoConEvento, ColaboradorEvento, PersonaBloqueEvento } from '@/types/afirmacion-eventos.types';
+import type { TipoEvento, EventoAfirmacion, FilaHistorialProcesoConEvento, ColaboradorEvento, PersonaBloqueEvento, EquipoCampana } from '@/types/afirmacion-eventos.types';
 
 export async function listarTiposEvento(): Promise<TipoEvento[]> {
   const { data, error } = await supabase.rpc('fn_afirmacion_tipos_evento');
@@ -64,6 +64,12 @@ export async function obtenerColaboradoresEvento(eventoId: string): Promise<Cola
   const { data, error } = await supabase.rpc('fn_afirmacion_evento_colaboradores', { p_evento_id: eventoId });
   if (error) throw error;
   return (data ?? []) as ColaboradorEvento[];
+}
+
+export async function obtenerEquipoCampana(eventoId: string): Promise<EquipoCampana[]> {
+  const { data, error } = await supabase.rpc('fn_afirmacion_campana_equipo', { p_evento_id: eventoId });
+  if (error) throw error;
+  return (data ?? []) as EquipoCampana[];
 }
 
 export async function obtenerPersonasBloqueEvento(

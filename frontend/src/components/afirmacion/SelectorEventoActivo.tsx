@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Calendar } from 'lucide-react';
+import { Calendar, Lock } from 'lucide-react';
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useEventosAfirmacion } from '@/hooks/useAfirmacionEventos';
@@ -8,13 +8,24 @@ import { useEventoAfirmacionActivo } from '@/stores/useEventoAfirmacionActivo';
 
 export function SelectorEventoActivo() {
   const iglesiaId = useAuthStore((s) => s.iglesiaActivaId);
-  const { data: eventos = [] } = useEventosAfirmacion(iglesiaId, true);
-  const { eventoId, setEventoActivo } = useEventoAfirmacionActivo();
+  const { eventoId, titulo, fijo, setEventoActivo } = useEventoAfirmacionActivo();
+  const { data: eventos = [] } = useEventosAfirmacion(fijo ? null : iglesiaId, true);
   const [value, setValue] = useState(eventoId || '');
 
   useEffect(() => {
     setValue(eventoId || '');
   }, [eventoId]);
+
+  if (fijo) {
+    return (
+      <div className="flex items-center gap-2">
+        <Calendar className="h-4 w-4 text-muted-foreground" />
+        <span className="text-sm text-muted-foreground">Campaña:</span>
+        <span className="text-sm font-medium">{titulo ?? 'Asignada'}</span>
+        <Lock className="h-3.5 w-3.5 text-muted-foreground" aria-label="Campaña fija asignada por el líder" />
+      </div>
+    );
+  }
 
   const onChange = (v: string) => {
     if (v === 'sin-evento') {
@@ -32,10 +43,10 @@ export function SelectorEventoActivo() {
       <Calendar className="h-4 w-4 text-muted-foreground" />
       <Select value={value} onValueChange={onChange}>
         <SelectTrigger className="w-[240px] h-9">
-          <SelectValue placeholder="Sin evento (acumulado)" />
+          <SelectValue placeholder="Sin campaña (acumulado)" />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="sin-evento">Sin evento (acumulado)</SelectItem>
+          <SelectItem value="sin-evento">Sin campaña (acumulado)</SelectItem>
           {eventos.map((e) => (
             <SelectItem key={e.id} value={e.id}>
               {e.titulo}
