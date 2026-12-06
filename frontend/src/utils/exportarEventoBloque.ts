@@ -66,29 +66,25 @@ export async function exportarEventoBloquePdf(
   doc.save(`${nombreArchivo(opciones.evento, opciones.fechaEvento, opciones.bloque)}.pdf`);
 }
 
-/** XLS sin dependencia: tabla HTML servida como application/vnd.ms-excel.
- * Excel la abre como una sola hoja con el nombre del evento arriba. */
-export function exportarEventoBloqueXls(
+/** XLSX real (no HTML disfrazado de .xls, que Excel marca como dañado). */
+export async function exportarEventoBloqueXls(
   personas: PersonaBloqueEvento[],
   opciones: { evento: string; fechaEvento: string; bloque: string }
-): void {
-  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const encabezado = COLUMNAS.map((c) => `<th style="background:#0071E3;color:#fff;border:1px solid #ccc;padding:4px">${esc(c)}</th>`).join('');
-  const filas = ordenarAlfabetico(personas)
-    .map((p, i) => `<tr>${aFila(p, i).map((v) => `<td style="border:1px solid #ccc;padding:4px">${esc(v)}</td>`).join('')}</tr>`)
-    .join('');
-  const html =
-    `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body>` +
-    `<h3>${esc(opciones.evento)} — ${esc(fechaLarga(opciones.fechaEvento))}</h3>` +
-    `<p>Hoja de ${esc(opciones.bloque)} · ${personas.length} personas</p>` +
-    `<table border="1"><thead><tr>${encabezado}</tr></thead><tbody>${filas}</tbody></table></body></html>`;
-  const blob = new Blob(['﻿', html], { type: 'application/vnd.ms-excel' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${nombreArchivo(opciones.evento, opciones.fechaEvento, opciones.bloque)}.xls`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+): Promise<void> {
+  const XLSX = await import('xlsx');
+  const filas = ordenarAlfabetico(personas).map(aFila);
+  const datos = [
+    [`${opciones.evento} — ${fechaLarga(opciones.fechaEvento)}`],
+    [`Hoja de ${opciones.bloque} · ${personas.length} personas`],
+    [],
+    COLUMNAS,
+    ...filas,
+  ];
+  const hoja = XLSX.utils.aoa_to_sheet(datos);
+  hoja['!cols'] = [
+    { wch: 5 }, { wch: 34 }, { wch: 7 }, { wch: 16 }, { wch: 28 }, { wch: 18 }, { wch: 18 },
+  ];
+  const libro = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(libro, hoja, 'Registro');
+  XLSX.writeFile(libro, `${nombreArchivo(opciones.evento, opciones.fechaEvento, opciones.bloque)}.xlsx`);
 }

@@ -15,4 +15,5 @@
 - [x] El backend fuerza la campaña fija al registrar (Altar/Bautismo/RSIL/Membresía) y al listar el historial del colaborador.
 - [x] El detalle de la campaña muestra el "Equipo asignado" (códigos canjeados) además de quién cargó registros.
 - [x] Agregada la migración de `/avances` (sin aplicar) para colaboradores en campañas.
+- [x] Corregida descarga de Excel en Afirmación (XLSX real) para evitar archivo dañado en Excel.
 - [ ] Falta: aplicar migraciones, probar en vivo con datos reales y sincronizar el ticket de Jira (sin acceso desde la sesión).

@@ -109,8 +109,8 @@ function BloquePersonas({
             <Button size="sm" variant="outline" className="gap-1.5" disabled={personas.length === 0} onClick={() => { void exportarEventoBloquePdf(personas, opcExport); }}>
               <FileText className="h-4 w-4" /> PDF
             </Button>
-            <Button size="sm" variant="outline" className="gap-1.5" disabled={personas.length === 0} onClick={() => exportarEventoBloqueXls(personas, opcExport)}>
-              <FileSpreadsheet className="h-4 w-4" /> XLS
+            <Button size="sm" variant="outline" className="gap-1.5" disabled={personas.length === 0} onClick={() => { void exportarEventoBloqueXls(personas, opcExport); }}>
+              <FileSpreadsheet className="h-4 w-4" /> XLSX
             </Button>
             <Button size="sm" variant="ghost" className="gap-1.5" onClick={onVolver}>
               <ArrowLeft className="h-4 w-4" /> Volver

@@ -31,8 +31,8 @@ export function ExportRegistroBotones({ registros, proceso }: { registros: Regis
         <DropdownMenuItem className="gap-2" onClick={() => { void exportarRegistroProcesoPdf(registros, { proceso }); }}>
           <FileText className="h-4 w-4" /> PDF
         </DropdownMenuItem>
-        <DropdownMenuItem className="gap-2" onClick={() => exportarRegistroProcesoXls(registros, { proceso })}>
-          <FileSpreadsheet className="h-4 w-4" /> XLS
+        <DropdownMenuItem className="gap-2" onClick={() => { void exportarRegistroProcesoXls(registros, { proceso }); }}>
+          <FileSpreadsheet className="h-4 w-4" /> XLSX
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
