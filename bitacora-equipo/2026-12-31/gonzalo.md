@@ -33,3 +33,5 @@
 
 - [x] Sincronicé dependencias locales declaradas tras la autorización renovada. Build de producción TypeScript + Vite aprobado; lint sin errores y pruebas 13 x 4 zonas aprobadas. Package.json y lockfile sin cambios. Reporte de consistencia actualizado con advertencias de Vite y límites de validación.
 - [x] Aclaré que la región Canadá no causa el problema; el cálculo del frontend y CURRENT_DATE UTC del backend son puntos distintos. No se requiere migrar infraestructura.
+
+- [x] Commit 88bddc6 subido a origin/fix/afirmacion-v1-fechas-bolivia. PR #153 abierto hacia master: https://github.com/astlimbarko/domain-visionhub/pull/153. Sin merge ni deploy; Matías coordinará el despliegue. Reporte de consistencia incluido en el PR.
