@@ -35,3 +35,11 @@
 - [x] Aclaré que la región Canadá no causa el problema; el cálculo del frontend y CURRENT_DATE UTC del backend son puntos distintos. No se requiere migrar infraestructura.
 
 - [x] Commit 88bddc6 subido a origin/fix/afirmacion-v1-fechas-bolivia. PR #153 abierto hacia master: https://github.com/astlimbarko/domain-visionhub/pull/153. Sin merge ni deploy; Matías coordinará el despliegue. Reporte de consistencia incluido en el PR.
+
+- [x] Completado: Gonzalo autorizó corregir en Supabase la validación de fechas de Altar/Bautismo/RSIL, sin históricos ni Fiesta. Proyecto reconfirmado Centro de Vida, mkgdeunylrmuogrfmdnq, ACTIVE_HEALTHY. Se inspeccionó la RPC vigente y sus permisos; el cambio se limitará a la condición de fecha y conservará CURRENT_DATE para los otros procesos.
+
+- [x] Probé la migración de Supabase en PostgreSQL 17.6 aislado (Docker sin red ni puertos, tmpfs, datos ficticios): 900 casos de RPC aprobados en cuatro zonas y nueve instantes; Fiesta/Membresía conservan CURRENT_DATE. También probé idempotencia, OID/ACL/configuración, persona inexistente, permisos, campaña, fecha/auditoría y llamada SSVA con fixtures.
+- [x] Apliqué la migración afirmacion_v1_validacion_fecha_bolivia en Centro de Vida (mkgdeunylrmuogrfmdnq), versión remota 20270101020053. Solo cambió la condición de validación para ALTAR/BAUTISMO/RSIL; no actualiza filas ni zona global.
+- [x] Verificación real posterior: cuerpo exactamente igual al anterior salvo la condición prevista; OID/ACL/owner/search_path/SECURITY DEFINER y funciones relacionadas intactos. Los 599 registros de persona_proceso_afirmacion existentes al corte 2027-01-01T02:00:40.301296Z conservan conteo y huella completos. 12/12 casos de la condición activa aprobados por consulta sin escrituras (UTC=2027-01-01, Bolivia=2026-12-31). Sin inserciones de prueba en producción.
+
+- [x] Advisors antes/después: mismas categorías/cantidades de seguridad/rendimiento, salud sin avisos. Se preservan avisos preexistentes sin ampliar alcance. Evidencia de integridad y guía de pruebas incluidas en supabase/tests; reporte actualizado para distinguir Supabase aplicado de frontend todavía pendiente de deploy.
