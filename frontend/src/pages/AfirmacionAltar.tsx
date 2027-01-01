@@ -1,3 +1,4 @@
+import { fechaBolivia, horaBolivia } from '@/utils/fecha-bolivia';
 import { SelectorEventoActivoCompacto } from '@/components/afirmacion/SelectorEventoActivoCompacto';
 import { ExportRegistroBotones } from '@/components/afirmacion/ExportRegistroBotones';
 // KAN-481: primer proceso de Afirmacion. Boceto de referencia en
@@ -50,7 +51,7 @@ import { filtrarPorFecha, type RangoFechas } from '@/utils/filtro-fechas';
 import type { PersonaBusqueda, PersonaSimilar } from '@/types/casas-de-paz.types';
 
 const ID_TIPO_TELEFONO_CELULAR = '878224d1-afb2-4d67-acbb-5478e00a68fb';
-const HOY = () => new Date().toISOString().slice(0, 10);
+const HOY = fechaBolivia;
 
 // Marca de agua decorativa: logo oficial de Centro de Vida
 // (frontend/public/logo_centro_de_vida.svg) con opacidad baja en la esquina
@@ -534,7 +535,7 @@ function DatosAltar({ iglesiaId, onEditar }: { iglesiaId: string; onEditar: (per
         <p className="text-sm text-muted-foreground">
           <span className="font-semibold text-foreground tabular-nums">{historial.length}</span> registro{historial.length === 1 ? '' : 's'} de Altar
         </p>
-        <FiltroFechaRegistro onChange={setRangoFecha} />
+        <FiltroFechaRegistro diaBolivia onChange={setRangoFecha} />
         {colaboradores.length > 1 && (
           <Select value={colaboradorFiltro} onValueChange={setColaboradorFiltro}>
             <SelectTrigger className={`w-56 ${CAMPO_ESTILO}`}>
@@ -550,7 +551,7 @@ function DatosAltar({ iglesiaId, onEditar }: { iglesiaId: string; onEditar: (per
             </SelectContent>
           </Select>
         )}
-        <ExportRegistroBotones registros={historial} proceso="Altar" />
+        <ExportRegistroBotones diaBolivia registros={historial} proceso="Altar" />
       </div>
 
       {historialCrudo.length > 0 && (
@@ -593,7 +594,7 @@ function DatosAltar({ iglesiaId, onEditar }: { iglesiaId: string; onEditar: (per
                   <td className="px-3 py-1.5 text-right text-xs text-muted-foreground tabular-nums">{i + 1}</td>
                   <td className="px-3 py-1.5 font-medium">{r.nombre_completo}</td>
                   <td className="px-3 py-1.5 text-right tabular-nums text-muted-foreground">{r.fecha_nacimiento ? calcularEdad(r.fecha_nacimiento) : '—'}</td>
-                  <td className="px-3 py-1.5 tabular-nums">{new Date(`${r.fecha}T00:00:00`).toLocaleDateString('es-BO')} · {new Date(r.fecha_creacion).toLocaleTimeString('es-BO',{hour:'2-digit',minute:'2-digit'})}</td>
+                  <td className="px-3 py-1.5 tabular-nums">{new Date(`${r.fecha}T00:00:00`).toLocaleDateString('es-BO')} · {horaBolivia(r.fecha_creacion)}</td>
                   <td className="px-3 py-1.5 text-muted-foreground">{r.registrado_por_nombre ?? '—'}</td>
                   <td className="px-3 py-1.5 text-muted-foreground">{r.invitado_por ?? '—'}</td>
                   <td className="px-3 py-1.5 text-muted-foreground">{r.red_nombre ?? '—'}</td>
@@ -626,7 +627,7 @@ function DatosAltar({ iglesiaId, onEditar }: { iglesiaId: string; onEditar: (per
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{r.nombre_completo}</p>
                 <p className="text-[11px] text-muted-foreground">
-                  {new Date(`${r.fecha}T00:00:00`).toLocaleDateString('es-BO')} · {new Date(r.fecha_creacion).toLocaleTimeString('es-BO',{hour:'2-digit',minute:'2-digit'})}
+                  {new Date(`${r.fecha}T00:00:00`).toLocaleDateString('es-BO')} · {horaBolivia(r.fecha_creacion)}
                   {r.fecha_nacimiento && ` · ${calcularEdad(r.fecha_nacimiento)} años`}
                   {r.registrado_por_nombre && ` · ${r.registrado_por_nombre}`}
                   {r.invitado_por && ` · invitó: ${r.invitado_por}`}
@@ -639,7 +640,7 @@ function DatosAltar({ iglesiaId, onEditar }: { iglesiaId: string; onEditar: (per
         ))}
       </div>
 
-      <ResumenProcesoAfirmacion registros={historial} etiqueta="Altar" />
+      <ResumenProcesoAfirmacion diaBolivia registros={historial} etiqueta="Altar" />
     </div>
   );
 }

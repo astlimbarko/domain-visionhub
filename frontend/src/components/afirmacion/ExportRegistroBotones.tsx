@@ -12,7 +12,7 @@ import { exportarRegistroProcesoPdf, exportarRegistroProcesoXls } from '@/utils/
 
 /** Botón rojo resaltante "Exportar" con menú desplegable (PDF / XLS) para la
  * pestaña "Registro" de las puertas. Exporta la lista que recibe (ya filtrada). */
-export function ExportRegistroBotones({ registros, proceso }: { registros: RegistroProcesoAfirmacion[]; proceso: string }) {
+export function ExportRegistroBotones({ registros, proceso, diaBolivia = false }: { diaBolivia?: boolean; registros: RegistroProcesoAfirmacion[]; proceso: string }) {
   const vacio = registros.length === 0;
   return (
     <DropdownMenu>
@@ -28,10 +28,10 @@ export function ExportRegistroBotones({ registros, proceso }: { registros: Regis
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem className="gap-2" onClick={() => { void exportarRegistroProcesoPdf(registros, { proceso }); }}>
+        <DropdownMenuItem className="gap-2" onClick={() => { void exportarRegistroProcesoPdf(registros, { proceso, diaBolivia }); }}>
           <FileText className="h-4 w-4" /> PDF
         </DropdownMenuItem>
-        <DropdownMenuItem className="gap-2" onClick={() => { void exportarRegistroProcesoXls(registros, { proceso }); }}>
+        <DropdownMenuItem className="gap-2" onClick={() => { void exportarRegistroProcesoXls(registros, { proceso, diaBolivia }); }}>
           <FileSpreadsheet className="h-4 w-4" /> XLSX
         </DropdownMenuItem>
       </DropdownMenuContent>

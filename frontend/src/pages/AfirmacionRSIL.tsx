@@ -1,3 +1,4 @@
+import { fechaBolivia, horaBolivia } from '@/utils/fecha-bolivia';
 // harness/24: proceso de Afirmación "RSIL" (Retiro de Sanidad Interior).
 // Clon de AfirmacionBautismo.tsx (que a su vez es clon de AfirmacionAltar.tsx,
 // KAN-481) -- mismas 3 pestañas (Buscar / Nuevo / Datos), mismo backend
@@ -57,7 +58,7 @@ import { SelectorEventoActivoCompacto } from '@/components/afirmacion/SelectorEv
 import { ExportRegistroBotones } from '@/components/afirmacion/ExportRegistroBotones';
 
 const ID_TIPO_TELEFONO_CELULAR = '878224d1-afb2-4d67-acbb-5478e00a68fb';
-const HOY = () => new Date().toISOString().slice(0, 10);
+const HOY = fechaBolivia;
 
 // harness/24 Req 8: color suave de RSIL (lavanda), elegido 2026-10-01 por
 // ser el tercer tono distinto de la paleta de procesos -- distinto del
@@ -526,7 +527,7 @@ function DatosRSIL({ iglesiaId, onEditar }: { iglesiaId: string; onEditar: (pers
         <p className="text-sm text-muted-foreground">
           <span className="font-semibold text-foreground tabular-nums">{historial.length}</span> registro{historial.length === 1 ? '' : 's'} de RSIL
         </p>
-        <FiltroFechaRegistro onChange={setRangoFecha} />
+        <FiltroFechaRegistro diaBolivia onChange={setRangoFecha} />
         {colaboradores.length > 1 && (
           <Select value={colaboradorFiltro} onValueChange={setColaboradorFiltro}>
             <SelectTrigger className={`w-56 ${CAMPO_ESTILO}`}>
@@ -542,7 +543,7 @@ function DatosRSIL({ iglesiaId, onEditar }: { iglesiaId: string; onEditar: (pers
             </SelectContent>
           </Select>
         )}
-        <ExportRegistroBotones registros={historial} proceso="RSIL" />
+        <ExportRegistroBotones diaBolivia registros={historial} proceso="RSIL" />
       </div>
 
       {historialCrudo.length > 0 && (
@@ -585,7 +586,7 @@ function DatosRSIL({ iglesiaId, onEditar }: { iglesiaId: string; onEditar: (pers
                   <td className="px-3 py-1.5 text-right text-xs text-muted-foreground tabular-nums">{i + 1}</td>
                   <td className="px-3 py-1.5 font-medium">{r.nombre_completo}</td>
                   <td className="px-3 py-1.5 text-right tabular-nums text-muted-foreground">{r.fecha_nacimiento ? calcularEdad(r.fecha_nacimiento) : '—'}</td>
-                  <td className="px-3 py-1.5 tabular-nums">{new Date(`${r.fecha}T00:00:00`).toLocaleDateString('es-BO')} · {new Date(r.fecha_creacion).toLocaleTimeString('es-BO',{hour:'2-digit',minute:'2-digit'})}</td>
+                  <td className="px-3 py-1.5 tabular-nums">{new Date(`${r.fecha}T00:00:00`).toLocaleDateString('es-BO')} · {horaBolivia(r.fecha_creacion)}</td>
                   <td className="px-3 py-1.5 text-muted-foreground">{r.registrado_por_nombre ?? '—'}</td>
                   <td className="px-3 py-1.5 text-muted-foreground">{r.invitado_por ?? '—'}</td>
                   <td className="px-3 py-1.5 text-muted-foreground">{r.red_nombre ?? '—'}</td>
@@ -618,7 +619,7 @@ function DatosRSIL({ iglesiaId, onEditar }: { iglesiaId: string; onEditar: (pers
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{r.nombre_completo}</p>
                 <p className="text-[11px] text-muted-foreground">
-                  {new Date(`${r.fecha}T00:00:00`).toLocaleDateString('es-BO')} · {new Date(r.fecha_creacion).toLocaleTimeString('es-BO',{hour:'2-digit',minute:'2-digit'})}
+                  {new Date(`${r.fecha}T00:00:00`).toLocaleDateString('es-BO')} · {horaBolivia(r.fecha_creacion)}
                   {r.fecha_nacimiento && ` · ${calcularEdad(r.fecha_nacimiento)} años`}
                   {r.registrado_por_nombre && ` · ${r.registrado_por_nombre}`}
                   {r.invitado_por && ` · invitó: ${r.invitado_por}`}
@@ -631,7 +632,7 @@ function DatosRSIL({ iglesiaId, onEditar }: { iglesiaId: string; onEditar: (pers
         ))}
       </div>
 
-      <ResumenProcesoAfirmacion registros={historial} etiqueta="RSIL" />
+      <ResumenProcesoAfirmacion diaBolivia registros={historial} etiqueta="RSIL" />
     </div>
   );
 }
