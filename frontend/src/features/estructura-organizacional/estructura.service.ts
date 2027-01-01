@@ -673,7 +673,9 @@ export async function buscarPersonasEstructura(
   texto: string,
   // KAN-250: Super Admin puede buscar en todo el SaaS (KAN-151) al designar
   // Pastor/Supervisor -- Lider/Supervisor de Red y Lider de CdP quedan
-  // acotados a la iglesia propia (PanelRedEstructura pasa `false`).
+  // acotados a la sede propia y sus miembros principales vigentes de CdP
+  // del mismo grupo (PanelRedEstructura pasa `false`). La sede de origen de
+  // la ficha puede diferir de la sede de su Casa de Paz actual.
   permitirGlobal = true,
 ): Promise<PersonaOpcionEstructura[]> {
   const { data, error } = await supabase.rpc('fn_buscar_personas', {
