@@ -10,3 +10,6 @@
 - [ ] Aplicación productiva bloqueada por revisión automática: cambio en dos funciones SECURITY DEFINER requiere autorización explícita de Gonzalo para producción inmediata. Se le consultó; no se usaron vías alternativas ni se cambió el esquema real.
 
 - [x] La búsqueda real del constructor por nombre simple Viviana devuelve otras homónimas pero excluye a Viviana Karen Becerra Villarreal; confirma filtro por sede de origen, no ausencia de ficha. Cerré el diálogo de alta sin guardar. Seguimiento de autorización de migración productiva pendiente.
+
+- [x] Rama subida (commit efbfea2) y PR borrador #154 creado hacia master: https://github.com/astlimbarko/domain-visionhub/pull/154. Migración aún NO aplicada. Reporte y pruebas aisladas incluidos. Se retiró el contenedor efímero. Corregí whitespace del archivo de pruebas; sin cambio funcional ni repetición innecesaria de tests.
+- [ ] Pendiente autorización explícita para aplicar la corrección en producción y continuar la prueba/alta real desde frontend. No se guardaron CdP, cargos ni correos; tampoco invitaciones. El rol admin no dispone de pantalla Personas (redirige a Administración por diseño), sin ampliar sus rutas ni intentar eludirlo.

@@ -1,7 +1,7 @@
 -- SOLO ejecutar en contenedor aislado con fixture, nunca en produccion.
 \set ON_ERROR_STOP on
 BEGIN;
-DO $verify$ DECLARE a record;b record; BEGIN 
+DO $verify$ DECLARE a record;b record; BEGIN
  SELECT * INTO b FROM public.test_before WHERE proname='fn_buscar_personas';
  SELECT oid,pg_get_functiondef(oid) AS definition,proacl::text acl,proowner,proconfig,prosecdef INTO a FROM pg_proc WHERE oid=b.oid;
  IF a.definition<>replace(b.definition,$old$WHERE (v_global OR p.iglesia_id = p_iglesia_id)$old$,$new$WHERE (v_global OR (p.iglesia_id = p_iglesia_id OR (
