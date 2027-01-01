@@ -43,3 +43,5 @@
 - [x] Verificación real posterior: cuerpo exactamente igual al anterior salvo la condición prevista; OID/ACL/owner/search_path/SECURITY DEFINER y funciones relacionadas intactos. Los 599 registros de persona_proceso_afirmacion existentes al corte 2027-01-01T02:00:40.301296Z conservan conteo y huella completos. 12/12 casos de la condición activa aprobados por consulta sin escrituras (UTC=2027-01-01, Bolivia=2026-12-31). Sin inserciones de prueba en producción.
 
 - [x] Advisors antes/después: mismas categorías/cantidades de seguridad/rendimiento, salud sin avisos. Se preservan avisos preexistentes sin ampliar alcance. Evidencia de integridad y guía de pruebas incluidas en supabase/tests; reporte actualizado para distinguir Supabase aplicado de frontend todavía pendiente de deploy.
+
+- [x] Commit adcadb2 subido al PR #153, actualizado para incluir frontend y Supabase. Migración SQL, 900 pruebas, evidencia de integridad y reporte incluidos. PR abierto sin merge ni deploy frontend. Se informó que un frontend viejo puede recibir rechazo de fecha UTC nocturna hasta que Matías despliegue el front corregido. Contenedor efímero de pruebas retirado.
