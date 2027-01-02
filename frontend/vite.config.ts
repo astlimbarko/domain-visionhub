@@ -16,7 +16,7 @@ import tailwindcss from '@tailwindcss/vite'
 // numero de PR falso.
 function obtenerVersionApp(): string {
   try {
-    const mensaje = execSync('git log --merges -1 --format=%s', { cwd: __dirname, encoding: 'utf-8' }).trim()
+    const mensaje = execSync('git log --merges --grep="^Merge pull request #" -1 --format=%s', { cwd: __dirname, encoding: 'utf-8' }).trim()
     const match = mensaje.match(/Merge pull request #(\d+)/)
     if (match) return `1.0.${match[1]}`
   } catch {
