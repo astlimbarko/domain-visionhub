@@ -177,8 +177,11 @@ export async function obtenerEstructuraOrganizacional(
         .is('fecha_eliminacion', null),
       supabase
         .from('casa_de_paz_cargo')
-        .select('casa_de_paz_id, persona_id, cargo_id')
-        .eq('iglesia_id', iglesiaId)
+        // La sede actual pertenece a la CdP. Cargos históricos pueden conservar
+        // la sede de origen de la ficha; filtrarlos por ella oculta responsables.
+        // El join limita a las casas de esta sede y mantiene ambas políticas RLS.
+        .select('casa_de_paz_id, persona_id, cargo_id, casa_de_paz!inner(iglesia_id)')
+        .eq('casa_de_paz.iglesia_id', iglesiaId)
         .is('fecha_fin', null)
         .is('fecha_eliminacion', null),
       supabase
@@ -673,7 +676,9 @@ export async function buscarPersonasEstructura(
   texto: string,
   // KAN-250: Super Admin puede buscar en todo el SaaS (KAN-151) al designar
   // Pastor/Supervisor -- Lider/Supervisor de Red y Lider de CdP quedan
-  // acotados a la iglesia propia (PanelRedEstructura pasa `false`).
+  // acotados a la sede propia y sus miembros principales vigentes de CdP
+  // del mismo grupo (PanelRedEstructura pasa `false`). La sede de origen de
+  // la ficha puede diferir de la sede de su Casa de Paz actual.
   permitirGlobal = true,
 ): Promise<PersonaOpcionEstructura[]> {
   const { data, error } = await supabase.rpc('fn_buscar_personas', {
