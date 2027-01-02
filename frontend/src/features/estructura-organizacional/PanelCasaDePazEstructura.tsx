@@ -441,7 +441,7 @@ export function PanelCasaDePazEstructura({ iglesiaId, casaDePaz, colorRed, abrir
                               <RestablecerContrasenaBoton
                                 correo={sub.correo}
                                 entidad={{ cdpId: casaDePaz.id, personaId: sub.id }}
-                                className="relative shrink-0 cursor-pointer text-[11px] font-semibold text-slate-500 before:absolute before:-inset-2 before:content-[''] hover:text-blue-700"
+                                className="relative inline-flex shrink-0 cursor-pointer items-center gap-1 text-[11px] font-semibold text-slate-500 before:absolute before:-inset-2 before:content-[''] hover:text-blue-700"
                               />
                             )
                           ) : (

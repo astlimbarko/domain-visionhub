@@ -177,8 +177,11 @@ export async function obtenerEstructuraOrganizacional(
         .is('fecha_eliminacion', null),
       supabase
         .from('casa_de_paz_cargo')
-        .select('casa_de_paz_id, persona_id, cargo_id')
-        .eq('iglesia_id', iglesiaId)
+        // La sede actual pertenece a la CdP. Cargos históricos pueden conservar
+        // la sede de origen de la ficha; filtrarlos por ella oculta responsables.
+        // El join limita a las casas de esta sede y mantiene ambas políticas RLS.
+        .select('casa_de_paz_id, persona_id, cargo_id, casa_de_paz!inner(iglesia_id)')
+        .eq('casa_de_paz.iglesia_id', iglesiaId)
         .is('fecha_fin', null)
         .is('fecha_eliminacion', null),
       supabase

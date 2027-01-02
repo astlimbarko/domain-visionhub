@@ -51,4 +51,12 @@ Se agregó aviso al seleccionar líder/sublíder sin correo en los diálogos de 
 
 Siete pruebas automatizadas del control de correo aprobadas: formato, ficha con/sin correo, continuación única, cancelación, fallo de lectura y respuestas concurrentes/tardías. TypeScript/Vite compila; lint terminó sin error con advertencias del repositorio. Prueba visual autenticada en 127.0.0.1:5174 completada: Francisco sin correo desde Dar acceso; Viviana sin correo desde selección de sublíder; guardado y continuación correctos; Dar acceso reutiliza el correo ya guardado y crea la cuenta. Consultas de solo lectura confirmaron correos, cuentas confirmadas, bandera de cambio de contraseña, cargos y unicidad de las pertenencias. La prueba se ejecutó con administrador, sin afirmar cobertura visual de todos los roles ni suplir la revisión de RLS para cada uno.
 
+## CdP de Ana María y revisión visual adicional
+
+Gonzalo reportó la tarjeta de Florida 275 como Líder sin asignar y sin sublíder. Los tres cargos vigentes existen: Ana María como líder y anfitriona, Angela Salvatierra Gutierrez como sublíder. Sus filas conservan la sede de origen 4 Anillo. El constructor filtraba casa_de_paz_cargo.iglesia_id por Montero y obtenía cero cargos para esa casa.
+
+La lectura ahora usa un join interno a casa_de_paz y filtra por la sede real de la casa, manteniendo RLS de ambas tablas y los filtros de cargos vigentes/no eliminados. La comprobación de solo lectura dio cero cargos con el filtro anterior y tres con el corregido. No se reasignaron cargos ni se modificaron fichas o registros de esta casa.
+
+Prueba visual con la misma sesión: tras recargar aparecen líder, sublíder y anfitriona en el panel y en la tarjeta. Dirección Florida 275 La Cruz y horario viernes 19:00 siguen visibles. Se guardaron capturas locales de antes/después y del panel Francisco/Viviana, fuera del repositorio por contener información personal. También se corrigió la alineación del ícono de Restablecer contraseña del sublíder. Compilación TypeScript/Vite aprobada después de estos cambios; lint de los dos archivos modificados sin errores, con advertencia preexistente de estado en efecto del panel. No se probó una reasignación real en la casa de Ana María porque sus cargos ya eran correctos.
+
 Jira no se registró: se mantiene la indicación previa de Gonzalo de omitirlo tras rechazos de acceso. PR #154 concentra los cambios para revisión. No hay merge ni deploy de frontend en esta tarea; la migración de búsqueda indicada arriba sí fue aplicada con autorización.
