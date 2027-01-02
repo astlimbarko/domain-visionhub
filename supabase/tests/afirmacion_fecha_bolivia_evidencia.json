@@ -1,0 +1,29 @@
+{
+  "project": {
+    "name": "Centro de Vida",
+    "ref": "mkgdeunylrmuogrfmdnq"
+  },
+  "migration": [
+    {
+      "name": "afirmacion_v1_validacion_fecha_bolivia",
+      "version": "20270101020053"
+    }
+  ],
+  "cutoff": "2027-01-01T02:00:40.301296+00:00",
+  "verification": {
+    "definition_exact": true,
+    "security_unchanged": true,
+    "related_functions_unchanged": true,
+    "existing_rows_unchanged": true,
+    "timezone_unchanged": true
+  },
+  "existing_rows": {
+    "count": 599,
+    "fingerprint": "ce796baf1e25e91d7c44baad5755e91c"
+  },
+  "tests": {
+    "isolated_rpc_matrix": 900,
+    "production_predicate_readonly": 12
+  },
+  "production_test_inserts": 0
+}
