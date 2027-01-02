@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { KeyRound } from 'lucide-react';
 import { toast } from 'sonner';
-import { Input } from '@/components/ui/input';
 import { useDarAccesoPersona } from '@/hooks/useInvitacionLider';
+import { useCorreoParaDesignacion } from '@/hooks/useCorreoParaDesignacion';
 
 /**
  * 2026-10-03: "Dar acceso" a un responsable (líder/sublíder) que YA existe en
@@ -27,8 +27,8 @@ export function BotonDarAcceso({
   className?: string;
 }) {
   const darAcceso = useDarAccesoPersona();
-  const [pidiendoCorreo, setPidiendoCorreo] = useState(false);
-  const [correoNuevo, setCorreoNuevo] = useState('');
+  const [correoListo, setCorreoListo] = useState<string | null>(null);
+  const correoDesignacion = useCorreoParaDesignacion();
 
   function ejecutar(correoFinal: string) {
     darAcceso.mutate(
@@ -36,8 +36,7 @@ export function BotonDarAcceso({
       {
         onSuccess: () => {
           toast.success('Acceso creado. Contraseña: 12345678 (la cambia al entrar).');
-          setPidiendoCorreo(false);
-          setCorreoNuevo('');
+          setCorreoListo(null);
         },
         onError: (e) => toast.error(e instanceof Error ? e.message : 'No se pudo dar acceso'),
       },
@@ -45,36 +44,28 @@ export function BotonDarAcceso({
   }
 
   function manejarClick() {
-    const c = correo?.trim();
-    if (c) {
-      ejecutar(c);
-    } else {
-      setPidiendoCorreo(true);
-    }
+    void correoDesignacion.preparar(
+      { id: personaId, nombre: correo?.trim() || 'La persona seleccionada' },
+      setCorreoListo,
+    );
   }
 
-  if (pidiendoCorreo) {
+  if (correoListo) {
     return (
-      <div className="flex items-center gap-1.5">
-        <Input
-          type="email"
-          autoFocus
-          placeholder="correo@ejemplo.com"
-          value={correoNuevo}
-          onChange={(e) => setCorreoNuevo(e.target.value)}
-          className="h-7 w-44 text-xs"
-        />
+      <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">
+        <span className="max-w-full basis-full truncate text-right text-xs" title={correoListo}>{correoListo}</span>
         <button
           type="button"
-          disabled={darAcceso.isPending || !correoNuevo.trim()}
-          onClick={() => ejecutar(correoNuevo.trim().toLowerCase())}
+          disabled={darAcceso.isPending}
+          onClick={() => ejecutar(correoListo)}
           className="relative shrink-0 cursor-pointer text-[11px] font-semibold text-emerald-700 before:absolute before:-inset-2 before:content-[''] hover:text-emerald-900 disabled:opacity-50"
         >
           {darAcceso.isPending ? 'Creando…' : 'Crear acceso'}
         </button>
         <button
           type="button"
-          onClick={() => { setPidiendoCorreo(false); setCorreoNuevo(''); }}
+          disabled={darAcceso.isPending}
+          onClick={() => { correoDesignacion.cancelar(); setCorreoListo(null); }}
           className="relative shrink-0 cursor-pointer text-[11px] font-semibold text-slate-400 before:absolute before:-inset-2 before:content-[''] hover:text-slate-600"
         >
           Cancelar
@@ -84,9 +75,9 @@ export function BotonDarAcceso({
   }
 
   return (
-    <button type="button" disabled={darAcceso.isPending} onClick={manejarClick} className={className ?? ESTILO_DEFECTO}>
+    <><button type="button" disabled={darAcceso.isPending} onClick={manejarClick} className={className ?? ESTILO_DEFECTO}>
       <KeyRound className="h-3 w-3" />
       {darAcceso.isPending ? 'Creando…' : 'Dar acceso'}
-    </button>
+    </button>{correoDesignacion.dialogo}</>
   );
 }

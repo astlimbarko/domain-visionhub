@@ -1,3 +1,4 @@
+import { useCorreoParaDesignacion } from '@/hooks/useCorreoParaDesignacion';
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import {
@@ -75,6 +76,7 @@ function SelectorPersona({
  * de asignarla después desde el menú "…".
  */
 export function CrearCdpDialog({ open, onOpenChange, redNombre, iglesiaId, creando, onCrear }: Props) {
+  const correoDesignacion = useCorreoParaDesignacion();
   const [lider, setLider] = useState<PersonaBusqueda>();
   const [sublideres, setSublideres] = useState<PersonaBusqueda[]>([]);
   const [anfitrion, setAnfitrion] = useState<PersonaBusqueda>();
@@ -135,7 +137,7 @@ export function CrearCdpDialog({ open, onOpenChange, redNombre, iglesiaId, crean
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(abierto) => { if (!abierto) correoDesignacion.cancelar(); onOpenChange(abierto); }}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle>Nueva Casa de Paz</DialogTitle>
@@ -162,7 +164,7 @@ export function CrearCdpDialog({ open, onOpenChange, redNombre, iglesiaId, crean
               iglesiaId={iglesiaId}
               persona={lider}
               excluirIds={idsOcupados}
-              onSeleccionar={setLider}
+              onSeleccionar={(p) => void correoDesignacion.preparar({ id: p.id, nombre: p.nombre_completo }, () => setLider(p))}
               onQuitar={() => setLider(undefined)}
             />
 
@@ -186,7 +188,7 @@ export function CrearCdpDialog({ open, onOpenChange, redNombre, iglesiaId, crean
                   ))}
                 </div>
               )}
-              <BuscadorPersona iglesiaId={iglesiaId} excluirIds={idsOcupados} onSeleccionar={(p) => setSublideres((prev) => [...prev, p])} />
+              <BuscadorPersona iglesiaId={iglesiaId} excluirIds={idsOcupados} onSeleccionar={(p) => void correoDesignacion.preparar({ id: p.id, nombre: p.nombre_completo }, () => setSublideres((prev) => [...prev, p]))} />
             </div>
 
             <SelectorPersona
@@ -287,6 +289,7 @@ export function CrearCdpDialog({ open, onOpenChange, redNombre, iglesiaId, crean
           </Button>
         </DialogFooter>
       </DialogContent>
+      {correoDesignacion.dialogo}
     </Dialog>
   );
 }

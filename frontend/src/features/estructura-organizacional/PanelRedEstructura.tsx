@@ -1,3 +1,4 @@
+import { useCorreoParaDesignacion } from '@/hooks/useCorreoParaDesignacion';
 import { useEffect, useState } from 'react';
 import { Mail, MoreVertical, Pipette, Search, UserRound, X } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -303,6 +304,7 @@ export function PanelRedEstructura({
   const programarBorradoDefinitivo = useProgramarBorradoDefinitivoRedEstructura(iglesiaId);
   const deshacerBorradoDefinitivo = useDeshacerBorradoDefinitivoRedEstructura(iglesiaId);
 
+  const correoDesignacion = useCorreoParaDesignacion();
   const [nombre, setNombre] = useState(red?.nombre ?? '');
   const [color, setColor] = useState(red?.color && red.color !== '#FFFFFF' ? red.color : PALETA_RED[0]);
   const [otp, setOtp] = useState('');
@@ -979,7 +981,7 @@ export function PanelRedEstructura({
         </DialogContent>
       </Dialog>
 
-      <Dialog open={creandoCdp} onOpenChange={(abierto) => { if (!abierto) { setCreandoCdp(false); setLiderCdpElegido(null); setBusquedaLiderCdp(''); setCiudadCdpId(''); setZonaCdp(''); } }}>
+      <Dialog open={creandoCdp} onOpenChange={(abierto) => { if (!abierto) { correoDesignacion.cancelar(); setCreandoCdp(false); setLiderCdpElegido(null); setBusquedaLiderCdp(''); setCiudadCdpId(''); setZonaCdp(''); } }}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Nueva Casa de Paz</DialogTitle>
@@ -1013,7 +1015,7 @@ export function PanelRedEstructura({
                   <button
                     key={persona.id}
                     type="button"
-                    onClick={() => { setLiderCdpElegido(persona); setBusquedaLiderCdp(''); }}
+                    onClick={() => void correoDesignacion.preparar({ id: persona.id, nombre: persona.nombre }, (correo) => { setLiderCdpElegido({ ...persona, correo }); setBusquedaLiderCdp(''); })}
                     className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-left hover:bg-slate-50"
                   >
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-700"><UserRound className="h-4 w-4" /></span>
@@ -1061,7 +1063,7 @@ export function PanelRedEstructura({
             <div className="flex justify-end gap-2">
               <button
                 type="button"
-                onClick={() => { setCreandoCdp(false); setLiderCdpElegido(null); setBusquedaLiderCdp(''); setCiudadCdpId(''); setZonaCdp(''); setOtp(''); }}
+                onClick={() => { correoDesignacion.cancelar(); setCreandoCdp(false); setLiderCdpElegido(null); setBusquedaLiderCdp(''); setCiudadCdpId(''); setZonaCdp(''); setOtp(''); }}
                 className="h-9 cursor-pointer rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
               >
                 Cancelar
@@ -1192,6 +1194,7 @@ export function PanelRedEstructura({
         otp={otpBorradoDefinitivo}
         onOtpChange={setOtpBorradoDefinitivo}
       />
+      {correoDesignacion.dialogo}
     </>
   );
 }

@@ -1,3 +1,4 @@
+import { fechaBolivia, horaBolivia, ZONA_BOLIVIA } from './fecha-bolivia';
 import { calcularEdad } from './edad';
 import type { RegistroProcesoAfirmacion } from '@/services/afirmacion.service';
 
@@ -16,30 +17,30 @@ function fechaCorta(iso: string | null): string {
 function horaDe(creacion: string): string {
   return new Date(creacion).toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit' });
 }
-function fechaLarga(d: Date): string {
-  return d.toLocaleDateString('es-BO', { day: 'numeric', month: 'long', year: 'numeric' });
+function fechaLarga(d: Date, diaBolivia: boolean): string {
+  return d.toLocaleDateString('es-BO', { day: 'numeric', month: 'long', year: 'numeric', ...(diaBolivia ? { timeZone: ZONA_BOLIVIA } : {}) });
 }
 
 function ordenarAlfabetico(r: RegistroProcesoAfirmacion[]): RegistroProcesoAfirmacion[] {
   return [...r].sort((a, b) => a.nombre_completo.localeCompare(b.nombre_completo, 'es'));
 }
 
-function aFila(r: RegistroProcesoAfirmacion, i: number): string[] {
+function aFila(r: RegistroProcesoAfirmacion, i: number, diaBolivia: boolean): string[] {
   return [
     String(i + 1),
     r.nombre_completo,
     r.fecha_nacimiento ? String(calcularEdad(r.fecha_nacimiento)) : '—',
     r.telefono ?? '—',
     fechaCorta(r.fecha),
-    horaDe(r.fecha_creacion),
+    diaBolivia ? horaBolivia(r.fecha_creacion) : horaDe(r.fecha_creacion),
     r.registrado_por_nombre ?? '—',
     r.invitado_por ?? '—',
     r.red_nombre ?? '—',
   ];
 }
 
-function nombreArchivo(proceso: string): string {
-  const hoy = new Date().toISOString().slice(0, 10);
+function nombreArchivo(proceso: string, diaBolivia: boolean): string {
+  const hoy = diaBolivia ? fechaBolivia() : new Date().toISOString().slice(0, 10);
   const limpio = proceso.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '');
   return `Registro_${limpio}_${hoy}`;
 }
@@ -60,7 +61,7 @@ function descargarArchivo(blob: Blob, nombre: string): void {
   }, 0);
 }
 
-export async function exportarRegistroProcesoPdf(registros: RegistroProcesoAfirmacion[], opciones: { proceso: string }): Promise<void> {
+export async function exportarRegistroProcesoPdf(registros: RegistroProcesoAfirmacion[], opciones: { proceso: string; diaBolivia?: boolean }): Promise<void> {
   const { jsPDF } = await import('jspdf');
   const autoTable = (await import('jspdf-autotable')).default;
   // Landscape: con 8 columnas en vertical quedaba apretado y los nombres largos
@@ -71,24 +72,24 @@ export async function exportarRegistroProcesoPdf(registros: RegistroProcesoAfirm
   doc.text(`Registro de ${opciones.proceso}`, 40, 40);
   doc.setFontSize(10);
   doc.setTextColor(110);
-  doc.text(`Generado: ${fechaLarga(new Date())} · ${registros.length} personas`, 40, 56);
+  doc.text(`Generado: ${fechaLarga(new Date(), opciones.diaBolivia ?? false)} · ${registros.length} personas`, 40, 56);
   autoTable(doc, {
     startY: 70,
     head: [COLUMNAS],
-    body: ordenarAlfabetico(registros).map(aFila),
+    body: ordenarAlfabetico(registros).map((r, i) => aFila(r, i, opciones.diaBolivia ?? false)),
     styles: { fontSize: 9, cellPadding: 3 },
     headStyles: { fillColor: [0, 113, 227] },
     margin: { left: 40, right: 40 },
   });
-  descargarArchivo(doc.output('blob'), `${nombreArchivo(opciones.proceso)}.pdf`);
+  descargarArchivo(doc.output('blob'), `${nombreArchivo(opciones.proceso, opciones.diaBolivia ?? false)}.pdf`);
 }
 
-export async function exportarRegistroProcesoXls(registros: RegistroProcesoAfirmacion[], opciones: { proceso: string }): Promise<void> {
+export async function exportarRegistroProcesoXls(registros: RegistroProcesoAfirmacion[], opciones: { proceso: string; diaBolivia?: boolean }): Promise<void> {
   const XLSX = await import('xlsx');
-  const filas = ordenarAlfabetico(registros).map(aFila);
+  const filas = ordenarAlfabetico(registros).map((r, i) => aFila(r, i, opciones.diaBolivia ?? false));
   const datos = [
     [`Registro de ${opciones.proceso}`],
-    [`Generado: ${fechaLarga(new Date())} · ${registros.length} personas`],
+    [`Generado: ${fechaLarga(new Date(), opciones.diaBolivia ?? false)} · ${registros.length} personas`],
     [],
     COLUMNAS,
     ...filas,
@@ -99,5 +100,5 @@ export async function exportarRegistroProcesoXls(registros: RegistroProcesoAfirm
   ];
   const libro = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(libro, hoja, 'Registro');
-  XLSX.writeFile(libro, `${nombreArchivo(opciones.proceso)}.xlsx`);
+  XLSX.writeFile(libro, `${nombreArchivo(opciones.proceso, opciones.diaBolivia ?? false)}.xlsx`);
 }

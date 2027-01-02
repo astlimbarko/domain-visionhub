@@ -1,3 +1,4 @@
+import { rangoBolivia } from '@/utils/fecha-bolivia';
 // Filtro de fecha compartido por las pestañas "Registro" de las puertas de
 // Afirmación (Altar, RSIL, Bautismo y Membresía Nuevos). Filtra sobre el campo
 // `fecha` de cada registro (la fecha con la que se registró en el proceso, no
@@ -34,7 +35,8 @@ function fechaLocalISO(dias = 0): string {
   return aISO(d);
 }
 
-function rangoDePreset(preset: PresetFecha): RangoFechas | null {
+function rangoDePreset(preset: PresetFecha, diaBolivia: boolean): RangoFechas | null {
+  if (diaBolivia) return rangoBolivia(preset);
   switch (preset) {
     case 'HOY': {
       const hoy = fechaLocalISO();
@@ -62,7 +64,9 @@ function rangoDePreset(preset: PresetFecha): RangoFechas | null {
  * rango elegido (o `null` cuando es "Todas las fechas"). */
 export function FiltroFechaRegistro({
   onChange,
+  diaBolivia = false,
 }: {
+  diaBolivia?: boolean;
   onChange: (rango: RangoFechas | null) => void;
 }) {
   const [preset, setPreset] = useState<PresetFecha>('TODO');
@@ -81,7 +85,7 @@ export function FiltroFechaRegistro({
       return;
     }
 
-    const rango = rangoDePreset(p);
+    const rango = rangoDePreset(p, diaBolivia);
     onChange(rango);
     setDesde(rango?.desde ?? '');
     setHasta(rango?.hasta ?? '');

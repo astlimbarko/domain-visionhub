@@ -1,3 +1,4 @@
+import { fechaBolivia, horaBolivia } from '@/utils/fecha-bolivia';
 // harness/24: proceso de Afirmación "Bautismo". Clon de AfirmacionAltar.tsx
 // (KAN-481) -- mismas 3 pestañas (Buscar / Nuevo / Datos), mismo backend
 // genérico de procesos (fn_afirmacion_*_proceso), mismo form de alta liviano
@@ -53,7 +54,7 @@ import { SelectorEventoActivoCompacto } from '@/components/afirmacion/SelectorEv
 import { ExportRegistroBotones } from '@/components/afirmacion/ExportRegistroBotones';
 
 const ID_TIPO_TELEFONO_CELULAR = '878224d1-afb2-4d67-acbb-5478e00a68fb';
-const HOY = () => new Date().toISOString().slice(0, 10);
+const HOY = fechaBolivia;
 
 // harness/24 open-questions #2: color suave de Bautismo, confirmado por el
 // owner 2026-10-01. Distinto del azul #0071E3 de Altar para diferenciar cada
@@ -562,7 +563,7 @@ function DatosBautismo({ iglesiaId, onEditar }: { iglesiaId: string; onEditar: (
         <p className="text-sm text-muted-foreground">
           <span className="font-semibold text-foreground tabular-nums">{historial.length}</span> registro{historial.length === 1 ? '' : 's'} de Bautismo
         </p>
-        <FiltroFechaRegistro onChange={setRangoFecha} />
+        <FiltroFechaRegistro diaBolivia onChange={setRangoFecha} />
         {colaboradores.length > 1 && (
           <Select value={colaboradorFiltro} onValueChange={setColaboradorFiltro}>
             <SelectTrigger className={`w-56 ${CAMPO_ESTILO}`}>
@@ -578,7 +579,7 @@ function DatosBautismo({ iglesiaId, onEditar }: { iglesiaId: string; onEditar: (
             </SelectContent>
           </Select>
         )}
-        <ExportRegistroBotones registros={historial} proceso="Bautismo" />
+        <ExportRegistroBotones diaBolivia registros={historial} proceso="Bautismo" />
       </div>
 
       {historialCrudo.length > 0 && (
@@ -622,7 +623,7 @@ function DatosBautismo({ iglesiaId, onEditar }: { iglesiaId: string; onEditar: (
                   <td className="px-3 py-1.5 text-right text-xs text-muted-foreground tabular-nums">{i + 1}</td>
                   <td className="px-3 py-1.5 font-medium">{r.nombre_completo}</td>
                   <td className="px-3 py-1.5 text-right tabular-nums text-muted-foreground">{r.fecha_nacimiento ? calcularEdad(r.fecha_nacimiento) : '—'}</td>
-                  <td className="px-3 py-1.5 tabular-nums">{new Date(`${r.fecha}T00:00:00`).toLocaleDateString('es-BO')} · {new Date(r.fecha_creacion).toLocaleTimeString('es-BO',{hour:'2-digit',minute:'2-digit'})}</td>
+                  <td className="px-3 py-1.5 tabular-nums">{new Date(`${r.fecha}T00:00:00`).toLocaleDateString('es-BO')} · {horaBolivia(r.fecha_creacion)}</td>
                   <td className="px-3 py-1.5 text-muted-foreground">{r.registrado_por_nombre ?? '—'}</td>
                   <td className="px-3 py-1.5 text-center"><IndicadorCruceProceso presente={conMembresia.has(r.persona_id)} /></td>
                   <td className="px-3 py-1.5 text-muted-foreground">{r.invitado_por ?? '—'}</td>
@@ -671,7 +672,7 @@ function DatosBautismo({ iglesiaId, onEditar }: { iglesiaId: string; onEditar: (
         ))}
       </div>
 
-      <ResumenProcesoAfirmacion
+      <ResumenProcesoAfirmacion diaBolivia
         registros={historial}
         etiqueta="Bautismo"
         extra={`Con membresía registrada: ${historial.filter((r) => conMembresia.has(r.persona_id)).length} de ${historial.length}.`}
