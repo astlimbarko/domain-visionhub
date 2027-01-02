@@ -76,6 +76,7 @@ interface Props<T extends CamposMembresiaValues> {
   gradoNoAplica: boolean | undefined;
   telefonoPaisActual: string | undefined;
   setValue: UseFormSetValue<T>;
+  soloDatosPersonales?: boolean;
 }
 
 export function CamposMembresiaFields<T extends CamposMembresiaValues>({
@@ -89,6 +90,7 @@ export function CamposMembresiaFields<T extends CamposMembresiaValues>({
   gradoNoAplica,
   telefonoPaisActual,
   setValue,
+  soloDatosPersonales = false,
 }: Props<T>) {
   const { t } = useTranslation();
   // KAN-492: mismo criterio que DatosBasicosPersonaFields -- si el prefijo
@@ -233,6 +235,7 @@ export function CamposMembresiaFields<T extends CamposMembresiaValues>({
         </div>
       </div>
 
+      {!soloDatosPersonales && <>
       <div className="flex flex-col gap-1">
         <Label>{t('registroPublico.campos.estadoCivil')}</Label>
         <Select
@@ -314,6 +317,7 @@ export function CamposMembresiaFields<T extends CamposMembresiaValues>({
           </label>
         )}
       </div>
+      </>}
     </div>
   );
 }

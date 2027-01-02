@@ -61,3 +61,9 @@ pestaña "Casas de Paz" en el frontend de Afirmación).
 Mismo estándar que el resto del proyecto: build/typecheck limpio,
 prueba real end-to-end (no solo revisión de código) antes de mover
 cualquiera de estos 4 tickets más allá de "En revisión".
+
+## Depuración · Aceptación de regularización
+
+- [ ] Probar con formularios ficticios una coincidencia clara, una identidad ambigua y una ficha ya regularizada.
+- [ ] Confirmar que los campos vacíos no sobrescriban datos y que cada decisión conserve el vínculo al formulario original.
+- [ ] Acordar el piloto y el retiro del formulario anterior tras revisar sus pendientes y los criterios de conservación.

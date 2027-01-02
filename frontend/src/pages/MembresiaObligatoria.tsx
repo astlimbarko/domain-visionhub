@@ -95,13 +95,19 @@ function construirEsquema(obligatorios: MembresiaIncompleta['campos_obligatorios
 // permite avisar CUAL campo/pagina falta y volver ahi automaticamente.
 const PAGINA_POR_CAMPO: Record<string, { indice: number; etiqueta: string; pagina: string }> = {
   primer_nombre: { indice: 0, etiqueta: 'Primer nombre', pagina: 'Tu nombre' },
+  segundo_nombre: { indice: 0, etiqueta: 'Segundo nombre', pagina: 'Tu nombre' },
+  segundo_apellido: { indice: 0, etiqueta: 'Segundo apellido', pagina: 'Tu nombre' },
   primer_apellido: { indice: 0, etiqueta: 'Primer apellido', pagina: 'Tu nombre' },
   sexo: { indice: 0, etiqueta: 'Sexo', pagina: 'Tu nombre' },
   fecha_nacimiento: { indice: 1, etiqueta: 'Fecha de nacimiento', pagina: 'Datos personales' },
   ci: { indice: 1, etiqueta: 'CI', pagina: 'Datos personales' },
+  telefono_pais: { indice: 1, etiqueta: 'País del teléfono', pagina: 'Datos personales' },
+  telefono_no_aplica: { indice: 1, etiqueta: 'Teléfono', pagina: 'Datos personales' },
   telefono_numero: { indice: 1, etiqueta: 'Teléfono', pagina: 'Datos personales' },
   estado_civil: { indice: 2, etiqueta: 'Estado civil', pagina: 'Datos generales' },
   ocupacion: { indice: 2, etiqueta: 'Ocupación', pagina: 'Datos generales' },
+  ocupacion_no_aplica: { indice: 2, etiqueta: 'Ocupación', pagina: 'Datos generales' },
+  grado_instruccion_no_aplica: { indice: 2, etiqueta: 'Grado de instrucción', pagina: 'Datos generales' },
   grado_instruccion: { indice: 2, etiqueta: 'Grado de instrucción', pagina: 'Datos generales' },
 };
 
@@ -182,6 +188,11 @@ export function MembresiaObligatoria({ invitacion }: Props) {
   type FormValues = z.infer<typeof esquema>;
 
   const datosGuardados = invitacion.datos_guardados ?? undefined;
+  // Las fichas existentes pueden traer campos sin declarar como null desde Supabase.
+  // React Hook Form y el esquema representan esos campos como ausentes.
+  const valoresIniciales = Object.fromEntries(
+    Object.entries(datosGuardados ?? {}).filter(([, valor]) => valor !== null)
+  ) as Partial<FormValues>;
 
   const {
     register,
@@ -193,7 +204,7 @@ export function MembresiaObligatoria({ invitacion }: Props) {
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(esquema),
-    defaultValues: datosGuardados as Partial<FormValues> | undefined,
+    defaultValues: valoresIniciales,
   });
 
   const [extendido, setExtendido] = useState<DatosMembresiaExtendida>(() =>
@@ -272,6 +283,9 @@ export function MembresiaObligatoria({ invitacion }: Props) {
       const mensaje = typeof error?.message === 'string' ? error.message : '';
       if (mensaje.includes('uq_persona_ci') || mensaje.includes('duplicate key')) {
         toast.error('Ya existe una persona con ese CI');
+      } else if (mensaje.includes('MEMBRESIA_REQUIERE_BAUTISMO')) {
+        toast.error('Para completar la membresía, registra el bautismo en «Mentor y Bautismo» si corresponde.');
+        formularioRef.current?.irA(5);
       } else {
         toast.error('No se pudo completar la membresía');
       }
@@ -286,9 +300,10 @@ export function MembresiaObligatoria({ invitacion }: Props) {
   function onSubmitInvalido(errores: FieldErrors<FormValues>) {
     const faltantes = Object.keys(errores)
       .map((clave) => PAGINA_POR_CAMPO[clave])
-      .filter((f): f is (typeof PAGINA_POR_CAMPO)[string] => !!f);
+      .filter((campo): campo is (typeof PAGINA_POR_CAMPO)[string] => !!campo);
     if (faltantes.length === 0) {
-      toast.error('Hay datos incompletos en una página anterior, revisá el formulario');
+      toast.error('No pudimos validar el formulario. Revisa la primera página e intenta nuevamente.');
+      formularioRef.current?.irA(0);
       return;
     }
     const primeraPagina = faltantes.reduce((min, f) => (f.indice < min.indice ? f : min));

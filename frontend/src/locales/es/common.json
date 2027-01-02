@@ -38,7 +38,8 @@
     "enviar": "Completar registro",
     "exito": {
       "titulo": "¡Registro completado!",
-      "mensaje": "{{nombre}} quedó registrado en {{casaDePaz}}."
+      "mensaje": "{{nombre}} quedó registrado en {{casaDePaz}}.",
+      "datosPersonales": "{{nombre}}, guardamos tus datos y te vinculamos a {{casaDePaz}}. Podrás completar tu membresía después del bautismo."
     },
     "noDisponible": {
       "titulo": "Enlace no disponible",

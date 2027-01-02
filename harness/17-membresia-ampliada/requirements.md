@@ -120,3 +120,10 @@ implícito de KAN-126, sin nombre propio hasta ahora en el sistema).
 - `implementation-plan.md` — qué se hizo en esta sesión (nada de código de
   este cluster; solo la especificación) y el orden recomendado para
   implementarlo cuando las preguntas se resuelvan.
+
+
+## Depuración · Regularización de formularios
+
+La revisión histórica de formularios públicos identifica candidatos con coincidencias de identidad. Un responsable contrasta identidad, datos de contacto y pertenencia antes de decidir qué conservar o trasladar. Debe quedar trazabilidad del formulario, de la ficha elegida y de la decisión. Los campos vacíos del formulario requieren revisión antes de sustituir datos existentes. El piloto de regularización requiere validación específica y aprobación de cada caso.
+
+La decisión del piloto se realiza ficha por ficha. El retiro del formulario público requiere conservar sus registros históricos y verificar las dependencias. El recorrido de fichas y duplicados está en [Personas](../02-persona-parentela/requirements.md).

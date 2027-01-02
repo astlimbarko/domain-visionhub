@@ -251,3 +251,7 @@ Admin, que por diseño no tiene Persona, debe quedar exento explícitamente?
 - `pages/MembresiaObligatoria.tsx`, `FormularioMembresiaPublico.tsx`,
   `RegistrarPersonaAfirmacion.tsx` — se reescriben para envolver
   `FormularioPaginado` en vez de un único `<form>`.
+
+## Depuración · Vínculo con formularios históricos
+
+El formulario original y la ficha de Persona cumplen funciones distintas. Al revisar una coincidencia, conservar el identificador del formulario, la ficha destino, el responsable y la decisión. Resolver primero las discrepancias de identidad y pertenencia. Los datos del formulario se aplican al campo correspondiente tras validación. Los casos ambiguos se escalan a un responsable de iglesia. Un cambio de estado usa la validación y el historial del [flujo SSVA](../05-estados-ssva/design.md).

@@ -12,7 +12,7 @@ export function RegistroPublico() {
   const { slug } = useParams<{ slug: string }>();
   const { t } = useTranslation();
   const { data, isLoading, isError, refetch, isFetching } = useResolverUrlRegistro(slug);
-  const [exito, setExito] = useState<{ nombreCompleto: string; casaDePazNombre: string } | null>(null);
+  const [exito, setExito] = useState<{ nombreCompleto: string; casaDePazNombre: string; membresiaCompletada: boolean } | null>(null);
 
   // Anclado arriba (items-start), no centrado vertical: al marcar recuadros que
   // expanden subcampos (discipulados/seminario/bautismo con fecha), la tarjeta
@@ -111,7 +111,7 @@ export function RegistroPublico() {
             <CardTitle className="text-lg">{t('registroPublico.exito.titulo')}</CardTitle>
             <CardDescription>
               <Trans
-                i18nKey="registroPublico.exito.mensaje"
+                i18nKey={exito.membresiaCompletada ? 'registroPublico.exito.mensaje' : 'registroPublico.exito.datosPersonales'}
                 values={{ nombre: exito.nombreCompleto, casaDePaz: exito.casaDePazNombre }}
               />
             </CardDescription>
