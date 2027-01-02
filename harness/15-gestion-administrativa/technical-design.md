@@ -348,3 +348,8 @@ acotado. No se toca la UI del menú de 3 puntos ni el banner "Modo lectura"
   panel" vs "Ver actividad" -- el owner mencionó las 3 como equivalentes).
 - Si Discipulado/Envío alguna vez pasan a `esFuncional`, esta misma acción
   ya los cubre sin cambios (genérico por `departamento.codigo`).
+
+
+## Depuración · Rutas y controles
+
+PrivateLayout mantiene los controles de autenticación. Para las tres rutas exactas delega la decisión de alcance a cleandb_access_context. La navegación y la página usan la misma condición de permisos. Accesos usa superadmin y las RPC revalidan cada operación y su alcance. Los contextos de visualización de solo lectura mantienen su restricción. Véase [Personas y duplicados](../02-persona-parentela/design.md).

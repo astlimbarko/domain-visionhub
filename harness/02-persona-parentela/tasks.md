@@ -90,3 +90,11 @@
 ## Bloquea a
 
 Todas las áreas de dominio. Todo referencia a `persona`.
+
+
+## Depuración · Criterios para publicar
+
+- [ ] Confirmar el inventario de RPC, migraciones y políticas con un entorno de prueba equivalente.
+- [ ] Validar con fichas inventadas la búsqueda por alcance, comparación, marca de personas distintas e historial de unión. Confirmar que el servidor deniegue una unión fuera de la iglesia autorizada.
+- [ ] Recorrer las tres pantallas en escritorio y móvil y repetir por URL con los perfiles de [Accesos](../15-gestion-administrativa/implementation-plan.md).
+- [ ] Completar el recorrido en cada sección y confirmar que no aparezca en recarga, navegación y una segunda sesión de la misma cuenta.
