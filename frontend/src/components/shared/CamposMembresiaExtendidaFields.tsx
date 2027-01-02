@@ -313,7 +313,7 @@ export function seminarioUniversidadRespondido(value: DatosMembresiaExtendida): 
 }
 
 // Página 2: Mentor + Bautismo.
-export function SeccionMentorBautismoMembresia({ value, onChange }: SeccionProps) {
+export function SeccionMentorBautismoMembresia({ value, onChange, bautismoDefinido = false }: SeccionProps & { bautismoDefinido?: boolean }) {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
@@ -347,13 +347,13 @@ export function SeccionMentorBautismoMembresia({ value, onChange }: SeccionProps
       </div>
 
       <div className="flex flex-col gap-2">
-        <label className="flex items-center gap-2 text-sm font-medium">
+        {!bautismoDefinido && <label className="flex items-center gap-2 text-sm font-medium">
           <Checkbox
             checked={value.bautizado ?? false}
             onCheckedChange={(v) => actualizarValor(value, onChange, 'bautizado', v === true)}
           />
           ¿Está bautizado/a en agua?
-        </label>
+        </label>}
         {value.bautizado && (
           <div className="flex flex-col gap-2">
             <label className="flex items-center gap-2 text-sm">

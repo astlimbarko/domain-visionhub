@@ -66,7 +66,7 @@ function construirEsquema(obligatorios: CamposObligatorios) {
 interface Props {
   slug: string;
   camposObligatorios: CamposObligatorios;
-  onExito: (resultado: { nombreCompleto: string; casaDePazNombre: string }) => void;
+  onExito: (resultado: { nombreCompleto: string; casaDePazNombre: string; membresiaCompletada: boolean }) => void;
 }
 
 // KAN-124/125: formulario base (Identidad/Censo) + los grupos ampliados de
@@ -76,7 +76,13 @@ interface Props {
 // la persona cierra el navegador a mitad de formulario.
 export function FormularioMembresiaPublico({ slug, camposObligatorios, onExito }: Props) {
   const { t } = useTranslation();
-  const esquema = construirEsquema(camposObligatorios);
+  const [extendido, setExtendido] = useState<DatosMembresiaExtendida>(DATOS_MEMBRESIA_EXTENDIDA_VACIO);
+  const bautizado = extendido.bautizado === true;
+  const campos = { ...camposObligatorios,
+    ocupacion: bautizado && camposObligatorios.ocupacion,
+    grado_instruccion: bautizado && camposObligatorios.grado_instruccion,
+  };
+  const esquema = construirEsquema(campos);
   type FormValues = z.infer<typeof esquema>;
 
   const storageKey = `membresia-publica:${slug}`;
@@ -90,8 +96,6 @@ export function FormularioMembresiaPublico({ slug, camposObligatorios, onExito }
     reset,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({ resolver: zodResolver(esquema) });
-
-  const [extendido, setExtendido] = useState<DatosMembresiaExtendida>(DATOS_MEMBRESIA_EXTENDIDA_VACIO);
 
   // KAN-231: prefetch temprano, ver mismo comentario en MembresiaObligatoria.tsx.
   useTiposDiscipulado();
@@ -113,7 +117,7 @@ export function FormularioMembresiaPublico({ slug, camposObligatorios, onExito }
       // clave de identidad/censo de arrastre (ej. restaurada desde
       // localStorage), no debe poder pisar lo recién validado por
       // react-hook-form. Ver el mismo fix en MembresiaObligatoria.tsx.
-      ...extendido,
+      ...(bautizado ? extendido : { bautizado: false }),
       primer_nombre: valores.primer_nombre,
       segundo_nombre: valores.segundo_nombre || undefined,
       primer_apellido: valores.primer_apellido,
@@ -123,9 +127,9 @@ export function FormularioMembresiaPublico({ slug, camposObligatorios, onExito }
       ci: valores.ci || undefined,
       correo: valores.correo || undefined,
       telefono: componerTelefono(valores.telefono_pais, valores.telefono_numero),
-      estado_civil: valores.estado_civil as DatosRegistroPublico['estado_civil'],
-      ocupacion: valores.ocupacion_no_aplica ? undefined : valores.ocupacion || undefined,
-      grado_instruccion: valores.grado_instruccion_no_aplica
+      estado_civil: bautizado ? valores.estado_civil as DatosRegistroPublico['estado_civil'] : undefined,
+      ocupacion: !bautizado || valores.ocupacion_no_aplica ? undefined : valores.ocupacion || undefined,
+      grado_instruccion: !bautizado || valores.grado_instruccion_no_aplica
         ? undefined
         : (valores.grado_instruccion as DatosRegistroPublico['grado_instruccion']),
     };
@@ -133,8 +137,9 @@ export function FormularioMembresiaPublico({ slug, camposObligatorios, onExito }
     try {
       const resultado = await mutacion.mutateAsync(datos);
       limpiarPersistenciaLocal(storageKey);
-      void notificarMembresiaCompletada(resultado.persona_id);
-      onExito({ nombreCompleto: resultado.nombre_completo, casaDePazNombre: resultado.casa_de_paz_nombre });
+      const membresiaCompletada = resultado.membresia_completada ?? bautizado;
+      if (membresiaCompletada) void notificarMembresiaCompletada(resultado.persona_id);
+      onExito({ nombreCompleto: resultado.nombre_completo, casaDePazNombre: resultado.casa_de_paz_nombre, membresiaCompletada });
     } catch (e) {
       const error = e as { message?: string } | null;
       const mensaje = typeof error?.message === 'string' ? error.message : '';
@@ -155,6 +160,33 @@ export function FormularioMembresiaPublico({ slug, camposObligatorios, onExito }
 
   const pasos: PasoFormularioPaginado[] = [
     {
+      id: 'bautismo',
+      titulo: 'Bautismo',
+      validar: () => {
+        if (extendido.bautizado !== undefined) return true;
+        toast.error('Indica si ya te bautizaste en agua.');
+        return false;
+      },
+      contenido: (
+        <fieldset className="space-y-3">
+          <legend className="mb-2 text-sm font-medium">¿Ya te bautizaste en agua?</legend>
+          <label className="flex items-center gap-3 rounded-lg border p-3">
+            <input type="radio" name="bautismo" checked={extendido.bautizado === true}
+              onChange={() => setExtendido(prev => ({ ...prev, bautizado: true }))} />
+            Sí, ya me bauticé
+          </label>
+          <label className="flex items-center gap-3 rounded-lg border p-3">
+            <input type="radio" name="bautismo" checked={extendido.bautizado === false}
+              onChange={() => setExtendido(prev => ({ ...prev, bautizado: false }))} />
+            Todavía no
+          </label>
+          {extendido.bautizado === false && <p className="text-sm text-muted-foreground">
+            Te pediremos tus datos personales y de contacto. Podrás completar la membresía después de bautizarte.
+          </p>}
+        </fieldset>
+      ),
+    },
+    {
       id: 'identidad',
       titulo: 'Tus datos',
       validar: () =>
@@ -163,7 +195,8 @@ export function FormularioMembresiaPublico({ slug, camposObligatorios, onExito }
         <CamposMembresiaFields
           register={register}
           errors={errors}
-          camposObligatorios={camposObligatorios}
+          camposObligatorios={campos}
+          soloDatosPersonales={!bautizado}
           sexoActual={sexoActual}
           estadoCivilActual={estadoCivilActual}
           gradoActual={gradoActual}
@@ -174,7 +207,7 @@ export function FormularioMembresiaPublico({ slug, camposObligatorios, onExito }
         />
       ),
     },
-    {
+    ...(bautizado ? [{
       id: 'discipulados',
       titulo: 'Discipulados',
       validar: () => {
@@ -201,7 +234,7 @@ export function FormularioMembresiaPublico({ slug, camposObligatorios, onExito }
     {
       id: 'mentor-bautismo',
       titulo: 'Mentor y Bautismo',
-      contenido: <SeccionMentorBautismoMembresia value={extendido} onChange={setExtendido} />,
+      contenido: <SeccionMentorBautismoMembresia value={extendido} onChange={setExtendido} bautismoDefinido />,
     },
     {
       id: 'cargo-rango',
@@ -224,7 +257,7 @@ export function FormularioMembresiaPublico({ slug, camposObligatorios, onExito }
       id: 'familia',
       titulo: 'Familia',
       contenido: <SeccionFamiliaMembresia value={extendido} onChange={setExtendido} />,
-    },
+    }] : []),
   ];
 
   if (pendiente) {

@@ -3,12 +3,20 @@ import { clasificarEdad, RANGO_EDAD_LABEL_PERSONA } from '@/utils/edad';
 
 /** KAN-435 (pedido explícito del owner): color por estado SSVA -- mismo
  * criterio que FichaRapidaAsistente y las pastillas de asistencia. */
-export const COLOR_ESTADO_SSVA: Record<string, string> = { SIM: AMBAR, NC: MORADO, CRE: VERDE, RE: AZUL };
+export const COLOR_ESTADO_SSVA: Record<string, string> = {
+  SIM: AMBAR,
+  NC: MORADO,
+  NC_CDP: MORADO,
+  CRE: VERDE,
+  RE: AZUL,
+  RE_CDP: AZUL,
+  ABANDONO: '#6b7280',
+};
 
-/** KAN-447 (pedido explícito del owner): solo NC y RE muestran teléfono acá
- * -- son los estados que más necesitan seguimiento pastoral rápido; SIM/CRE
- * no lo muestran para no saturar la pastilla con datos de todo el mundo. */
-const ESTADOS_CON_TELEFONO = new Set(['NC', 'RE']);
+/** KAN-447 (pedido explícito del owner): solo los estados que más necesitan
+ * seguimiento pastoral rápido muestran teléfono en la pastilla; SIM/CRE no
+ * lo muestran para no saturar la pastilla con datos de todo el mundo. */
+const ESTADOS_CON_TELEFONO = new Set(['NC', 'NC_CDP', 'RE', 'RE_CDP', 'ABANDONO']);
 
 interface Props {
   edad: number | null | undefined;

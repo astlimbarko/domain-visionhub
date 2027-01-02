@@ -226,3 +226,15 @@ html::-webkit-scrollbar-thumb:hover,
   animation: fila-ripple 500ms ease-out;
 }
 
+@media (any-pointer: coarse) {
+  :where(html, body, body *) {
+    touch-action: pan-x pan-y;
+  }
+
+  /* Safari amplía automáticamente los campos de texto con letra menor a 16 px. */
+  :where(input:not([type]), input:is([type="text"], [type="email"], [type="password"],
+    [type="search"], [type="tel"], [type="url"], [type="number"], [type="date"]),
+    textarea, select, [contenteditable="true"]) {
+    font-size: 16px !important;
+  }
+}

@@ -1,19 +1,8 @@
 # Diseño — Estados SSVA
+> **Reglas vigentes (2026-12-19):** implementadas en `supabase/migrations/20261219120000_ssva_tiempos_abandono.sql`. Flujo CdP: 3 asistencias acumuladas + antecedente NC o RE de iglesia (no basta NC_CDP/RE_CDP solo) → `CRE` (`VISITAS_PARA_CRE`=3, recuperación directa si ya fue CRE); 3 faltas consecutivas → `SIM` (`AUSENCIAS_SIMPATIZANTE`=3); 60 días sin asistir a ninguna CdP → nuevo estado `ABANDONO` (`DIAS_PARA_ABANDONO`=60, configurable); retorno de `ABANDONO` → `RE_CDP`. `RE` sigue siendo manual (KAN-435). Detalle en `analisis-guia-integral-2026-12-15.md` §9.
 
-> **Nota de actualización (KAN-435, 2026-09-23):** este documento describe
-> la arquitectura original (trigger `trg_evaluar_estado` sobre cada
-> `INSERT` de asistencia). La implementación real migró después (KAN-395)
-> a una función que se llama explícitamente tras guardar el reporte
-> completo (`fn_recalcular_estados_cdp_reporte`, en
-> `supabase/migrations/`), no un trigger fila por fila -- este doc nunca
-> se actualizó con ese cambio de arquitectura. Además, **RE dejó de ser
-> automático por tiempo**: un caso real mostró que el sistema confundía
-> "volvió después de mucho tiempo" (medible) con "se reconcilió con la fe"
-> (una decisión espiritual, solo humana). Hoy RE es 100% manual -- el
-> toggle en el reporte de Casa de Paz (`Reportes.tsx`) es el único camino,
-> sin importar cuánto tiempo estuvo ausente. El diagrama y las secciones de
-> abajo quedan como referencia histórica del diseño original; donde diga
-> "RE ... AUTO" o "+3 meses sin asistir", ya no aplica.
+> **Nota (2025-12-15):** ver `analisis-guia-integral-2026-12-15.md` para decisiones vigentes (faltas=2, 3 asistencias acumuladas como base para primera consolidación a Creyente en CdP, altar provisional/no obligatorio ahora, NC_CDP/RE_CDP, protección a Creyentes).  
+> **Nota de actualización (KAN-435, 2026-09-23):** este documento describe la arquitectura original (trigger `trg_evaluar_estado` sobre cada `INSERT` de asistencia). La implementación real migró después (KAN-395) a una función que se llama explícitamente tras guardar el reporte completo (`fn_recalcular_estados_cdp_reporte`, en `supabase/migrations/`), no un trigger fila por fila. Además, **RE dejó de ser automático por tiempo** (hoy flujo manual en reporte según notas previas). El contenido de abajo puede estar desalineado con decisiones actuales; úsese con cautela.
 
 ## Resumen
 
@@ -560,3 +549,8 @@ La membresía nunca se cierra sola (Requisito 10.6). `criterios.md` dice que no 
 | El líder deja de reportar y las rachas se congelan. | Es correcto: sin datos no hay inferencia. Lo cubre la alerta de reportes faltantes de [04-reporte-cdp](../04-reporte-cdp/). |
 | Bajar `VISITAS_PARA_CRE` no promueve retroactivamente a los que ya cumplían el criterio viejo. | Es lo que exige el Requisito 11.7 y `modulos.md`. Debe decirse en el panel del Supervisor: "los cambios aplican desde ahora". Si el owner quiere recálculo retroactivo, es una función aparte y explícita, nunca un efecto secundario de mover una perilla. |
 | El disparador se ejecuta dentro del `INSERT` de asistencia y si falla, tumba el reporte entero. | Correcto: es una transacción. Un estado mal calculado es peor que un reporte rechazado. Los errores son `P0001` con nombre de regla. |
+
+
+## Depuración · Revisión manual por cargo
+
+Personas presenta las candidaturas DA de su alcance con los colores del catálogo SSVA. El cambio queda sujeto a confirmación, validación de vigencia y escritura por las RPC del sistema. Esta revisión convive con el [modelo de asistencia](analisis-guia-integral-2026-12-15.md) y el [historial de fichas](../02-persona-parentela/design.md).

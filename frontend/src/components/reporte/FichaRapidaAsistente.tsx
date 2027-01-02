@@ -11,8 +11,24 @@ import { AZUL, MORADO, VERDE, AMBAR } from '@/components/dashboard/DashboardUI';
 import { CAMPO_ESTILO } from '@/lib/estilos';
 import { clasificarEdad, RANGO_EDAD_LABEL_PERSONA } from '@/utils/edad';
 
-const NOMBRE_ESTADO: Record<string, string> = { SIM: 'Simpatizante', NC: 'Nuevo Convertido', CRE: 'Creyente', RE: 'Reconciliado' };
-const COLOR_ESTADO: Record<string, string> = { SIM: AMBAR, NC: MORADO, CRE: VERDE, RE: AZUL };
+const NOMBRE_ESTADO: Record<string, string> = {
+  SIM: 'Simpatizante',
+  NC: 'Nuevo Convertido',
+  NC_CDP: 'Nuevo Convertido (Casa de Paz)',
+  CRE: 'Creyente',
+  RE: 'Reconciliado',
+  RE_CDP: 'Reconciliado (Casa de Paz)',
+  ABANDONO: 'Abandono',
+};
+const COLOR_ESTADO: Record<string, string> = {
+  SIM: AMBAR,
+  NC: MORADO,
+  NC_CDP: MORADO,
+  CRE: VERDE,
+  RE: AZUL,
+  RE_CDP: AZUL,
+  ABANDONO: '#6b7280',
+};
 
 interface Props {
   open: boolean;

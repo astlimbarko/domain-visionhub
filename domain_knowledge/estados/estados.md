@@ -1,5 +1,7 @@
 # Estados de una Persona
 
+> **Nota (2025-12-15, vigente para flujo CdP/reporte y altar):** este documento describe un modelo histórico/literatura interna (muy ligado a discipulado/DA/DI). Las decisiones operativas actuales para **Casas de Paz, reporte y altar** están en `harness/05-estados-ssva/analisis-guia-integral-2026-12-15.md` (incluye NC_CDP/RE_CDP, faltas = 2 ausencias consecutivas, 3 asistencias acumuladas para primera consolidación a Creyente como base del PDF, altar provisional/no obligatorio ahora, y protección de quienes ya son Creyente). En caso de discrepancia, prevalece ese análisis hasta que estos archivos se reescriban.
+
 ## Descripcion
 
 La iglesia utiliza un sistema de seguimiento de estados (SSVA — sigla NO OFICIAL, solo documentacion interna). Los estados describen la situacion espiritual o administrativa de cada persona dentro de la iglesia.
