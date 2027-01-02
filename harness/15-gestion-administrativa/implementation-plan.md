@@ -128,3 +128,10 @@ capacidades del Supervisor de la Visión en Acción.
   preguntar antes de continuar con el siguiente.
 - **Bitácora:** actualizar `bitacora-equipo/AAAA-MM-DD/gonzalo.md` a medida que
   se avanza (regla de `CLAUDE.md`).
+
+
+## Depuración · Aceptación de Accesos
+
+- [ ] Superadmin accede a las tres rutas en ambos menús. Una cuenta limitada abre solo Personas y Duplicados. Una cuenta sin asignación se rechaza. Comprobar también un delegado sin superadmin y las URL directas.
+- [ ] Validar con cuentas ficticias la asignación y revocación por iglesia, red y Casa de Paz y confirmar la política de delegación antes de publicar.
+- [ ] Desde el perfil de Superadmin, abrir Asignar Depuración, elegir una cuenta y conceder el alcance. Verificar que la misma cuenta vea Depuración al iniciar sesión o abrir el selector y que la entrada desaparezca al revocar su último alcance.

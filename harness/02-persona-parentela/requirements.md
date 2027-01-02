@@ -158,3 +158,55 @@ El conteo de familias estaba marcado como pendiente de diseño en `software/bd-m
 2. THE Sistema SHALL excluir las Persona_Oculta de las búsquedas, salvo que la consulta las pida explícitamente.
 3. THE Sistema SHALL permitir que solo un Usuario con rol `ADMIN` en esa Iglesia cambie el campo `oculto`.
 4. THE Sistema SHALL incluir las Persona_Oculta en los conteos agregados: ocultar no es excluir de las estadísticas.
+
+
+## Depuración · Personas y duplicados
+
+La sección propone coincidencias por nombre normalizado o CI dentro del alcance seleccionado. Un CI de solo ceros se considera sin identificar para este criterio. El buscador acota las sugerencias por nombre o CI. Los índices reducen la búsqueda de candidatos similares y los resultados requieren revisión humana.
+
+1. Abre **Comparar fichas** o **Comparar grupo**. Se muestran identidad, nacimiento, correo, estado SSVA, membresía y Casa de Paz principal cuando existen.
+2. Puedes editar una ficha, cerrar la comparación, marcar dos fichas como **Personas distintas** o pasar a **¿Qué ficha quieres conservar?**. La decisión se guarda al elegir la ficha, confirmar que corresponde a la misma persona y pulsar **Confirmar unión**. También puedes volver a ver la comparación desde ese paso. El motivo es opcional para marcar personas distintas o para unir.
+3. Marcar personas distintas conserva ambas fichas. Una decisión de iglesia afecta las sugerencias de esa iglesia. Una decisión de red afecta la sugerencia de par de esa red. Las decisiones existentes impiden sugerir como un solo grupo un conjunto que las contradiga.
+4. Las fichas con el mismo nombre normalizado se muestran como grupo cuando los datos disponibles son compatibles. Un grupo admite de 2 a 50 fichas. Una diferencia de CI válido, nacimiento, correo o sexo puede impedir agruparlas. Al confirmar la unión, Supabase revisa el conjunto, sus versiones, la identidad y el alcance. Ante un conflicto sin resolver se revierte el lote.
+5. Una ficha ingresada después de una unión puede volver a aparecer como sugerencia junto a la ficha conservada. CleanDB revisa las altas ya presentes en la base y requiere confirmación para unirlas.
+
+La unión requiere alcance de iglesia. El resultado y las decisiones quedan registrados. Para el tratamiento de vínculos, consulta [historial y consolidación](#unión).
+
+**Personas** permite buscar por nombre o CI y filtrar por estado SSVA, red, Casa de Paz y su líder cuando están disponibles en el alcance. La consulta usa un cursor en PostgreSQL, entrega hasta 25 fichas y comprueba una fila adicional para habilitar **Siguiente**. El orden usa primer apellido, primer nombre e ID.
+
+## Edición directa
+
+- Se pueden corregir los nombres, apellidos y el correo de la ficha según el alcance.
+- El CI y la fecha de nacimiento requieren acceso de iglesia y una referencia de respaldo. Se valida el formato del documento, su posible colisión con otra ficha activa de la iglesia y que el nacimiento no esté en el futuro.
+- Se registra el motivo y se comprueba la versión vigente antes de guardar. La edición de la ficha no cambia el correo de autenticación.
+- La base normaliza los campos de nombres y apellidos según la regla instalada en Vision Hub. Los datos incompletos requieren revisión manual cuando la normalización no puede producir un valor válido.
+
+## Cambio de estado y baja
+
+- El cambio manual utiliza un estado SSVA activo y registra el motivo mediante la transición de Vision Hub. La selección por lote admite hasta 50 fichas.
+- La baja requiere alcance de iglesia y confirmación. Retira la ficha del listado activo. Una cuenta vinculada, un formulario o una relación que deba conservarse puede detener la baja.
+- En un lote se vuelven a verificar permisos y versiones. Si una ficha falla la validación, se revierte la operación completa.
+- Para corregir un cambio erróneo, se revisa primero el historial y se registra una nueva corrección con su motivo. La reversión de una unión requiere un procedimiento de conciliación.
+
+En **Personas → Historial** se consultan los estados SSVA y las operaciones de la ficha. En el alcance de iglesia también se muestran la historia de Casa de Paz, el conteo de reuniones con asistencia y el evangelismo disponible. El historial marca el origen cuando un estado pertenece a una ficha retirada.
+
+## Unión
+
+- La ficha elegida conserva su estado SSVA vigente. El historial SSVA de las fichas de origen permanece asociado a ellas y se muestra en CleanDB a través de la cadena de uniones. La unión no recalcula retroactivamente el estado de Vision Hub.
+- Se conserva una sola asistencia activa por reporte. Si hay dos filas, la confirmación manual tiene prioridad sobre una fila sin confirmar. Se conserva la trazabilidad de la fila anterior.
+- Si la ficha elegida ya tiene Casa de Paz principal, la conserva. Una membresía principal diferente se conserva como histórica. Las membresías activas duplicadas de la misma casa se concilian. Si la ficha elegida carece de principal y varias fichas de un grupo tienen principales distintas, se debe elegir la ficha que tiene la principal deseada.
+- Los registros compatibles de evangelismo de Casa de Paz y red se trasladan. Las coincidencias se concilian, con los seguimientos, testimonios y notas que correspondan. El historial permite distinguir el registro consolidado de la ficha de origen.
+- Se registran las fichas de origen y destino, el actor, la fecha, el motivo y los datos anteriores y posteriores aplicables. Las fichas de origen se retiran del listado activo.
+
+La revisión de reasignación instalada también contempla otras referencias de persona. Sus reglas pueden intentar retirar una referencia de origen cuando no puede reasignarse por una restricción, y los disparadores de las tablas pueden bloquear esa acción. Por eso la garantía de conservación de los historiales anteriores se refiere a las entidades conciliadas de forma explícita. Los vínculos especiales deben verificarse en una copia de pruebas antes de ampliar la cobertura.
+
+El selector de alcance y la administración se documentan en [Gestión administrativa](../15-gestion-administrativa/requirements.md#depuración--acceso-y-alcance).
+La [revisión de membresía](../17-membresia-ampliada/requirements.md) y la [revisión SSVA por cargos](../05-estados-ssva/requirements.md) conservan sus reglas propias.
+
+### Registros Semilla en Depuración
+
+Las fichas asociadas a un registro vigente de evangelismo tipo Semilla representan conteos. Se excluyen de Personas, la búsqueda, las candidaturas SSVA y las sugerencias y grupos de Duplicados antes de paginar. El filtro conserva el dato histórico y sus conteos de evangelismo. Se usa el mismo criterio que el directorio de Personas para Supervisor.
+
+### Corroborar una ficha con su líder
+
+Personas y Duplicados permiten consultar el líder vigente de la Casa de Paz principal y abrir WhatsApp con un mensaje editable que menciona el nombre de la persona. Para alcance de iglesia o red se muestran también Casa de Paz y red. El alcance de una sola casa muestra únicamente nombre y celular del líder. Supabase comprueba el alcance antes de responder. La aplicación abre el borrador y el operador decide si lo envía.

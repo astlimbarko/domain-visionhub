@@ -286,3 +286,10 @@ SHALL ser el lugar donde se registren, reutilizando `DashboardUI`,
 - **RB-5** Jerarquía de asignación (ya en `fn_validar_asignacion_rol`):
   Super-Admin → Pastor; Pastor/Super-Admin → Supervisor V.A.; Supervisor V.A. →
   Líderes de Red / Supervisor de Red / Líderes de CdP.
+
+
+## Depuración · Acceso y alcance
+
+La sesión es la de Vision Hub. Personas y Duplicados requieren una asignación operativa efectiva de iglesia, red o Casa de Paz. La asignación más amplia prevalece en la misma iglesia. Una cuenta sin alcance no ve estas entradas ni puede abrirlas por URL.
+
+Accesos queda reservado a superadmins confirmados por el contexto de CleanDB. Permite buscar cuentas existentes y ver, conceder o revocar asignaciones. La decisión histórica de habilitar gestión delegada en la interfaz de CleanDB se reemplaza para Vision Hub. Las RPC y políticas instaladas mantienen su contrato actual, incluida la delegación preexistente donde esté habilitada. Revisar ese contrato en Supabase antes de publicar si se exige retirar también dicha delegación del backend.

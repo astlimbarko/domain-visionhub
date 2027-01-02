@@ -66,6 +66,8 @@ interface AuthState {
    * memoria; reaparece en la próxima carga de PrivateLayout si el flag real
    * (app_metadata) sigue prendido. */
   saltarCambioContrasenaLocal: () => void;
+  rutaDepuracion: string | null;
+  setRutaDepuracion: (ruta: string | null) => void;
   logout: () => void;
 }
 
@@ -96,6 +98,8 @@ export const useAuthStore = create<AuthState>()(
       debeCambiarContrasena: false,
       rolActivo: null,
       contextoActivo: null,
+      rutaDepuracion: null,
+      setRutaDepuracion: (rutaDepuracion) => set({ rutaDepuracion }),
 
       setSesion: ({ personaId, nombreCompleto, correo, iglesias, esSuperAdmin, membresiaPendiente = null, debeCambiarContrasena = false }) => {
         const estadoActual = get();
@@ -117,6 +121,7 @@ export const useAuthStore = create<AuthState>()(
         // fuerza pasar por el selector de rol en cada login.
         set({
           isAuthenticated: true,
+          rutaDepuracion: null,
           personaId,
           nombreCompleto,
           correo,
@@ -168,6 +173,7 @@ export const useAuthStore = create<AuthState>()(
       logout: () =>
         set({
           isAuthenticated: false,
+          rutaDepuracion: null,
           personaId: null,
           nombreCompleto: null,
           correo: null,
@@ -194,6 +200,7 @@ export const useAuthStore = create<AuthState>()(
         membresiaPendiente: state.membresiaPendiente,
         rolActivo: state.rolActivo,
         contextoActivo: state.contextoActivo,
+        rutaDepuracion: state.rutaDepuracion,
       }),
     }
   )

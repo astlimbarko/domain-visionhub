@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { LogOut, Menu, ChevronDown, UserCog, Repeat, LifeBuoy, Search, ArrowLeft, Handshake } from 'lucide-react';
+import { History, LogOut, Menu, ChevronDown, UserCog, Repeat, LifeBuoy, Search, ArrowLeft, Handshake, Users, Copy, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { precargarRuta } from '@/utils/precarga-rutas';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { useCleanDbSession } from '@/features/depuracion/CleanDbBridge';
+import { useCleanDbAccess } from '@/features/depuracion/hooks/useCleanDbAccess';
+import { cleanDbSections, workspaceSections, type Section } from '@/features/depuracion/components/WorkspaceNavigation';
+import { supabase } from '@/services/supabase';
 import { useAuthStore } from '@/store/auth.store';
 import { cerrarSesion } from '@/services/auth.service';
 import { useMiTitulo } from '@/hooks/useMiTitulo';
@@ -235,7 +239,15 @@ function GrupoNavAcordeon({
   );
 }
 
-function NavLinks({ onNavigate, navItems, sombreros, oscuro }: { onNavigate?: () => void; navItems: NavItem[]; sombreros: Sombrero[]; oscuro?: boolean }) {
+const iconosDepuracion = { personas: Users, duplicados: Copy, auditoria: History, accesos: ShieldCheck };
+
+function NavLinks({ onNavigate, navItems, sombreros, oscuro, depuracion }: {
+  onNavigate?: () => void;
+  navItems: NavItem[];
+  sombreros: Sombrero[];
+  oscuro?: boolean;
+  depuracion: Section[];
+}) {
   const location = useLocation();
   const queryClient = useQueryClient();
   const personaId = useAuthStore((s) => s.personaId);
@@ -296,7 +308,7 @@ function NavLinks({ onNavigate, navItems, sombreros, oscuro }: { onNavigate?: ()
     }
 
     return (
-      <Link key={path} to={path} onClick={onNavigate}
+      <Link key={path} to={path} onClick={onNavigate} aria-current={activo ? 'page' : undefined}
         onMouseEnter={() => precargar(path)} onFocus={() => precargar(path)}
         className={cn(
           'flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-medium transition-all',
@@ -317,11 +329,22 @@ function NavLinks({ onNavigate, navItems, sombreros, oscuro }: { onNavigate?: ()
         const activoGrupo = entrada.items.some((item) => esRutaActiva(item.path));
         return <GrupoNavAcordeon key={entrada.nombre} nombre={entrada.nombre} items={entrada.items} oscuro={oscuro} activo={activoGrupo} renderItem={renderItem} esRutaActiva={esRutaActiva} />;
       })}
+      {depuracion.length > 0 && (
+        <section aria-label="Depuración" className="mt-2 flex flex-col gap-0.5">
+          <p className={cn('px-2.5 py-1 text-xs font-semibold', oscuro ? 'text-white/75' : 'text-muted-foreground')}>Depuración</p>
+          {depuracion.map(section => renderItem({
+            label: workspaceSections[section].label,
+            icon: iconosDepuracion[section],
+            path: '/depuracion/' + section,
+            color: oscuro ? '#7dd3fc' : '#0369a1',
+          }))}
+        </section>
+      )}
     </nav>
   );
 }
 
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({ children, modoDepuracion = false }: { children: ReactNode; modoDepuracion?: boolean }) {
   const nombreCompleto = useAuthStore((s) => s.nombreCompleto);
   const correo = useAuthStore((s) => s.correo);
   const iglesias = useAuthStore((s) => s.iglesias);
@@ -353,12 +376,16 @@ export function AppShell({ children }: { children: ReactNode }) {
   // esa señal -- no hace falta limpiar el estado despues, la pagina se
   // recarga entera.
   const [volviendoAlConstructor, setVolviendoAlConstructor] = useState(false);
-  const volverAlConstructor = volverAlConstructorBase
+  const volverAlConstructor = !modoDepuracion && volverAlConstructorBase
     ? () => { setVolviendoAlConstructor(true); volverAlConstructorBase(); }
     : null;
   const panelContexto = contextoActivo ? obtenerPanelContexto(contextoActivo) : null;
   const rolUI = contextoActivo?.rolUI ?? null;
-  const esOscuro = panelContexto?.temaOscuro ?? false;
+  // En Depuración la barra y el menú son siempre claros (blancos), aunque el
+  // contexto previo sea el tema oscuro de Super Admin (pedido del owner,
+  // 2026-12-28: header, ícono hamburguesa y título tenían texto oscuro sobre
+  // fondo oscuro en móvil y no se distinguían).
+  const esOscuro = !modoDepuracion && (panelContexto?.temaOscuro ?? false);
   // Super Admin es un rol de plataforma, no pertenece a ninguna iglesia --
   // mostrar el nombre de la iglesia que este viendo (iglesiaActivaId, que
   // igual puede estar seteada) confundia (hallazgo en vivo verificando
@@ -372,14 +399,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   // paneles-contexto.ts). Solo escritorio: en mobile no hay un sidebar fijo
   // que robe espacio, sigue mostrando el drawer normal.
   const ocultarSidebarDesktop = contextoActivo?.rolUI === 'LIDER_DEPARTAMENTO' && contextoActivo.departamentoCodigo === 'EVANGELISMO';
-  const colorNavbarRol = panelContexto?.colorNavbar;
-  const navbarClaro = panelContexto?.textoNavbarClaro ?? false;
+  const colorNavbarRol = modoDepuracion ? undefined : panelContexto?.colorNavbar;
+  const navbarClaro = !modoDepuracion && (panelContexto?.textoNavbarClaro ?? false);
   const estiloNavbarColor = colorNavbarRol ? { backgroundColor: colorNavbarRol } : undefined;
   const estiloSidebarColor = colorNavbarRol
     ? { backgroundColor: `color-mix(in oklab, ${colorNavbarRol} 10%, white)` }
     : undefined;
 
-  const cargoLabel = panelContexto?.titulo ?? '';
+  const cargoLabel = modoDepuracion ? 'Depuración' : panelContexto?.titulo ?? '';
   // El menú de cuenta (botón de perfil arriba a la derecha) muestra solo el
   // nombre -- el rol del panel activo ya se ve en el título de la sección
   // (cargoLabel, líneas de arriba/sidebar), repetirlo ahí era redundante
@@ -387,7 +414,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   const textoUsuario = nombreCompleto || correo || '';
   // El sidebar se obtiene exclusivamente del contexto elegido. Las demás
   // capacidades permanecen en el selector y nunca se suman a este menú.
-  const navItems = panelContexto?.navItems ?? [];
+  const navItems = modoDepuracion ? [] : panelContexto?.navItems ?? [];
+  const cleanDbSession = useCleanDbSession();
+  const { access: cleanDbAccess } = useCleanDbAccess(supabase, cleanDbSession?.access_token ?? '');
+  const cleanDbReadOnly = contextoActivo?.rolUI === 'LIDER_DEPARTAMENTO' && contextoActivo.soloLectura;
+  const cleanDbNav = modoDepuracion && !cleanDbReadOnly ? cleanDbSections(cleanDbAccess) : [];
+  const setRutaDepuracion = useAuthStore((s) => s.setRutaDepuracion);
+  const puedeAsignarDepuracion = !modoDepuracion && contextoActivo?.rolUI === 'SUPER_ADMIN' && cleanDbAccess?.superadmin === true;
+  const puedeCambiarRol = modoDepuracion || (contextosDisponibles?.length ?? 0) > 1 || Boolean(cleanDbAccess?.admin || cleanDbAccess?.scopes.length);
 
   // Correo de soporte con contexto prellenado (rol, iglesia, sección) --
   // decisión del owner (15-gestion-administrativa, OQ-SOPORTE): facilita que
@@ -469,6 +503,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   function handleCambiarRol() {
+    setRutaDepuracion(null);
     setContextoActivo(null);
     navigate(ROUTES.SELECCIONAR_ROL);
   }
@@ -491,9 +526,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       <aside
         className={cn(
           'w-[250px] shrink-0 flex-col border-r',
-          esOscuro || ocultarSidebarDesktop ? 'hidden' : 'hidden sm:flex',
+          (esOscuro || ocultarSidebarDesktop) && !modoDepuracion ? 'hidden' : 'hidden sm:flex',
           colorNavbarRol ? 'p-0' : 'p-4',
-          esOscuro ? 'border-white/10 bg-[#0a0e1a]' : colorNavbarRol ? 'border-black/5' : 'border-sidebar-border bg-sidebar'
+          esOscuro ? 'border-white/10 bg-[#0a0e1a]' : colorNavbarRol ? 'border-black/5' : modoDepuracion ? 'border-sidebar-border bg-white' : 'border-sidebar-border bg-sidebar'
         )}
         style={!colorNavbarRol ? estiloSidebarColor : undefined}
       >
@@ -516,8 +551,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className={cn('text-[15px] font-bold tracking-tight', esOscuro ? 'text-white' : 'text-sidebar-foreground')}>{nombreMarca}</span>
           </div>
         )}
-        <div className={cn('flex flex-1 flex-col', colorNavbarRol && 'p-4')} style={colorNavbarRol ? estiloSidebarColor : undefined}>
-          <NavLinks navItems={navItems} sombreros={sombreros} oscuro={esOscuro} />
+        <div className={cn('flex flex-1 flex-col', colorNavbarRol && 'p-4')} style={colorNavbarRol && !esOscuro ? estiloSidebarColor : undefined}>
+          <NavLinks navItems={navItems} sombreros={sombreros} oscuro={esOscuro} depuracion={cleanDbNav} />
           <div className={cn('mt-2 flex flex-col gap-0.5 border-t pt-3', esOscuro ? 'border-white/10' : 'border-sidebar-border')}>
             <ColaborarFooter oscuro={esOscuro} />
             <SoporteFooter href={mailtoSoporte} correo={CORREO_SOPORTE} oscuro={esOscuro} />
@@ -529,7 +564,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <header
         className={cn(
           'flex items-center justify-between border-b px-4 py-3 sm:hidden',
-          esOscuro ? 'border-white/10 bg-[#0a0e1a]' : colorNavbarRol ? 'border-black/10' : 'border-sidebar-border bg-sidebar'
+          esOscuro ? 'border-white/10 bg-[#0a0e1a]' : colorNavbarRol ? 'border-black/10' : modoDepuracion ? 'border-sidebar-border bg-white' : 'border-sidebar-border bg-sidebar'
         )}
         style={estiloNavbarColor}
       >
@@ -554,7 +589,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               2026-08-04, mismo criterio que la barra de escritorio). Se
               queda visible aunque se abra el buscador -- si no entra,
               trunca detrás del campo en vez de desaparecer del todo. */}
-          <span className={cn('min-w-0 truncate text-[15px] font-bold', navbarClaro ? 'text-white' : 'text-sidebar-foreground')}>{colorNavbarRol ? cargoLabel : nombreMarca}</span>
+          <span className={cn('min-w-0 truncate text-[15px] font-bold', navbarClaro ? 'text-white' : 'text-sidebar-foreground')}>{colorNavbarRol || modoDepuracion ? cargoLabel : nombreMarca}</span>
         </div>
         <div className={cn('flex shrink-0 items-center gap-1', navbarClaro && 'text-white/70')}>
           {volverAlConstructor && (
@@ -598,7 +633,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Button>
             )
           )}
-          <NotificacionesBell />
+          {!modoDepuracion && <NotificacionesBell />}
         </div>
       </header>
 
@@ -606,7 +641,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <Sheet open={menuAbierto} onOpenChange={setMenuAbierto}>
         <SheetContent
           side="left"
-          className={cn('flex w-[270px] flex-col border-none p-0', esOscuro ? 'bg-[#0a0e1a]' : !colorNavbarRol && 'bg-sidebar')}
+          className={cn('flex w-[270px] flex-col border-none p-0', esOscuro ? 'bg-[#0a0e1a] [&>[data-slot=sheet-close]]:text-white' : !colorNavbarRol && (modoDepuracion ? 'bg-white' : 'bg-sidebar'))}
           // KAN-377: para Super Admin colorNavbarRol siempre existe ('#0A0E1A'),
           // asi que estiloSidebarColor (10% mezclado con blanco -- pensado para
           // navbars de color claro) pisaba el bg-[#0a0e1a] del tema oscuro via
@@ -623,9 +658,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             </SheetTitle>
           </SheetHeader>
           <div className="flex flex-1 flex-col overflow-y-auto p-4">
-            <NavLinks onNavigate={() => setMenuAbierto(false)} navItems={navItems} sombreros={sombreros} oscuro={esOscuro} />
+            <NavLinks onNavigate={() => setMenuAbierto(false)} navItems={navItems} sombreros={sombreros} oscuro={esOscuro} depuracion={cleanDbNav} />
           </div>
-          <div className={cn('flex flex-col gap-0.5 border-t px-3 pt-3', esOscuro ? 'border-white/10' : 'border-sidebar-border')}>
+          <div className="flex flex-col gap-0.5 px-3">
             <ColaborarFooter onClick={() => setMenuAbierto(false)} oscuro={esOscuro} />
             <SoporteFooter href={mailtoSoporte} correo={CORREO_SOPORTE} onClick={() => setMenuAbierto(false)} oscuro={esOscuro} />
           </div>
@@ -639,7 +674,16 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               <UserCog className="h-4 w-4" /> Mi cuenta
             </button>
-            {contextosDisponibles && contextosDisponibles.length > 1 && (
+            {puedeAsignarDepuracion && (
+              <button type="button" className={cn(
+                  'flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-medium transition-colors',
+                  esOscuro ? 'text-white hover:bg-white/10' : 'text-sidebar-foreground hover:bg-sidebar-accent'
+                )}
+                onClick={() => { setMenuAbierto(false); navigate('/depuracion/accesos'); }}>
+                <ShieldCheck className="h-4 w-4" /> Asignar Depuración
+              </button>
+            )}
+            {puedeCambiarRol && (
               <button
                 onClick={() => { setMenuAbierto(false); handleCambiarRol(); }}
                 className={cn(
@@ -674,7 +718,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           className={cn(
             'hidden items-center gap-4 border-b px-8 sm:flex',
             colorNavbarRol ? 'h-[52px]' : 'py-1.5',
-            esOscuro ? 'border-white/10 bg-[#0a0e1a]' : colorNavbarRol ? 'border-black/10' : 'border-border bg-card'
+            esOscuro ? 'border-white/10 bg-[#0a0e1a]' : colorNavbarRol ? 'border-black/10' : modoDepuracion ? 'border-border bg-white' : 'border-border bg-card'
           )}
           style={estiloNavbarColor}
         >
@@ -686,7 +730,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               // selector mientras se actúa como Super Admin. Misma barra oscura
               // del módulo de Estructura Organizacional, solo el color -- el
               // resto de esta barra (campanita, menú de cuenta) queda igual.
-              <p className="text-[13px] font-semibold text-white">Administración</p>
+              <p className="text-[13px] font-semibold text-white">{modoDepuracion ? cargoLabel : 'Administración'}</p>
             ) : (
               // Antes había acá un selector de iglesia que aparecía para
               // cualquier rol con más de una iglesia asociada (bug: no era un
@@ -740,7 +784,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Button>
             )
           )}
-          <NotificacionesBell />
+          {!modoDepuracion && <NotificacionesBell />}
           {/* modal={false} (2026-09-06, bug real reportado por el owner): por
               default Radix bloquea el scroll del body al abrir el menu y
               agrega su propia compensacion de ancho de scrollbar
@@ -776,7 +820,12 @@ export function AppShell({ children }: { children: ReactNode }) {
               >
                 <UserCog className="h-4 w-4" /> Mi cuenta
               </DropdownMenuItem>
-              {contextosDisponibles && contextosDisponibles.length > 1 && (
+              {puedeAsignarDepuracion && (
+                <DropdownMenuItem onSelect={() => navigate('/depuracion/accesos')} className="focus:bg-white/10 focus:text-white">
+                  Asignar Depuración
+                </DropdownMenuItem>
+              )}
+              {puedeCambiarRol && (
                 <DropdownMenuItem
                   onSelect={handleCambiarRol}
                   className={cn('gap-2', esOscuro && 'focus:bg-white/10 focus:text-white')}

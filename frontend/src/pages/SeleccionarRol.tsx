@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { HelpCircle, LogOut } from 'lucide-react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { HelpCircle, LogOut, ShieldCheck } from 'lucide-react';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/store/auth.store';
 import { useOpcionesRolContextuales, type OpcionRolContextual } from '@/hooks/useOpcionesRolContextuales';
@@ -11,6 +11,7 @@ import { GrupoOpcionesRol } from '@/components/seleccionar-rol/GrupoOpcionesRol'
 import { AyudaSeleccionarRol } from '@/components/seleccionar-rol/AyudaSeleccionarRol';
 import { AppErrorScreen } from '@/components/ui/logo-spinner';
 import { iniciales } from '@/components/shared/AvatarIniciales';
+import { useDepuracionDisponible } from '@/features/depuracion/CleanDbBridge';
 import { ROUTES } from '@/utils/constants';
 import { rutaInicialParaContexto } from '@/utils/paneles-contexto';
 
@@ -38,6 +39,8 @@ export function SeleccionarRol() {
   const logout = useAuthStore((s) => s.logout);
   const iglesiaActivaId = useAuthStore((s) => s.iglesiaActivaId);
 
+  const depuracion = useDepuracionDisponible();
+  const setRutaDepuracion = useAuthStore((s) => s.setRutaDepuracion);
   const opcionesContextuales = useOpcionesRolContextuales();
   // Mismo query que ya usan los hooks de arriba (misma queryKey, sin pedido de
   // red extra) -- solo para leer isError/refetch, ver AppErrorScreen abajo.
@@ -55,18 +58,19 @@ export function SeleccionarRol() {
   // necesita el mismo blindaje contra "sesión vencida / corte de red" que se
   // agregó ahí -- sin esto, quedaba mostrando el esqueleto para siempre
   // (2026-08-03, mismo bug, confirmado en vivo).
-  if (fallaRoles) {
+  if (fallaRoles && !depuracion.disponible && !depuracion.cargando && !depuracion.error) {
     return <AppErrorScreen onReintentar={() => reintentarRoles()} onCerrarSesion={handleSalir} />;
   }
 
   // Sin ambigüedad contextual no hay nada que elegir. El contexto único se
   // persiste automáticamente al entrar al layout privado.
-  if (opcionesContextuales && opcionesContextuales.length <= 1) {
+  if (opcionesContextuales && opcionesContextuales.length <= 1 && !depuracion.disponible && !depuracion.cargando && !depuracion.error) {
     const unica = opcionesContextuales[0];
     return <Navigate to={unica ? rutaInicialParaContexto(unica.contexto) : ROUTES.DASHBOARD} replace />;
   }
 
   function elegir(opcion: OpcionRolContextual) {
+    setRutaDepuracion(null);
     // KAN-442: la lista ahora puede traer roles de una iglesia distinta a la
     // activa (ver useOpcionesRolContextuales) -- si el rol elegido es de otra
     // iglesia, hay que cambiarla primero. setIglesiaActiva ya limpia
@@ -163,15 +167,30 @@ export function SeleccionarRol() {
             </div>
 
             <div className="mt-3">
-              {opcionesContextuales === undefined ? (
+              {!fallaRoles && (opcionesContextuales === undefined || depuracion.cargando) ? (
                 <div className="flex flex-col gap-3">
                   <Skeleton className="h-[60px] w-full rounded-2xl" />
                   <Skeleton className="h-[60px] w-full rounded-2xl" />
                 </div>
               ) : (
-                <GrupoOpcionesRol opciones={opcionesContextuales} onSeleccionar={elegir} />
+                <GrupoOpcionesRol opciones={opcionesContextuales ?? []} onSeleccionar={elegir} />
               )}
             </div>
+
+            {depuracion.error && <div role="status" className="mt-3 rounded-lg border border-border p-3 text-sm">
+              No se pudo comprobar el acceso a Depuración.
+              <button type="button" className="ml-2 underline" onClick={depuracion.reintentar}>Reintentar</button>
+            </div>}
+
+            {depuracion.disponible && (
+              <Link to={depuracion.ruta} onClick={() => setRutaDepuracion(depuracion.ruta)} className="mt-3 flex items-center gap-3 rounded-2xl border border-border bg-card p-3 text-sm font-semibold text-foreground hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
+                <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+                <span className="min-w-0">
+                  <span className="block">Depuración</span>
+                  {depuracion.administradorDelegado && <span className="block text-xs font-medium">Administrador de Depuración</span>}
+                </span>
+              </Link>
+            )}
 
             <div className="mt-2.5 flex flex-col items-center gap-2">
               <p className="text-center text-[11px] text-muted-foreground">

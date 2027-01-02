@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useDepuracionDisponible } from '@/features/depuracion/CleanDbBridge';
 import { useContextoActivo } from '@/hooks/useContextoActivo';
 import { ROUTES } from '@/utils/constants';
 import { DashboardPastor } from '@/components/dashboard/DashboardPastor';
@@ -75,7 +76,10 @@ function DashboardContextual({ contexto, vistaInicial }: DashboardContextualProp
 export function Dashboard() {
   const { contextoActivo, contextosDisponibles } = useContextoActivo();
 
+  const depuracion = useDepuracionDisponible();
+
   if (!contextoActivo) {
+    if (depuracion.disponible) return <Navigate to={ROUTES.SELECCIONAR_ROL} replace />;
     // KAN-376 seguimiento (2026-09-13): mandar siempre a SELECCIONAR_ROL acá
     // rebotaba en loop infinito (parpadeo) contra el guard equivalente de esa
     // pantalla (opcionesContextuales.length <= 1 -> vuelve para acá) apenas

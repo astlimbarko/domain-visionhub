@@ -20,6 +20,7 @@ import { Dashboard } from '@/pages/Dashboard';
 import { Cuenta } from '@/pages/Cuenta';
 import { MiMembresia } from '@/pages/MiMembresia';
 import { CambiarContrasena } from '@/pages/CambiarContrasena';
+import { CleanDbRoute } from '@/features/depuracion/CleanDbBridge';
 import { PrivateLayout } from '@/components/layout/PrivateLayout';
 import { RequiereRol } from '@/components/layout/RequiereRol';
 import { RequiereCapacidad } from '@/components/layout/RequiereCapacidad';
@@ -237,6 +238,7 @@ function App() {
           } />
 
           <Route element={<PrivateLayout />}>
+            <Route caseSensitive path="/depuracion/:section" element={<CleanDbRoute />} />
             {/* Dashboard: accesible para todos los roles */}
             <Route path={ROUTES.DASHBOARD} element={<Dashboard />} />
 

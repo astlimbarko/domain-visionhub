@@ -666,3 +666,22 @@ Refrescada por cron nocturno. **No se hace ahora**: agrega una capa de staleness
 | Alguien registra a la misma persona dos veces sin CI y aparece como dos familias. | `uq_persona_ci` solo actúa si hay CI. Mitigación: alerta de posibles duplicados por nombre + fecha de nacimiento en el panel del Supervisor. **Pendiente de decidir**. |
 | `fn_nucleos_familiares` es `SECURITY DEFINER` y salta RLS. | Verificación explícita de `fn_mis_iglesias()` al inicio. Sin eso, cualquiera lee cualquier iglesia. Es la tarea 6.5 y no es opcional. |
 | Un `familia_override` mal puesto (ej. `INCLUIR_CON` hacia una persona `EXCLUIR`) queda sin efecto silenciosamente. | Documentado: los overrides que tocan a una persona excluida se ignoran en `fn_nucleos_familiares`. El panel del Supervisor debería avisar si eso ocurre, para que no parezca un bug. |
+
+
+## Depuración · Interfaz y operación
+
+El frontend usa React, Vite, TypeScript y MUI, con los estilos de AdminLTE integrados en el proyecto. La aplicación usa una base visual neutra, azul para acciones y colores para distinguir estados SSVA.
+
+- **Sesión.** El login, la cuenta y el cierre de sesión pertenecen a Vision Hub.
+- **Escritorio.** Sidebar persistente con Personas, Duplicados y Accesos según permisos, e identificación de la cuenta y cierre de sesión.
+- **Celular.** Las entradas están en el menú lateral de Vision Hub. Las tablas se adaptan a fichas y el panel de selección permanece accesible.
+- **Interacción.** Búsqueda con sugerencias, estados de carga, alertas de operación y comparaciones adaptadas a pantallas estrechas. La guía resaltada se muestra una sola vez por cuenta y sección.
+- **Accesibilidad.** Los controles tienen nombres accesibles y se pueden usar con teclado o toque. La interfaz permite ampliar contenido con el zoom del navegador.
+
+El subdominio de CleanDB identifica la aplicación original. La integración se verifica con datos ficticios.
+
+En Vision Hub las rutas son /depuracion/personas, /depuracion/duplicados y /depuracion/accesos, bajo PrivateLayout. El módulo reutiliza Supabase Auth, AppShell y el cierre de sesión. El selector operativo se mantiene por cuenta y dentro del módulo para respetar asignaciones que abarcan varias iglesias. Las validaciones de alcance y las escrituras siguen en las RPC. El recorrido conserva el identificador de cuenta y sección y usa cleandb_tour_first_visit.
+
+### Referencia histórica de bandeja e indicadores
+
+La propuesta original contemplaba pendientes propios, casos por tomar, seguimiento y cerrados. Cada caso tendría una próxima acción, cobertura por titular y suplente, reasignación al perder el alcance y segunda revisión por una cuenta distinta. Los avisos acompañarían cambios de responsable o etapa y la antigüedad sería informativa. Los indicadores se filtrarían por iglesia o red, con atribución y conciliación por caso. La publicación inicial de Depuración cubre Personas, Duplicados y Accesos. Bandeja e indicadores quedan pendientes de alcance.
