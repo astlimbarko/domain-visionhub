@@ -1,5 +1,7 @@
 # Tareas — Estados SSVA
 
+> **Nota (2025-12-15):** antes de ejecutar tareas de este archivo, revisar `analisis-guia-integral-2026-12-15.md` (decisiones vigentes: faltas=2, modelo 3 asistencias acumuladas para primera consolidación a Creyente en CdP, altar no obligatorio ahora, NC_CDP/RE_CDP, no tocar a quienes ya son Creyente).
+
 ## 1. Motor de criterios
 
 - [ ] 1.1 Crear `criterio_definicion` (global, con rangos). — *Req 11.1*
@@ -92,3 +94,19 @@ Cada una es un escenario end-to-end con curl. Son la prueba de que el motor func
 
 [09-dashboards](../09-dashboards/) — los estados y las alertas se muestran ahí.
 [10-panel-supervisor](../10-panel-supervisor/) — el panel edita `criterio_valor`.
+
+## 9. Reglas por tiempo / Abandono (2026-12-19)
+
+- [x] 9.1 Sembrar estado `ABANDONO` (activo, orden 9). — *Regla owner 2026-12-19*
+- [x] 9.2 Actualizar criterios `VISITAS_PARA_CRE` (3) y `AUSENCIAS_SIMPATIZANTE` (3). — *Regla owner*
+- [x] 9.3 Agregar criterio configurable `DIAS_PARA_ABANDONO` (60, rango 7–730, SSVA). — *Regla owner*
+- [x] 9.4 Reescribir `fn_recalcular_estados_cdp_reporte`: 3 asistencias acumuladas + antecedente NC o RE de iglesia (no solo NC_CDP/RE_CDP) → CRE; 3 faltas consecutivas → SIM; 60 días sin asistencia → ABANDONO; retorno de ABANDONO → RE_CDP. — *Reglas owner*
+- [x] 9.5 Registrar la funcionalidad en `/avances`. — *KAN-388*
+- [x] 9.6 Mostrar color/nombre de `ABANDONO` en las pastillas de estado del frontend. — *UI*
+- [ ] 9.7 Verificar en vivo con un reporte de prueba: 3 asistencias → CRE, 3 faltas → SIM, 60 días → ABANDONO, retorno → RE_CDP.
+
+
+## Depuración · Aceptación de cambios SSVA
+
+- [ ] Comprobar con fixtures que los sublíderes sin otro cargo elegible queden excluidos y que DA inactivo permita revisión y bloquee aplicación.
+- [ ] Confirmar que un cargo vencido, una ficha fuera de alcance o una versión obsoleta detengan la escritura y preserven el historial.

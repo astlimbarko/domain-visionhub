@@ -1,5 +1,9 @@
 # Requisitos — Estados SSVA
 
+> **Nota vigente (2026-12-19):** ver `analisis-guia-integral-2026-12-15.md` §9. Reglas implementadas en `supabase/migrations/20261219120000_ssva_tiempos_abandono.sql`: primer paso a Creyente con **3 asistencias acumuladas** en la CdP principal (`VISITAS_PARA_CRE` = 3) y antecedente `NC` o `RE` de iglesia (altar o reconciliación; `NC_CDP`/`RE_CDP` solos no alcanzan); **3 faltas consecutivas** → Simpatizante (`AUSENCIAS_SIMPATIZANTE` = 3); nuevo estado **`ABANDONO`** tras **60 días** sin asistencia (`DIAS_PARA_ABANDONO` = 60, configurable); retorno desde `ABANDONO` → `RE_CDP`. Los valores de este documento que digan 2 visitas/2 ausencias quedan reemplazados por esta nota.
+
+> **Nota (2025-12-15):** ver `analisis-guia-integral-2026-12-15.md` en esta misma carpeta para decisiones vigentes (faltas=2, 3 asistencias acumuladas como base para primera consolidación a Creyente en CdP, altar provisional/no obligatorio ahora, NC_CDP/RE_CDP operativos, protección a quienes ya son Creyente). Este documento conserva contexto histórico de diseño.
+
 ## Introducción
 
 SSVA es el Sistema de Seguimiento en la Visión en Acción. Sigla **no oficial**, solo para documentación interna (`domain_knowledge/README.md`).
@@ -21,6 +25,17 @@ Todas las transiciones del Módulo 1 se disparan por asistencia a la Casa de Paz
 - **Visitas_Consecutivas**: Cantidad de reuniones seguidas de una Casa_De_Paz a las que asistió una Persona, sin faltar a ninguna intermedia.
 - **Ausencia_Prolongada**: Intervalo sin asistencia mayor o igual a `DIAS_PARA_RE`.
 - **Inactivo**: Condición derivada de no asistir hace mucho. **No es un Estado**: `criterios.md` la declara no oficial.
+
+## Regla vigente — DA por cargo eclesial (2026-12-19)
+
+> Regla aprobada para spec/implementación posterior. Esta nota documenta el criterio; la regularización de datos y el ajuste del motor quedan para migración dedicada.
+
+- **Regla:** toda persona activa con un **cargo eclesial elegible y vigente** debe tener **DA · Discípulo Activo** como estado SSVA vigente.
+- **Cargos elegibles:** Pastores, ancianos, diáconos, ministros, evangelistas, líderes titulares de Casa de Paz y de red, líderes de departamento, jóvenes o ministerio, apóstoles, profetas, maestros y supervisores de Visión en Acción. Incluye al pastor registrado directamente en la iglesia (`persona_cargo`/cargo `PASTOR`), a quien lidera un ministerio activo (`ministerio_persona.es_lider=true` con ministerio activo) y a quien tiene una designación vigente como evangelista (`persona_evangelista.activo` y/o cargo `EVANGELISTA`).
+- **Sublíderes excluidos de DA por cargo:** excluir explícitamente `SUBLIDER_CDP` y `SUBLIDER_RED` de la asignación de DA por cargo. Para esas personas se mantiene la regla SSVA vigente que se ejecuta al registrar asistencia en un reporte de Casa de Paz. Si además ejercen otro cargo elegible, ese otro cargo sí puede justificar DA.
+- **Vigencia:** comprobar persona, iglesia y estructura correspondiente activas; asignación iniciada, vigente y sin baja lógica (`fecha_fin IS NULL`, `fecha_eliminacion IS NULL`). Excluir permisos técnicos, cargos administrativos genéricos, rol de anfitrión y participación en ministerio sin liderazgo.
+- **Aplicación en Supabase (cuando se implemente):** recalcular primero conteo de personas elegibles por iglesia y estado actual con esta exclusión; después habilitar `DA` en el catálogo y regularizar fichas elegibles mediante `public.fn_transicionar_estado`. Conservar historial, registrar motivo **«Discípulo activo por cargo eclesial vigente»** y omitir fichas que ya estén en DA. Verificar idempotencia (sin duplicar transiciones).
+- **Regla permanente:** mientras el cargo elegible siga vigente, el recálculo por inasistencia debe respetar el DA asignado por cargo. Al terminar ese cargo, deja de aplicar este criterio. La finalización del cargo por sí sola no asigna DI, Abandono ni Simpatizante.
 
 ## Requisitos
 
@@ -78,8 +93,8 @@ Todas las transiciones del Módulo 1 se disparan por asistencia a la Casa de Paz
 
 #### Criterios de aceptación
 
-1. WHEN una Persona en Estado `NC` alcanza `VISITAS_PARA_CRE` Visitas_Consecutivas a su Casa_De_Paz, THE Sistema SHALL cambiarla a `CRE`.
-2. THE Sistema SHALL definir `VISITAS_PARA_CRE` con valor por defecto 2.
+1. WHEN una Persona en Estado `NC`/`NC_CDP`/`RE`/`RE_CDP` alcanza `VISITAS_PARA_CRE` asistencias acumuladas en su Casa_De_Paz principal y tiene antecedente `NC` o `RE` de iglesia, THE Sistema SHALL cambiarla a `CRE`.
+2. THE Sistema SHALL definir `VISITAS_PARA_CRE` con valor por defecto 3.
 3. THE Sistema SHALL permitir al Supervisor cambiar `VISITAS_PARA_CRE` desde su panel.
 4. IF la Persona tiene menos de `EDAD_MINIMA_CREYENTE` años, THEN THE Sistema SHALL mantenerla en `NC` y SHALL NOT cambiarla a `CRE`.
 5. THE Sistema SHALL definir `EDAD_MINIMA_CREYENTE` con valor por defecto 12.
@@ -108,7 +123,7 @@ Todas las transiciones del Módulo 1 se disparan por asistencia a la Casa de Paz
 
 #### Criterios de aceptación
 
-1. WHEN una Persona en Estado `RE` alcanza `VISITAS_PARA_CRE` Visitas_Consecutivas, THE Sistema SHALL cambiarla a `CRE`.
+1. WHEN una Persona en Estado `RE`/`RE_CDP` alcanza `VISITAS_PARA_CRE` asistencias acumuladas (o ya tuvo `CRE` y vuelve a asistir), THE Sistema SHALL cambiarla a `CRE`.
 2. IF la Persona tiene menos de `EDAD_MINIMA_CREYENTE` años, THEN THE Sistema SHALL cambiarla a `NC` en lugar de `CRE`.
 3. THE Sistema SHALL contar las Visitas_Consecutivas desde la Asistencia que disparó el paso a `RE`.
 
@@ -150,6 +165,7 @@ Todas las transiciones del Módulo 1 se disparan por asistencia a la Casa de Paz
 4. THE Sistema SHALL definir `INASISTENCIAS_PARA_INACTIVO` con valor por defecto 12.
 5. THE Sistema SHALL exponer a los Miembro_CdP que superan el umbral en las alertas del líder.
 6. THE Sistema SHALL NOT cerrar la membresía por inactividad de forma automática.
+7. WHEN una Persona lleva `DIAS_PARA_ABANDONO` días (60 por defecto) sin asistir a ninguna Casa_De_Paz, THE Sistema SHALL cambiarla al Estado `ABANDONO`; WHEN vuelve a asistir, THE Sistema SHALL cambiarla a `RE_CDP`.
 
 ### Requisito 11: Motor de criterios
 
@@ -166,3 +182,16 @@ Todas las transiciones del Módulo 1 se disparan por asistencia a la Casa de Paz
 7. THE Sistema SHALL NOT recalcular retroactivamente las Transiciones ya procesadas, conforme a `software/modulos.md`.
 8. THE Sistema SHALL registrar quién cambió cada Criterio y cuándo.
 9. THE Sistema SHALL validar que el valor de un Criterio esté dentro de su rango permitido.
+
+
+## Depuración · Revisión de Discípulo Activo
+
+CleanDB identifica como candidatos a **Discípulo Activo (DA)** a las personas activas con un cargo eclesial vigente. Incluye pastores, ancianos, diáconos, ministros, evangelistas, líderes titulares de Casa de Paz o red, líderes de departamento, jóvenes o ministerio y otros cargos eclesiales del catálogo como apóstol, profeta, maestro y supervisor de Visión. El vínculo activo de pastor de iglesia, el liderazgo activo de un ministerio y la designación activa como evangelista también cuentan.
+
+La vigencia se verifica con la asignación, sus fechas y el estado activo de la iglesia o estructura correspondiente. Los códigos `SUBLIDER_CDP` y `SUBLIDER_RED` quedan fuera de la asignación de DA por ese cargo. Su estado sigue las reglas de asistencia de Vision Hub. Otro cargo elegible de la misma persona sí puede justificar DA. Un rol técnico de acceso, un cargo administrativo genérico, ser anfitrión o participar en un ministerio sin ejercer liderazgo no genera esta propuesta.
+
+En **Personas → Solo cargos vigentes pendientes de DA**, la cuenta asignada puede ver el cargo y el estado SSVA actual dentro de su alcance. Con acceso de iglesia se puede confirmar el cambio individualmente o en lotes de hasta 50 fichas cuando DA esté activo en el catálogo compartido. Supabase revalida el alcance, el cargo y la versión de cada ficha antes de registrar la transición mediante la función SSVA existente. Si una ficha falla la validación, se cancela el lote. El historial conserva el estado anterior y el motivo del cambio.
+
+Mientras DA esté inactivo, CleanDB muestra las fichas elegibles para revisión y mantiene bloqueada la aplicación. La regla se ejecuta por confirmación desde CleanDB. El cambio de cargo o su finalización se evalúan al volver a revisar la ficha.
+
+**Diferencia pendiente.** La definición vigente excluye sublíderes. La migración histórica `20261219380000` del filtro de CleanDB todavía los incluye. Corresponde verificar su alineación con Vision Hub antes de usar este filtro para aplicar cambios por lote.

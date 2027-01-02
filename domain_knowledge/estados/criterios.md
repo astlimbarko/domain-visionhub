@@ -1,5 +1,7 @@
 # Criterios de Cambio de Estado (SSVA)
 
+> **Nota (2025-12-15, vigente para flujo CdP/reporte y altar):** este archivo refleja criterios históricos (incluido enfoque en discipulado/DA/DI). Las decisiones operativas actuales están en `harness/05-estados-ssva/analisis-guia-integral-2026-12-15.md`. En caso de discrepancia, prevalece ese análisis hasta reescritura completa de este documento.
+
 ## Descripcion
 
 Los estados de una persona cambian conforme evolucionan su participacion y compromiso dentro de la iglesia. Este archivo define las transiciones y sus umbrales.
