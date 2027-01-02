@@ -27,7 +27,7 @@ docker run -d --rm --name visionhub-cdp-daniel-test --network none --tmpfs /var/
 docker exec visionhub-cdp-daniel-test pg_isready -U postgres
 # Continuar solo cuando acepte conexiones.
 docker cp supabase/tests/fixtures/constructor_cdp_sede_baseline.sql visionhub-cdp-daniel-test:/tmp/baseline.sql
-docker cp supabase/migrations/20270101210618_constructor_cdp_miembros_sede_actual.sql visionhub-cdp-daniel-test:/tmp/migration.sql
+docker cp supabase/migrations/20270101212101_constructor_cdp_miembros_sede_actual.sql visionhub-cdp-daniel-test:/tmp/migration.sql
 docker cp supabase/tests/constructor_cdp_sede.sql visionhub-cdp-daniel-test:/tmp/tests.sql
 docker exec visionhub-cdp-daniel-test psql -U postgres -v ON_ERROR_STOP=1 -f /tmp/baseline.sql -f /tmp/migration.sql -f /tmp/migration.sql -f /tmp/tests.sql
 docker stop visionhub-cdp-daniel-test
@@ -35,6 +35,20 @@ docker stop visionhub-cdp-daniel-test
 
 ## Estado productivo
 
-La revisión automática rechazó aplicar la migración porque exige autorización explícita para modificar inmediatamente las dos funciones SECURITY DEFINER en producción. Gonzalo fue consultado; hasta que responda, no se aplica por otra vía. Alta de CdP, cargos y correos pendientes de completar en frontend. No se envían invitaciones sin autorización específica.
+Gonzalo autorizó explícitamente la corrección productiva y las operaciones reales solicitadas. Se aplicó la migración con versión remota 20270101212101. Antes de operar se comprobaron huellas idénticas de las fichas y membresías: la migración no modificó esos datos. La búsqueda del frontend encontró a Francisco y desde el constructor se creó una única CdP en la red Daniel de Montero, con Francisco como líder.
 
-Jira no se registró: se mantiene la indicación previa de Gonzalo de omitirlo tras rechazos de acceso. No hay merge ni deploy en esta tarea.
+Resultado real: Francisco es líder y Viviana sublíder de la nueva CdP. Ambos correos se guardaron desde los formularios del frontend local, autenticado manualmente por Gonzalo contra el proyecto real. Dar acceso creó las dos cuentas confirmadas y vinculadas a las fichas originales, con los roles correspondientes únicamente en Montero y cambio obligatorio de contraseña en app_metadata. No se probaron inicios de sesión suplantando a los nuevos usuarios.
+
+Gonzalo confirmó que la esposa corresponde a la ficha existente Rosmery Perez. Las tres personas quedaron con una sola membresía principal activa en la nueva CdP. Se conservaron las tres filas de Ana María, cerradas el 2027-01-01, y se abrieron filas nuevas con fecha local de Bolivia. Este traslado puntual se hizo por transacción SQL autorizada y comprobaciones atómicas, porque el frontend/RPC existente solo admite cambio a otra red, no entre CdP de la misma red. No se modificó esa regla global ni se simuló un traslado por frontend. La auditoría registra al administrador Gonzalo que autorizó la operación.
+
+Las fichas mantienen su iglesia de origen. Francisco y Rosmery conservan membresia_completada=true; Viviana conserva false: asignar cargo y pertenencia no completa su formulario. No se borraron personas ni pertenencias anteriores, ni se cambiaron asistencias históricas. Dirección y horario no fueron suministrados y no se inventaron.
+
+## Correo faltante desde frontend
+
+Por indicación expresa de Gonzalo, los dos correos se completarán desde el frontend, sin actualizaciones SQL de sus fichas ni copia de correo desde Auth. Se retiró una migración local no aplicada que proponía esa copia.
+
+Se agregó aviso al seleccionar líder/sublíder sin correo en los diálogos de CdP y al usar Dar acceso. El formulario guarda solo el correo en la ficha existente, mediante el cliente autenticado y RLS. Valida el formato, normaliza espacios/mayúsculas y evita sobreescribir un correo que otro operador haya agregado mientras tanto. Un error de lectura o guardado impide continuar; cancelar descarta respuestas tardías. Dar acceso pide una confirmación separada después del guardado, manteniendo la cuenta vinculada a la persona existente.
+
+Siete pruebas automatizadas del control de correo aprobadas: formato, ficha con/sin correo, continuación única, cancelación, fallo de lectura y respuestas concurrentes/tardías. TypeScript/Vite compila; lint terminó sin error con advertencias del repositorio. Prueba visual autenticada en 127.0.0.1:5174 completada: Francisco sin correo desde Dar acceso; Viviana sin correo desde selección de sublíder; guardado y continuación correctos; Dar acceso reutiliza el correo ya guardado y crea la cuenta. Consultas de solo lectura confirmaron correos, cuentas confirmadas, bandera de cambio de contraseña, cargos y unicidad de las pertenencias. La prueba se ejecutó con administrador, sin afirmar cobertura visual de todos los roles ni suplir la revisión de RLS para cada uno.
+
+Jira no se registró: se mantiene la indicación previa de Gonzalo de omitirlo tras rechazos de acceso. PR #154 concentra los cambios para revisión. No hay merge ni deploy de frontend en esta tarea; la migración de búsqueda indicada arriba sí fue aplicada con autorización.

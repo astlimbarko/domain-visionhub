@@ -1,3 +1,4 @@
+import { useCorreoParaDesignacion } from '@/hooks/useCorreoParaDesignacion';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { CheckCircle2, Mail, Search, X } from 'lucide-react';
 import {
@@ -138,6 +139,7 @@ export function AsignarCargoDialog({
   onCancelarInvitacion,
   cancelandoInvitacion = false,
 }: Props) {
+  const correoDesignacion = useCorreoParaDesignacion();
   const [modo, setModo] = useState<'buscar' | 'invitar'>('buscar');
   const [correoInvitar, setCorreoInvitar] = useState('');
   const [usarContrasenaDirecta, setUsarContrasenaDirecta] = useState(false);
@@ -168,12 +170,17 @@ export function AsignarCargoDialog({
     if (cierreAutomaticoRef.current) clearTimeout(cierreAutomaticoRef.current);
   }, []);
 
-  function manejarSeleccionPersona(persona: PersonaBusqueda) {
+  function seleccionarPersonaConCorreo(persona: PersonaBusqueda) {
     if (requiereOtp) {
       setPersonaElegida(persona);
     } else {
       onAsignar(persona);
     }
+  }
+
+  function manejarSeleccionPersona(persona: PersonaBusqueda) {
+    if (!invitable) { seleccionarPersonaConCorreo(persona); return; }
+    void correoDesignacion.preparar({ id: persona.id, nombre: persona.nombre_completo }, () => seleccionarPersonaConCorreo(persona));
   }
 
   function confirmarAsignacion() {
@@ -259,7 +266,7 @@ export function AsignarCargoDialog({
   const slotOcupado = exclusivo && (vigentes.length > 0 || invitacionesPendientes.length > 0);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(abierto) => { if (!abierto) correoDesignacion.cancelar(); onOpenChange(abierto); }}>
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>{titulo}</DialogTitle>
@@ -543,6 +550,7 @@ export function AsignarCargoDialog({
         </form>
         )}
       </DialogContent>
+      {correoDesignacion.dialogo}
     </Dialog>
   );
 }
