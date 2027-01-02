@@ -49,7 +49,7 @@ export function AuthCallback() {
         }
         queryClient.clear();
         setSesion(await construirSesionDesdeAuth());
-        navigate(ROUTES.DASHBOARD, { replace: true });
+        navigate(ROUTES.SELECCIONAR_ROL, { replace: true });
       })
       .catch(() => {
         if (cancelado) return;
