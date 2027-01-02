@@ -180,7 +180,7 @@ export async function obtenerEstadisticasPersonasAfirmacion(
   filtros: FiltrosMembresiaAfirmacion = {},
   texto = '',
 ): Promise<EstadisticasPersonasAfirmacion> {
-  const { data, error } = await supabase.rpc('fn_afirmacion_estadisticas_personas', {
+  const { data, error } = await supabase.rpc('fn_afirmacion_estadisticas_personas_v2', {
     p_iglesia_id: iglesiaId,
     p_casa_de_paz_id: casaDePazId ?? null,
     p_texto: texto.trim() === '' ? null : texto.trim(),
@@ -196,6 +196,7 @@ export async function obtenerEstadisticasPersonasAfirmacion(
     p_con_ministerio: filtros.conMinisterio ?? null,
     p_cargo_censo: filtros.cargoCenso ?? null,
     p_rango_edad: filtros.rangoEdad ?? null,
+    p_solo_miembros: filtros.soloMiembros ?? false,
   });
   if (error) throw error;
   return data as EstadisticasPersonasAfirmacion;
