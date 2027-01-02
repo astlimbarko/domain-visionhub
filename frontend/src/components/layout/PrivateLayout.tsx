@@ -1,3 +1,4 @@
+import { isCleanDbPath } from '@/features/depuracion/CleanDbBridge';
 import { useEffect } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -30,7 +31,11 @@ export function PrivateLayout() {
   const logout = useAuthStore((s) => s.logout);
   const queryClient = useQueryClient();
   const location = useLocation();
+  const rutaDepuracion = useAuthStore((s) => s.rutaDepuracion);
+  const cleanDbPath = isCleanDbPath(location.pathname);
   const { contextoActivo, contextosDisponibles, cargando } = useContextoActivo();
+  const modoDepuracion = cleanDbPath || Boolean(rutaDepuracion);
+  const cleanDbEnabled = modoDepuracion && !(contextoActivo?.rolUI === 'LIDER_DEPARTAMENTO' && contextoActivo.soloLectura);
   // Mismo query que usa useOpcionesRol por debajo (misma queryKey, React Query
   // lo dedupe -- no es un pedido de red extra) -- se necesita acá solo para
   // leer isError/refetch, que useOpcionesRol no expone.
@@ -93,31 +98,36 @@ export function PrivateLayout() {
   // mismo (undefined) desde useOpcionesRol, así que una sesión vencida o un
   // corte de red dejaba a la persona viendo el logo de carga para siempre,
   // sin ninguna salida. Se distingue el caso de error explícitamente acá.
-  if (fallaRoles) {
+  if (!cleanDbEnabled && fallaRoles) {
     return <AppErrorScreen onReintentar={() => reintentarRoles()} onCerrarSesion={handleCerrarSesion} />;
   }
 
-  if (cargando || contextosDisponibles === undefined) {
+  if (!cleanDbEnabled && (cargando || contextosDisponibles === undefined)) {
     return <AppLoadingScreen />;
   }
 
-  if (contextosDisponibles.length > 0 && !contextoActivo) {
+  if (cleanDbEnabled && rutaDepuracion && !cleanDbPath && location.pathname !== ROUTES.CUENTA) {
+    return <Navigate to={isCleanDbPath(rutaDepuracion) ? rutaDepuracion : ROUTES.SELECCIONAR_ROL} replace />;
+  }
+
+  if (!cleanDbEnabled && (contextosDisponibles?.length ?? 0) > 0 && !contextoActivo) {
     return <Navigate to={ROUTES.SELECCIONAR_ROL} replace />;
   }
 
   // Una cuenta todavía sin panel conserva acceso al inicio vacío y a Cuenta,
   // pero no puede abrir módulos por URL.
-  if (!contextoActivo) {
+  if (!cleanDbEnabled && !contextoActivo) {
     const rutaBase = location.pathname === ROUTES.DASHBOARD || location.pathname === ROUTES.CUENTA;
     if (!rutaBase) return <Navigate to={ROUTES.DASHBOARD} replace />;
   }
 
-  if (contextoActivo && !obtenerPanelContexto(contextoActivo).puedeAccederRuta(location.pathname)) {
+  if (contextoActivo && !cleanDbEnabled &&
+      (cleanDbPath || !obtenerPanelContexto(contextoActivo).puedeAccederRuta(location.pathname))) {
     return <Navigate to={rutaInicialParaContexto(contextoActivo)} replace />;
   }
 
   return (
-    <AppShell>
+    <AppShell modoDepuracion={cleanDbEnabled}>
       <BannerModoLectura />
       <Outlet />
       {/* KAN-376 seguimiento (2026-09-14): antes los dos modales se montaban

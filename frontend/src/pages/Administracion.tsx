@@ -563,6 +563,9 @@ export function Administracion() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="border border-white/10 bg-[#0a0e1a] text-white">
+                            <DropdownMenuItem onSelect={() => navigate('/depuracion/accesos', { state: { correoDepuracion: u.correo } })} className="focus:bg-white/10 focus:text-white">
+                              Asignar Depuración
+                            </DropdownMenuItem>
                             <DropdownMenuItem onSelect={() => setUsuarioEditar(u)} className="focus:bg-white/10 focus:text-white">Editar cargo</DropdownMenuItem>
                             <DropdownMenuItem onSelect={() => manejarRestablecerContrasena(u.correo)} className="gap-1.5 focus:bg-white/10 focus:text-white">
                               <KeyRound className="h-3.5 w-3.5" /> Restablecer contraseña
